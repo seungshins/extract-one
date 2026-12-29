@@ -4,6 +4,10 @@ $p=Start-Process "$pwd\Build\ExtractOne.exe" -ArgumentList "-raidQA -screen-full
 if(!$p.WaitForExit(25000)){throw "QA timeout"}
 $hits=Select-String -Path raid.log -Pattern 'CHECK|^END |Exception|ERROR'
 $hits.Line
-if($p.ExitCode -ne 0 -or ($hits.Line -match 'FAIL|Exception|ERROR') -or ($hits.Line -match ' PASS').Count -lt 21){throw "QA failed"}
+if($p.ExitCode -ne 0 -or ($hits.Line -match 'FAIL|Exception|ERROR') -or ($hits.Line -match ' PASS').Count -lt 32){throw "QA failed"}
+
+
+
+
 
 

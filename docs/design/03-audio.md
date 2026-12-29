@@ -39,3 +39,5 @@ FoleyKit 0.3.0 채택. 코드 MIT, 출력 CC0. 생성한 파일 9개는 Game/Ass
 ## 두 번째 Unity 적용 · 전투와 수색
 
 FoleyKit 0.3.0 CC0 10종 추가. tools/audio.py의 P0 표에서 ID·시드·길이를 재현한다. 일반 방어는 shield_block, 반격은 heavy_axe_swing과 punch_hit, 몸체 타격은 punch_hit과 sword_clash를 겹친다. twig_snap은 후방 추적, dash는 도약·회피, land는 착지, steps_gravel은 교차 발소리, ricochet은 검끝 예고, leaves_rustle은 수색, armor_fall은 쓰러짐에 쓴다. 재생 채널 12개로 피치 간섭을 줄이고 접근 방향을 좌우로 구별한다. 충돌·나뭇가지·검끝 신호 때 환경음을 잠시 낮춘다. 생성 피크와 실행 경로 확인. 실제 청음 비교는 TODO에 남긴다.
+
+004 수정. 검끝 고음 게인 0.22→0.68, 같은 순간의 휘두르기는 0.40→0.27. 검끝이 처음 밝아지는 시점과 패링 허용 구간 시작을 동기화했다.

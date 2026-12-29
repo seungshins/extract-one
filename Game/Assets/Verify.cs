@@ -48,7 +48,7 @@ public partial class Floodline{
   ResetRun();r.index=1;r.x=580;r.caches.Add(new Raid.Cache(580,true,0,1));k=new Raid.Keys{search=true};Step();k.search=false;Step(56);
   Check("pursuit",r.hunter&&r.foe<r.x&&r.active!=null);
   Step(240);Check("interrupted",r.active==null&&r.bleed&&r.cash==0);
-  ResetRun();k=new Raid.Keys{dir=1,run=true};Step(36);Check("sprint",r.x>311&&r.energy<100);
+  ResetRun();k=new Raid.Keys{dir=1,run=true};Step(5);Check("acceleration",r.velocity>140&&r.velocity<150&&r.x<150);Step(31);Debug.Log($"END sprint x={r.x} speed={r.velocity}");Check("sprint",r.x>299&&r.x<304&&r.velocity==326&&r.energy<100);
   k=new Raid.Keys{low=true};Step(18);Check("kneel",r.crouch>.99f);
   if(show)yield return Shot(307);
   ResetRun();r.index=2;r.x=1810;k=new Raid.Keys();Step(12);Check("ambush",r.pattern==2&&r.state==State.Ambush);
@@ -58,10 +58,39 @@ public partial class Floodline{
   ResetRun();r.index=3;r.state=State.Clear;r.x=2500;r.bag[1]=1;r.cash=180;r.slots=2;k=new Raid.Keys();Step(96);
   k.dir=-1;Step(29);Check("leave-exit",r.evac==0&&!r.won&&r.total==0);
   k.dir=1;Step(300);Check("bank-once",r.won&&r.total==180&&r.stash[1]==1);
+  ResetRun();k=new Raid.Keys{dir=1,run=true};Step(22);
+  if(show)yield return Shot(314);
+  k.block=k.press=true;Step();Check("sprint-vulnerable",r.exposed>0&&!r.blocking&&r.guard<=0);
+  k.dir=0;k.press=false;Step(11);Check("brake",r.velocity==0&&r.blocking);
+  ResetRun();r.x=450;k=new Raid.Keys();
+  for(int i=0;i<300&&!r.lit;i++)Step();
+  Check("glint",r.lit&&r.t<=Raid.Window&&r.t>Raid.Window-.02f);
+  k.press=true;Step();k.press=false;Step(20);Check("glint-parry",r.parries==1&&r.hp==100);
+  foreach(int rate in new[]{30,60,120}){
+   ResetRun();r.x=450;k=new Raid.Keys();
+   for(int i=0;i<rate*5&&!r.lit;i++)r.Tick(1f/rate,k);
+   for(int i=0;i<rate*.19f;i++)r.Tick(1f/rate,k);
+   r.Tick(1f/rate,new Raid.Keys{press=true});
+   for(int i=0;i<rate*.15f;i++)r.Tick(1f/rate,k);
+   Check("reaction-"+rate,r.parries==1&&r.hp==100);
+  }
+  ResetRun();keys=(KeyCode[])defaults.Clone();Bind(0,KeyCode.D);Check("swap-controls",keys[0]==KeyCode.D&&keys[1]==KeyCode.A);
+  keys=null;LoadBindings();Check("reload-controls",keys[0]==KeyCode.D&&keys[1]==KeyCode.A);
+  Bind(0,KeyCode.A);Check("restore-controls",keys[0]==KeyCode.A&&keys[1]==KeyCode.D);
+  if(show){
+   yield return Shot(311);
+   paused=true;yield return Shot(312);paused=false;
+   inventory=true;r.slots=3;r.bag[0]=1;r.bag[1]=1;r.cash=225;yield return Shot(313);inventory=false;
+  }
+  for(int i=0;i<keys.Length;i++)PlayerPrefs.DeleteKey(ControlPrefix+i);PlayerPrefs.Save();
   Debug.Log("CHECK done");
-  if(show){qa=false;ResetRun();yield break;}Application.Quit();
+  if(show){qa=false;LoadBindings();ResetRun();yield break;}Application.Quit();
  }
 }
+
+
+
+
 
 
 

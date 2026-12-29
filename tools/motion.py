@@ -27,3 +27,7 @@ for i in range(4):
  cell=raw.crop((x+12,y+12,x+620,y+606))
  cell=remove_chroma(cell,(245,245,245),97)
  cell.crop(cell.getbbox()).save(out/f'Ruins{i}.png')
+for name,cols in [('Relic',3),('Salvage',4)]:
+ frames,_=mk.split(Path('ArtSource')/(name+'.png'),cols,2,repair=False)
+ for i,frame in enumerate(frames):
+  frame.save(out/f'{name}{i}.png')

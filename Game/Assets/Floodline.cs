@@ -25,7 +25,7 @@ public partial class Floodline:MonoBehaviour {
   ambient=gameObject.AddComponent<AudioSource>();ambient.clip=clips["forest_dawn"];ambient.volume=.15f;ambient.loop=true;ambient.Play();
   qa=System.Array.IndexOf(System.Environment.GetCommandLineArgs(),"-raidQA")>=0;
   show=System.Array.IndexOf(System.Environment.GetCommandLineArgs(),"-play")>=0;
-  ResetRun();if(qa)StartCoroutine(Test());
+  LoadBindings();ResetRun();if(qa)StartCoroutine(Test());
  }
  void ResetRun(){
   r=new Raid(qa?0:Random.Range(0,6));r.Load(!qa);r.cue=Sound;r.effect=Impact;
@@ -44,22 +44,14 @@ public partial class Floodline:MonoBehaviour {
  void Fade(float d){if(r.freeze<=0){fx-=d;shake=Max(0,shake-d*48);flash-=d;}}
  void Update(){
   if(qa)return;
-  if(Input.GetKeyDown(KeyCode.Escape))Application.Quit();
-  if(Input.GetKeyDown(KeyCode.R)){ResetRun();return;}
-  if(Input.GetKeyDown(KeyCode.P))paused=!paused;
-  if(Input.GetKeyDown(KeyCode.M)){muted=!muted;AudioListener.volume=muted?0:1;}
-  if(Input.GetKeyDown(KeyCode.Tab))inventory=!inventory;
-  if(Input.GetKeyDown(KeyCode.G))kit=(kit+1)%3;
-  if(paused||r.won||r.hp<=0)return;
+  if(MenuInput()||r.won||r.hp<=0)return;
   float d=Min(.05f,Time.deltaTime);duck-=d;
   ambient.volume=MoveTowards(ambient.volume,duck>0?.045f:.16f,d*.85f);
   Fade(d);
   r.Tick(d,new Raid.Keys{
-   dir=Input.GetAxisRaw("Horizontal"),low=Input.GetKey(KeyCode.S)||Input.GetKey(KeyCode.DownArrow),
-   run=Input.GetKey(KeyCode.LeftShift),attack=Input.GetKeyDown(KeyCode.J)||Input.GetMouseButtonDown(0),
-   block=Input.GetKey(KeyCode.Space)||Input.GetMouseButton(1),press=Input.GetKeyDown(KeyCode.Space)||Input.GetMouseButtonDown(1),
-   evade=Input.GetKeyDown(KeyCode.K),aid=Input.GetKey(KeyCode.H),search=Input.GetKeyDown(KeyCode.F),
-   pick=Input.GetKeyDown(KeyCode.Alpha1)?1:Input.GetKeyDown(KeyCode.Alpha2)?2:0});
+   dir=(Held(1)?1:0)-(Held(0)?1:0),low=Held(3),run=Held(2),
+   attack=Down(4)||Down(5),block=Held(6)||Held(7),press=Down(6)||Down(7),
+   evade=Down(8),aid=Held(9),search=Down(10),pick=Down(11)?1:Down(12)?2:0});
  }
  void Box(float a,float b,float w,float h,Color c){GUI.color=c;GUI.DrawTexture(new Rect(a,b,w,h),Texture2D.whiteTexture);GUI.color=Color.white;}
  void Label(float a,float b,float w,string s,int size,Color c,TextAnchor align=TextAnchor.MiddleCenter){
@@ -80,5 +72,6 @@ public partial class Floodline:MonoBehaviour {
  }
 
 }
+
 
 

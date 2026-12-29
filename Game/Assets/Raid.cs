@@ -10,6 +10,8 @@ public sealed partial class Raid {
  }
  public State state;
  public float x=140,y,foe,cam,time,hp=100,life=90,energy=100,heal,evac;
+ public const float Window=.27f;
+ public float velocity,exposed; public bool sprinting;
  public float stride,enemyStride,pace,enemyPace,crouch,brace,run;
  public float t,span,hit,flinch,swing,guard,lockout,freeze,step,stepCD;
  public bool hunter,hunted; public bool hidden,bleed,won,blocking,heavy,lit,feint;
@@ -55,7 +57,7 @@ public sealed partial class Raid {
   To(State.Rest,follow?.26f:.89f);
   if(Range>158||step>.055f||(x-foe)*enemyFace<0){Sound("sword_swing",.42f);return;}
   float mid=(x+foe)/2;
-  if(guard>0){
+  if(guard>0&&exposed<=0){
    parries++;follow=false;energy=Min(100,energy+23);guard=0;lockout=0;
    Sound("sword_clash",.77f);Sound("parry_ting",.61f);
    To(State.Open,1.18f);FX("parry",mid,.092f);
@@ -91,34 +93,41 @@ public sealed partial class Raid {
    stepDir=k.dir!=0?k.dir:-face;step=.26f;stepCD=.69f;energy-=24;delay=.54f;Sound("air",.39f);
   }
   bool free=hit<=0&&step<=0&&swing<=0&&heal==0;
-  if(k.press&&free&&lockout<=0){guard=.18f;lockout=.43f;Sound("cloth",.33f);}
-  blocking=k.block&&free;
+    bool burst=k.run&&k.dir!=0&&!k.low&&free&&energy>2&&(!k.block||sprinting);
+  exposed=burst?.115f:Max(0,exposed-d);
+  if(burst)guard=0;
+  if(k.press&&free&&exposed<=0&&lockout<=0){guard=Window;lockout=.43f;Sound("cloth",.33f);}
+  blocking=k.block&&free&&exposed<=0;
   if(buffer>0&&free&&guard<=0){
    heavy=state==State.Open&&Range<=175;swing=.42f;buffer=0;blocking=false;
    Sound(heavy?"cutHeavy":"sword_swing",heavy?.78f:.48f);
   }
   if(swing>0){var old=swing;swing-=d;if(old>.26f&&swing<=.26f)Land();}
   bool sneak=active==null&&k.low&&free&&!blocking;
-  bool sprint=k.run&&!sneak&&free&&!blocking&&energy>2&&k.dir!=0;
+  bool sprint=burst&&!blocking&&swing<=0;sprinting=sprint;
   if(sprint){energy-=d*15;delay=.36f;}
   else if(delay<=0)energy=Min(100,energy+d*(blocking?10:26));
   crouch=MoveTowards(crouch,sneak?1:0,d*6);
   brace=MoveTowards(brace,blocking||guard>0?1:0,d*14);
   run=MoveTowards(run,sprint?1:0,d*6);
   float oldX=x;
-  float v=step>0?stepDir*535:k.dir*(hit>0?0:sneak?78:sprint?322:blocking?94:swing>0?76:182);
+  float target=k.dir*(hit>0?0:sneak?78:sprint?326:blocking?94:swing>0?76:182);
+  float accel=target*velocity<0||target==0?2650:sprint?1840:1570;
+  velocity=MoveTowards(velocity,target,accel*d);
+  if(hit>0||active!=null||step>0)velocity=0;
+  float v=step>0?stepDir*535:velocity;
   x=Clamp(x+v*d,55,state==State.Clear?Exit+50:C+348);
   if(Live&&state!=State.Patrol&&state!=State.Ambush&&Range<99&&step<=0)x=foe+(oldX<foe?-99:99);
   x=Clamp(x,55,Exit+50);
-  if(Live&&Range<360&&state!=State.Patrol)face=x<foe?1:-1;
-  else if(k.dir!=0)face=k.dir>0?1:-1;
+  if(Live&&Range<360&&state!=State.Patrol&&!sprint)face=x<foe?1:-1;
+  else if(Abs(v)>18&&step<=0)face=v>0?1:-1;
   float oldStride=stride;
-  stride+=Abs(x-oldX)/Lerp(142,194,run);
-  pace=MoveTowards(pace,Abs(v)>1?1:0,9*d);
+  float travel=x-oldX;
+  stride+=travel*face/Lerp(Lerp(137,184,run),94,crouch);
+  pace=MoveTowards(pace,Abs(travel)>d*10&&step<=0?1:0,8*d);
   if(Floor(oldStride*2)!=Floor(stride*2)&&step<=0)Sound(Floor(stride*2)%2==0?"stepB":"steps_leaves",sneak?.065f:sprint?.37f:.21f);
   cam=Lerp(cam,Clamp(x-500,0,1390),1-Exp(-7*d));
   hidden=sneak&&crouch>.74f&&Abs(x-C)<69&&(state==State.Patrol||state==State.Waiting);
-  if(Abs(x-907)<66&&sneak&&crouch>.74f&&state==State.Waiting)hidden=true;
   float last=foe;t-=d;
     bool west=x<=85&&cash>0,east=state==State.Clear&&x>=Exit-60;
   if((west||east)&&active==null){
@@ -147,8 +156,8 @@ public sealed partial class Raid {
     enemyFace=x<foe?-1:1;
     if(Range>131)foe=MoveTowards(foe,x,302*d);else Prepare();break;
    case State.Wind:
-    if(!lit&&t<=.18f){lit=true;Sound("chime",.22f);Sound("sword_swing",.4f);}
-    if(t>.18f)enemyFace=x<foe?-1:1;
+    if(!lit&&t<=Window){lit=true;Sound("chime",.68f);Sound("sword_swing",.27f);}
+    if(t>Window)enemyFace=x<foe?-1:1;
     if(t<.18f&&Range>100)foe+=enemyFace*d*188;
     if(t<=0)Strike();break;
    case State.Rest:case State.Open:
@@ -157,10 +166,11 @@ public sealed partial class Raid {
    case State.Clear:
     break;
   }
-  enemyStride+=Abs(foe-last)/146;
+  enemyStride+=Abs(foe-last)/(state==State.Chase?195:145);
   enemyPace=MoveTowards(enemyPace,state==State.Chase||state==State.Patrol?1:0,d*10);
  }
 }
+
 
 
 

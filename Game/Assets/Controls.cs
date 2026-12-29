@@ -1,0 +1,64 @@
+using UnityEngine;
+using static UnityEngine.Mathf;
+using K=UnityEngine.KeyCode;
+public partial class Floodline {
+ readonly K[] defaults={K.A,K.D,K.LeftShift,K.S,K.Mouse0,K.J,K.Mouse1,K.Space,K.K,K.H,K.F,K.Alpha1,K.Alpha2,K.Tab,K.G,K.M,K.R,K.P};
+ readonly string[] actions={"왼쪽 이동","오른쪽 이동","달리기","웅크리기 · 은폐","공격","공격 보조","방어 · 패링","방어 보조","회피","지혈","조사 · 닫기","첫 물품 획득","둘째 물품 획득","가방 · 창고","장비 외형","음소거","출격 재시작","일시 정지"};
+ readonly K[] allowed=(K[])System.Enum.GetValues(typeof(K));
+ K[] keys;int edit=-1;Vector2 mouse;
+ bool Down(int i)=>Input.GetKeyDown(keys[i]);
+ bool Held(int i)=>Input.GetKey(keys[i]);
+ string Key(int i){
+  K k=keys[i];string s=k.ToString();
+  if(k==K.Mouse0)return "좌클릭";if(k==K.Mouse1)return "우클릭";
+  if(k==K.Mouse2)return "휠 클릭";if(k==K.LeftShift)return "Shift";
+  if(s.StartsWith("Alpha"))return s.Substring(5);
+  return s.Replace("Left","L ").Replace("Right","R ").Replace("Control","Ctrl");
+ }
+ string ControlPrefix=>qa?"test.controls.":"control";
+ void LoadBindings(){
+  keys=(K[])defaults.Clone();
+  for(int i=0;i<keys.Length;i++)keys[i]=(K)PlayerPrefs.GetInt(ControlPrefix+i,(int)keys[i]);
+ }
+ void SaveBindings(){
+
+  for(int i=0;i<keys.Length;i++)PlayerPrefs.SetInt(ControlPrefix+i,(int)keys[i]);PlayerPrefs.Save();
+ }
+ void Bind(int i,K k){
+  int other=System.Array.IndexOf(keys,k);if(other>=0)keys[other]=keys[i];
+  keys[i]=k;edit=-1;SaveBindings();
+ }
+ Rect Row(int i)=>new Rect(255+(i/9)*394,151+(i%9)*46,372,41);
+ Rect Gear=>new Rect(1208,23,48,48);
+ Rect Bag=>new Rect(1057,18,147,62);
+ Rect Button(int i)=>new Rect(258+i*268,602,236,48);
+ bool MenuInput(){
+  float s=Min(Screen.width/1280f,Screen.height/720f);
+  mouse=new Vector2((Input.mousePosition.x-Screen.width*.5f)/s+640,(Screen.height*.5f-Input.mousePosition.y)/s+360);
+  bool click=Input.GetMouseButtonDown(0);
+  if(edit>=0){
+   if(Input.GetKeyDown(K.Escape)){edit=-1;return true;}
+   foreach(K k in allowed)if(k>K.None&&k<=K.Mouse6&&Input.GetKeyDown(k)){Bind(edit,k);break;}
+   return true;
+  }
+  if(Input.GetKeyDown(K.Escape)||Down(17)){
+   if(inventory&&!paused)inventory=false;else paused=!paused;return true;
+  }
+  if(paused){
+   if(click){
+    for(int i=0;i<keys.Length;i++)if(Row(i).Contains(mouse))edit=i;
+    if(Button(0).Contains(mouse)){keys=(K[])defaults.Clone();SaveBindings();}
+    if(Button(1).Contains(mouse))paused=false;
+    if(Button(2).Contains(mouse))Application.Quit();
+   }
+   return true;
+  }
+  if(click&&Gear.Contains(mouse)){paused=true;return true;}
+  if(Down(16)){ResetRun();return true;}
+  if(Down(15)){muted=!muted;AudioListener.volume=muted?0:1;}
+  if(Down(13)||click&&Bag.Contains(mouse)){inventory=!inventory;return true;}
+  if(Down(14))kit=(kit+1)%3;
+  return false;
+ }
+}
+

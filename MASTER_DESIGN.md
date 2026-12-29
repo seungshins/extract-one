@@ -1,4 +1,4 @@
-# EXTRACT ONE · 마스터 기획 v0.4
+# EXTRACT ONE · 마스터 기획 v0.5
 
 복도뷰 개발 단계 | 기준 저장소 [seungshins/extract-one](https://github.com/seungshins/extract-one) | 협업 [#darkness-re](https://milkyway-bot.slack.com/archives/C0CMM18TN4E)에서 [EX1]로 구분
 
@@ -109,3 +109,5 @@ MotionKit을 주 제작 도구로 쓴다. 영상에서 동작과 효과를 변�
 - v0.3 — Unity 6 확정. [그래픽 및 플레이 규격](docs/design/04-corridor.md), [사운드 적용](docs/design/03-audio.md), [QA 002](docs/qa/002.md).
 
 - v0.4 — P0 복도뷰와 반출 플레이 통합, TODO 및 문명 전환 후반 제작 원칙 추가.
+
+- v0.5 — 상황별 GUI와 사용자 키 매핑, 가속과 질주 취약 시간, 검끝 섬광. 문명 전환 영상은 TODO에 따라 후반 제작.
