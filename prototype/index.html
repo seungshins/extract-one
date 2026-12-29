@@ -1,0 +1,53 @@
+<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Extract One · 침수림</title>
+<style>
+body{background:#10191c;color:#e2e7db;font:16px/1.65 "Malgun Gothic",sans-serif;margin:5vh auto;padding:0 4%;max-width:960px}small,b{color:#efbf75}h1{letter-spacing:4px;margin:0}section{padding:20px;background:#1c2c30;border-top:2px solid #729a89;margin:16px 0}button{background:#30494a;border:1px solid #5c7873;color:white;padding:12px;margin:4px;cursor:pointer;font-weight:bold}button:hover{background:#53726a}button:disabled{opacity:.4;cursor:auto}#cue{font-size:26px;color:#ffbc78}td{border-bottom:1px solid #344747;padding:7px}table{font-size:14px;width:100%}summary{cursor:pointer;color:#abc9bc}progress{accent-color:#eda857;width:100%}
+</style>
+<small>EXTRACT ONE　 /　 FIELD TEST　01</small><h1>침수림의 전력</h1>
+<div>숲에서 구리선 2개와 코일 1개를 찾아 차단기를 올리고 탈출하세요. 기지에서 3토큰으로 발전기를 켭니다.</div>
+<section><b id="hud"></b><div id="cue"></div><progress id="bar" value="0" max="1"></progress><div id="log"></div></section>
+<div id="actions"></div><p id="stock"></p>
+<details><summary>문명 기술 트리　 /　 6개 지역 · 36개 시설</summary><p>선행 조건의 +는 모두, |는 하나 이상입니다. 이전 지역의 마지막 시설과 해당 지역 진입 임무가 필요합니다.</p><table id="grid"></table></details>
+<script src="rules.js"></script><script>
+const el=id=>document.getElementById(id), now=()=>performance.now();
+let s={active:false,stock:{},tokens:0,size:16,cash:0,pack:[]},msg='나무 사이로 상층행 열차가 지나간다.',job=null,last=now();
+const count=()=>s.pack.reduce((a,k)=>a+loot[k][0],0);
+function button(label,f,disabled=false){let b=document.createElement('button');b.textContent=label;b.disabled=disabled;b.onclick=()=>{f();draw()};el('actions').append(b)}
+function start(){Object.assign(s,{active:true,hp:100,bleed:false,pack:[],switchOn:false,opened:false,med:1,band:1,step:0});msg='숲 입구 · 매복에 대비하세요.'}
+function wait(label,time,end){job={label,time,end,start:now()}}
+function attack(){wait('급습 · 막대 마지막 18%에서 Space 또는 패링',1000,()=>hit(false))}
+function hit(ok){job=null;s.step++;if(ok)msg='패링 성공 · 반격으로 길을 열었다.';else{s.hp-=38;s.bleed=true;msg='패링 실패 · 38 피해, 초당 2 출혈'}if(s.hp<=0)finish(false)}
+function block(){if(job?.label.startsWith('급습'))hit(parry(job.start+job.time-now()))}
+function finish(win){job=null;settle(s,win);msg=win?'반출 성공 · 창고에 보관했다.':'사망 · 휴대품과 가방을 잃었다.'}
+function draw(){
+ el('actions').replaceChildren();el('log').textContent=msg;
+ el('stock').textContent='기지 창고　'+Object.entries(s.stock).map(([k,v])=>k+' × '+v).join('　');
+ if(!s.active){
+ button('출격',start);button('발전기 복구',()=>msg=build(s)?'역에 처음으로 불이 들어왔다.':'차단기 임무, 3토큰, 구리선 2개와 코일 1개 필요',s.power);
+ for(let [k,v] of Object.entries(s.stock))if(v)button(k+' 판매 $'+loot[k][1],()=>{s.stock[k]--;s.cash+=loot[k][1]});return}
+ if(job){if(job.label.startsWith('급습'))button('패링 · Space',block);else button('중단',()=>job=null);return}
+ if(s.step<2)button(s.step?'두 번째 매복 돌파':'숲 진입',attack);
+ if(s.step){
+ if(!s.opened)button('보급함 조사',()=>{s.opened=true;let n=bag(0,Math.random());s.size=Math.max(n,s.size);msg=n?n+'칸 가방 발견 · 큰 가방 유지':'가방 없음'});
+ for(const k of (s.step===1?['구리선','고철']:['코일','배터리']))button(k+' +'+loot[k][0]+'칸',()=>s.pack.push(k),count()+loot[k][0]>s.size);
+ if(s.step===2&&!s.switchOn)button('차단기 올리기',()=>{s.switchOn=true;msg='수문 개방 · 귀환 시 3토큰'});
+ }
+ if(s.pack.length)button('마지막 물건 버리기',()=>s.pack.pop());
+ if(s.bleed&&s.band)button('지혈 2초',()=>wait('지혈',2000,()=>{s.band--;s.bleed=false}));
+ if(s.hp<100&&s.med)button('구급함 5초',()=>wait('치료',5000,()=>{s.med--;s.hp=Math.min(100,s.hp+50)}));
+ button('북쪽 둑 탈출 6초',()=>wait('둑 탈출',6000,()=>finish(true)));
+ if(s.switchOn)button('남쪽 수문 탈출 3초',()=>wait('수문 탈출',3000,()=>finish(true)))
+}
+onkeydown=e=>{if(e.code==='Space'){e.preventDefault();if(!e.repeat){block();draw()}}};
+function frame(t){
+ if(s.active&&s.bleed)s.hp-=Math.max(0,t-last)*.002;last=t;
+ if(s.active&&s.hp<=0){finish(false);draw()}
+ if(job&&t>=job.start+job.time){const j=job;job=null;j.end();draw()}
+ el('hud').textContent=(s.power?'전력 ON':'정전')+'　$'+s.cash+'　'+s.tokens+' 토큰　'+(s.active?'HP '+Math.ceil(s.hp)+(s.bleed?' 출혈':'')+'　가방 '+count()+'/'+s.size+'　'+s.pack.join(' '):'폐역');
+ const p=job?(t-job.start)/job.time:0;el('bar').value=p;
+ el('cue').textContent=job?(job.label.startsWith('급습')&&p>=.82?'지금 패링!':job.label):s.active?'침수림':'기지';
+ requestAnimationFrame(frame)
+}
+el('grid').innerHTML=tree.map(n=>(n.id%6===1?'<tr><td colspan="5"><b>'+zones[n.z]+'　 /　 시설 · 선행 · 토큰 · 납품 · 효과</b></td></tr>':'')+'<tr><td>'+n.id+' '+n.name+'</td><td>'+n.pre+'</td><td>'+n.t+'</td><td>'+Object.entries(n.cost).map(([k,v])=>k+' × '+v).join(', ')+'</td><td>'+n.effect+'</td></tr>').join('');
+draw();requestAnimationFrame(frame)
+</script></html>
