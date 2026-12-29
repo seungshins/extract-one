@@ -31,3 +31,14 @@ for name,cols in [('Relic',3),('Salvage',4)]:
  frames,_=mk.split(Path('ArtSource')/(name+'.png'),cols,2,repair=False)
  for i,frame in enumerate(frames):
   frame.save(out/f'{name}{i}.png')
+
+# Additional equipment sprites. Keep authored proportions in rectangular slots.
+from shutil import copyfile
+copyfile('ArtSource/Portrait.png',out/'Courier.png')
+gear,_=mk.split(Path('ArtSource/Kit.png'),4,2,repair=False)
+for i,frame in enumerate(gear):
+ a=np.asarray(frame)[:,:,3]
+ _,_,stats,_=cv2.connectedComponentsWithStats((a>75).astype('uint8'))
+ x,y,w,h,_=stats[1:][stats[1:,4].argmax()]
+ frame.crop((x,y,x+w,y+h)).save(out/f'Kit{i}.png')
+ print(i,w,h)

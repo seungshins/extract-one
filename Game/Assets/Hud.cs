@@ -16,7 +16,7 @@ public partial class Floodline{
  void Text(float x,float y,float w,string s,int size,Color color,TextAnchor align=TextAnchor.MiddleCenter){
   Label(x+1,y+2,w,s,size,Color.black,align);Label(x,y,w,s,size,color,align);
  }
- void Item(int id,float x,float y,float size)=>Pic("Salvage"+id,x,y,size,size);
+ void Item(int id,float x,float y,float size)=>DrawArt(Loadout.Book[id].picture,new Rect(x,y,size,size));
  void Icon(int id,float x,float y,float size)=>Pic("Relic"+id,x,y,size,size);
  void Bar(float x,float y,float w,float h,float n,Color c){
   Box(x-3,y-3,w+6,h+6,Color.black);Box(x-2,y-2,w+4,h+4,brass);
@@ -28,15 +28,16 @@ public partial class Floodline{
   x=Clamp(x,w/2+10,1270-w/2);Frame(x-w/2,y,w,36);Text(x-w/2,y+2,w,s,16,paper);
  }
  void Hud(){
+  if(inventory){DrawBag();if(paused)Controls();return;}
   Bar(73,35,218,18,r.hp/100,new Color(.68f,.115f,.08f));
   Bar(73,63,176,7,r.energy/100,new Color(.18f,.72f,.59f));
   Icon(0,19,17,74);
   Text(88,27,163,CeilToInt(Max(0,r.hp))+"  /  100",15,paper,TextAnchor.MiddleLeft);
-  if(r.bleed){Icon(4,31,99,35);Text(76,99,215,Key(9)+"   지혈",17,paper,TextAnchor.MiddleLeft);}
+  if(r.bleed){Icon(4,31,99,35);Text(76,99,215,(r.gear.Count(15)>0?Key(9)+"   지혈":"붕대 없음"),17,paper,TextAnchor.MiddleLeft);}
   if(r.heal>0)Bar(76,138,120,6,r.heal/2,gold);
   if(r.hidden)Hint("은폐 중",r.x-r.cam,Ground-206,115);
   if(r.blocking)Icon(3,25,151,38);
-  Frame(1091,32,99,35);Icon(1,1055,16,67);Text(1113,33,73,r.slots+" / 16",16,paper);
+  Frame(1091,32,99,35);Icon(1,1055,16,67);Text(1113,33,73,r.slots+" / "+r.gear.Capacity,16,paper);
   Icon(5,1208,23,48);
   if(Gear.Contains(mouse)&&!paused)Hint("키 설정",1208,87,105);
   if(Bag.Contains(mouse)&&!paused&&!inventory)Hint(Key(13)+"   가방",1112,87,155);
@@ -50,14 +51,14 @@ public partial class Floodline{
   if(r.active!=null){
    Frame(463,106,354,161);
    if(r.left>0){
-    if(r.selected<0)Icon(1,611,113,58);else Item(r.active.items[r.selected],611,113,58);
+    if(r.selected<0)Icon(1,611,113,58);else DrawArt(Loadout.Book[r.active.items[r.selected]].picture,new Rect(611,113,58,58));
     Text(470,169,340,r.selected<0?"내용 확인 중":"가방에 넣는 중",17,paper);
     Bar(505,209,270,7,1-r.left/r.wait,gold);Text(470,223,340,"노출 중    ·    이동 시 취소",14,red);
    }else{
-    Text(465,111,350,Key(10)+"  닫기",15,paper);
+    Text(465,111,350,Key(13)+"   가방 관리       "+Key(10)+"   닫기",15,paper);
     for(int i=0;i<2;i++){
      int id=r.active.items[i];if(id<0)continue;float y=148+i*55;
-     Item(id,486,y,47);Text(540,y+6,250,Key(i+11)+"    "+r.names[id]+"    "+r.size[id]+"칸     $"+r.value[id],16,paper,TextAnchor.MiddleLeft);
+     Item(id,486,y,47);Text(540,y+6,250,Key(i+11)+"    "+Loadout.Book[id].name+"    "+Loadout.Book[id].Cells+"칸     $"+Loadout.Book[id].price,16,paper,TextAnchor.MiddleLeft);
     }
    }
   }else if(!r.hidden&&(!r.Live||r.Range>220)){
@@ -66,26 +67,14 @@ public partial class Floodline{
    else if(r.index==0&&Abs(r.x-r.C)<72)Hint(Key(3)+"   숨기",r.x-r.cam,Ground-229,147);
   }
   if(r.full>0)Hint("빈칸 부족",640,272,145);
-  if(inventory||r.won||r.hp<=0)DrawBag();
+  if(r.usingItem!=null)Hint(r.usingItem.Info.name+"    "+r.useTime.ToString("0.0"),640,215,294);
   if(r.won||r.hp<=0){
    Frame(430,248,420,196);
    Text(430,267,420,r.won?"반출 성공":"출격 실패",33,gold);
    Text(430,327,420,r.won?"반출 가치   $ "+r.cash:"전리품 손실   $ "+r.lost,20,paper);
-   Text(430,385,420,Key(16)+"   다시 출격",16,mint);
+   Text(430,385,420,Key(13)+"   창고 확인      "+Key(16)+"   다시 출격",16,mint);
   }
   if(paused)Controls();
- }
- void DrawBag(){
-  Frame(905,116,336,521);
-  Icon(1,928,131,46);Item(7,1158,132,43);
-  Text(965,140,188,"휴대       /       창고",17,paper);
-  for(int i=0;i<7;i++){
-   float y=186+i*52;Item(i,926,y,43);
-   Text(980,y+5,96,r.names[i],16,paper,TextAnchor.MiddleLeft);
-   Text(1070,y+5,60,r.bag[i].ToString(),17,mint);Text(1150,y+5,60,r.stash[i].ToString(),17,gold);
-  }
-  for(int i=0;i<16;i++)Box(930+i*18,558,14,9,i<r.slots?gold:new Color(.21f,.29f,.26f));
-  Text(920,581,306,"휴대  $"+r.cash+"       창고  $"+r.total,16,paper);
  }
  void Controls(){
   Box(0,0,1280,720,new Color(0,0,0,.57f));Frame(218,45,844,638);
@@ -104,4 +93,6 @@ public partial class Floodline{
   }
  }
 }
+
+
 

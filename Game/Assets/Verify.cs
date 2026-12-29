@@ -12,7 +12,7 @@ public partial class Floodline{
   if(show)yield return Shot(301);
   Step(74);k.pick=1;Step();k.pick=0;Step(10);k.dir=-1;Step();Check("cancel",r.cash==0&&r.active==null);
   ResetRun();r.x=312;k=new Raid.Keys{search=true};Step();k.search=false;Step(132);k.pick=1;Step();k.pick=0;Step(35);
-  Check("take",r.cash==45&&r.slots==1);
+  Check("take",r.cash==45&&r.gear.Count(0)==1);
   k.dir=-1;k.run=true;Step(90);k.dir=0;Step(200);Debug.Log($"END exit={r.evac} x={r.x} hp={r.hp} stash={r.total}");
   Check("extract",r.won&&r.stash[0]==1&&r.total==45);
   ResetRun();r.x=312;r.stash[1]=2;r.total=360;k=new Raid.Keys{search=true};Step();k.search=false;Step(132);k.pick=1;Step();k.pick=0;Step(35);
@@ -55,7 +55,7 @@ public partial class Floodline{
   ResetRun();r.x=450;k=new Raid.Keys();
   for(int i=0;i<300&&r.state!=State.Rest;i++){k.evade=r.state==State.Wind&&r.t<.12f;Step();}
   Check("evade",r.hp==100&&r.state==State.Rest&&r.energy<100);
-  ResetRun();r.index=3;r.state=State.Clear;r.x=2500;r.bag[1]=1;r.cash=180;r.slots=2;k=new Raid.Keys();Step(96);
+  ResetRun();r.index=3;r.state=State.Clear;r.x=2500;r.gear.Add(1);k=new Raid.Keys();Step(96);
   k.dir=-1;Step(29);Check("leave-exit",r.evac==0&&!r.won&&r.total==0);
   k.dir=1;Step(300);Check("bank-once",r.won&&r.total==180&&r.stash[1]==1);
   ResetRun();k=new Raid.Keys{dir=1,run=true};Step(22);
@@ -80,13 +80,15 @@ public partial class Floodline{
   if(show){
    yield return Shot(311);
    paused=true;yield return Shot(312);paused=false;
-   inventory=true;r.slots=3;r.bag[0]=1;r.bag[1]=1;r.cash=225;yield return Shot(313);inventory=false;
+   inventory=true;r.gear.Add(0);r.gear.Add(1);yield return Shot(313);inventory=false;
   }
   for(int i=0;i<keys.Length;i++)PlayerPrefs.DeleteKey(ControlPrefix+i);PlayerPrefs.Save();
-  Debug.Log("CHECK done");
+  yield return InventoryTests();Debug.Log("CHECK done");
   if(show){qa=false;LoadBindings();ResetRun();yield break;}Application.Quit();
  }
 }
+
+
 
 
 

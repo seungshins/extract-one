@@ -13,7 +13,7 @@ public partial class Floodline:MonoBehaviour {
  readonly Color gold=new(1,.81f,.46f),mint=new(.48f,1,.84f),red=new(1,.37f,.25f),ink=new(.018f,.055f,.064f,.91f);
  Font font;AudioSource ambient;
  AudioSource[] voices=new AudioSource[12];int voice;
- Raid r;bool muted,paused,qa,show,inventory;int kit=1;
+ Raid r;bool muted,paused,qa,show,inventory;
  float fx,fxX,shake,flash,duck;string effect;
  void Start(){
   Application.runInBackground=true;Application.targetFrameRate=120;QualitySettings.vSyncCount=0;
@@ -29,7 +29,7 @@ public partial class Floodline:MonoBehaviour {
  }
  void ResetRun(){
   r=new Raid(qa?0:Random.Range(0,6));r.Load(!qa);r.cue=Sound;r.effect=Impact;
-  paused=inventory=false;fx=shake=flash=duck=0;
+  paused=false;OpenBag(false);fx=shake=flash=duck=0;
  }
  void Sound(string id,float gain){
   if(qa)return;
@@ -39,6 +39,7 @@ public partial class Floodline:MonoBehaviour {
   if(id=="chime"||id=="twig")duck=.44f;
  }
  void Impact(string id,float pos,float stop){
+  if(id=="hurt")OpenBag(false);
   fx=.43f;effect=id;fxX=pos;shake=stop*106;duck=.4f;if(id=="hurt")flash=.37f;
  }
  void Fade(float d){if(r.freeze<=0){fx-=d;shake=Max(0,shake-d*48);flash-=d;}}
@@ -48,6 +49,11 @@ public partial class Floodline:MonoBehaviour {
   float d=Min(.05f,Time.deltaTime);duck-=d;
   ambient.volume=MoveTowards(ambient.volume,duck>0?.045f:.16f,d*.85f);
   Fade(d);
+  if(inventory){
+   r.Tick(d,new Raid.Keys());
+   if(r.won||r.hp<=0)OpenBag(false);
+   return;
+  }
   r.Tick(d,new Raid.Keys{
    dir=(Held(1)?1:0)-(Held(0)?1:0),low=Held(3),run=Held(2),
    attack=Down(4)||Down(5),block=Held(6)||Held(7),press=Down(6)||Down(7),
@@ -72,6 +78,7 @@ public partial class Floodline:MonoBehaviour {
  }
 
 }
+
 
 
 

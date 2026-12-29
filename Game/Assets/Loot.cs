@@ -1,41 +1,103 @@
 using UnityEngine;
 using System.Collections.Generic;
 using static UnityEngine.Mathf;
+using Zone=Loadout.Zone;
 public sealed partial class Raid {
  public class Cache {
-  public float pos;public bool body,opened;
+  public float pos;public bool body,opened,issued,ground;
   public int[] items;
   public Cache(float p,bool b,int a,int c){pos=p;body=b;items=new[]{a,c};}
   public bool Empty=>items[0]<0&&items[1]<0;
  }
  public readonly List<Cache> caches=new();
- public readonly string[] names={"구리선","배터리","코일","광학계","구동기","인증 칩","고철"};
- public readonly int[] size={1,2,3,2,3,1,1},value={45,180,130,340,480,260,25};
- public int[] bag=new int[7],stash=new int[7];
- public int slots,cash,total,lost,selected=-1;
+ public readonly Loadout gear=new();
+ public int[] stash=new int[Loadout.Book.Length];
+ Zone? destination;int targetX,targetY;bool targetRot;
+ public int slots=>gear.Used();
+ public int cash=>gear.Value;
+ public int total,lost,selected=-1;
  public float searchAge,left,wait,full;
  public Cache active;
- bool save;
- public void Load(bool persist){
-  save=persist;
-  if(save)for(int i=0;i<stash.Length;i++){stash[i]=PlayerPrefs.GetInt("bank."+i);total+=value[i]*stash[i];}
-  for(int i=0;i<3;i++)caches.Add(new Cache(cover[i]-138,false,i,6-(i+route)%3));
+ public int weapon=>gear.Worn(Zone.Weapon);
+ public int protection=>gear.Worn(Zone.Armor)==9?10:0;
+ public int damage=>weapon==11?46:weapon==12?34:12;
+ public int counter=>weapon==11?120:weapon==12?104:20;
+ public bool AtCamp=>state==State.Waiting&&index==0&&x<218&&!deployed;
+ public bool Busy=>usingItem!=null||left>0||swing>0||hit>0||step>0||heal>0;
+ public bool CanEdit=>!Busy&&!won&&hp>0;
+ public bool deployed;
+ bool save,settled;
+ public Loadout.Thing usingItem;
+ public float useTime;
+ string bankKey="bank.";
+ public void Load(bool persist,string prefix="bank."){
+  save=persist;bankKey=prefix;
+  if(save)for(int i=0;i<stash.Length;i++){stash[i]=PlayerPrefs.GetInt(bankKey+i);total+=Loadout.Book[i].price*stash[i];}
+  for(int i=0;i<3;i++)caches.Add(new Cache(cover[i]-138,false,i,i==1?8:6-(i+route)%3));
  }
- void Drop(float at)=>caches.Add(new Cache(at,true,3+(index+route)%3,index));
+ void SaveBank(){
+  if(!save)return;
+  for(int i=0;i<stash.Length;i++)PlayerPrefs.SetInt(bankKey+i,stash[i]);
+  PlayerPrefs.Save();
+ }
+ public bool Withdraw(int id,Zone? area=null,int px=0,int py=0,bool rotate=false){
+  if(!AtCamp||!CanEdit||id<0||id>=stash.Length||stash[id]<=0||!gear.Receive(id,false,area,px,py,rotate))return false;
+  stash[id]--;total-=Loadout.Book[id].price;SaveBank();return true;
+ }
+ public bool ReturnToCamp(Loadout.Thing a){
+  if(!AtCamp||!CanEdit||a.issued||!gear.Remove(a))return false;
+  stash[a.id]++;total+=a.Info.price;SaveBank();return true;
+ }
+ public bool Leave(Loadout.Thing a){
+  if(!CanEdit||!gear.Remove(a))return false;
+  Cancel();
+  var pile=new Cache(x,false,a.id,-1){issued=a.issued,opened=true,ground=true};
+  caches.Insert(0,pile);return true;
+ }
+ void Drop(float at)=>caches.Add(new Cache(at,true,hunter?15:index==0?9:index==1?11:5,index==0?3:index==1?4:2));
  public Cache Near(){
   Cache best=null;float dist=79;
   foreach(var c in caches)if(!c.Empty&&Abs(c.pos-x)<dist){best=c;dist=Abs(c.pos-x);}
   return best;
  }
- public void Cancel(){active=null;selected=-1;searchAge=left=wait=0;}
- void Lose(){lost=cash;cash=slots=0;System.Array.Clear(bag,0,bag.Length);Cancel();}
+ public void Cancel(){active=null;selected=-1;searchAge=left=wait=0;usingItem=null;useTime=0;}
+ void Lose(){lost=cash;gear.items.Clear();Cancel();}
  void Bank(){
-  total+=cash;
-  for(int i=0;i<bag.Length;i++){stash[i]+=bag[i];if(save)PlayerPrefs.SetInt("bank."+i,stash[i]);}
-  if(save)PlayerPrefs.Save();
+  if(settled||hp<=0)return;
+  settled=true;
+  foreach(var a in gear.items)if(!a.issued){stash[a.id]++;total+=a.Info.price;}
+  SaveBank();Cancel();
+ }
+ public bool Use(Loadout.Thing a){
+  if(!CanEdit||!gear.items.Contains(a))return false;
+  if(a.id==13&&energy<100){energy=Min(100,energy+45);gear.Remove(a);return true;}
+  if((a.id==14&&hp<100)||(a.id==15&&bleed)){
+   Cancel();usingItem=a;useTime=a.id==14?5:2;return true;
+  }
+  return false;
+ }
+ void Treat(float d,Keys k){
+  if(usingItem==null)return;
+  if(k.dir!=0||k.attack||k.block||k.low||k.evade||k.cancel||hit>0){Cancel();return;}
+  useTime-=d;
+  if(useTime>0)return;
+  if(gear.Remove(usingItem)){
+   if(usingItem.id==14)hp=Min(100,hp+50);else bleed=false;
+   Sound("cloth",.48f);
+  }
+  usingItem=null;
+ }
+ public bool Pick(int i,Zone? area=null,int px=0,int py=0,bool rotate=false){
+  if(active==null||!active.opened||!CanEdit||i<0||i>1)return false;
+  int id=active.items[i];if(id<0)return false;
+  if(!gear.Receive(id,active.issued,area,px,py,rotate,true)){full=1.3f;return false;}
+  destination=area;targetX=px;targetY=py;targetRot=rotate;
+  selected=i;left=wait=.32f+.21f*Loadout.Book[id].Cells;Sound("cloth",.3f);
+  return true;
  }
  void Search(float d,Keys k){
   full-=d;
+  if(usingItem!=null){Treat(d,k);return;}
   if(k.dir!=0||k.cancel||k.attack||k.block||k.evade||k.aid||hit>0||step>0||swing>0||k.low){
    Cancel();return;
   }
@@ -49,16 +111,15 @@ public sealed partial class Raid {
    left-=d;if(left>0)return;
    active.opened=true;Sound("cloth",.37f);
    if(selected>=0){
-    int id=active.items[selected];active.items[selected]=-1;
-    slots+=size[id];cash+=value[id];bag[id]++;selected=-1;
+    int id=active.items[selected];
+    if(gear.Receive(id,active.issued,destination,targetX,targetY,targetRot))active.items[selected]=-1;
+    else full=1.3f;
+    selected=-1;
     if(active.Empty)Cancel();
    }
    return;
   }
-  if(k.pick>0&&k.pick<=2){
-   int id=active.items[k.pick-1];if(id<0)return;
-   if(slots+size[id]>16){full=1;return;}
-   selected=k.pick-1;left=wait=.32f+.21f*size[id];Sound("cloth",.3f);
-  }
+  if(k.pick>0)Pick(k.pick-1);
  }
 }
+

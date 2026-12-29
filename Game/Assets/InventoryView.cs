@@ -1,0 +1,229 @@
+using UnityEngine;
+using static UnityEngine.Mathf;
+using Z=Loadout.Zone;
+using Thing=Loadout.Thing;
+using B=Loadout;
+using System.Collections.Generic;
+
+public partial class Floodline {
+ // All input and paint use the same design-space rectangles.
+ const int Unit=66;
+ readonly Color ivory=new(.94f,.91f,.79f),silver=new(.67f,.73f,.69f),seam=new(.36f,.415f,.37f,.58f),
+  cell=new(.08f,.113f,.105f,.86f),amber=new(.9f,.70f,.36f),jade=new(.42f,.83f,.69f);
+ readonly Z[] wornSlots={Z.Weapon,Z.Armor,Z.Back};
+ readonly string[] slotTitle={"주머니","배낭","근접 무기","몸통","배낭"};
+ Rect PocketRect=>new Rect(492,167,2*Unit,2*Unit);
+ Rect PackRect=>new Rect(492,366,r.gear.Width(Z.Pack)*Unit,r.gear.Height(Z.Pack)*Unit);
+ Rect EquipRect(Z z)=>new Rect(319,170+((int)z-2)*163,129,118);
+ Rect CloseRect=>new Rect(1186,38,52,44);
+ Rect SortRect=>new Rect(732,320,90,33);
+ Rect ActionRect(int i)=>new Rect(882+i*116,589,107,40);
+ int stashPage,pageCount=1;
+ Rect PageButton=>new Rect(1019,116,82,39);
+ readonly Rect[] bankRects=new Rect[B.Book.Length];
+ readonly int[] bankPages=new int[B.Book.Length];
+ // One footprint per type in the base. Duplicates share a count.
+ void ArrangeStash(){
+  uint cells=0;int page=0;
+  for(int id=0;id<r.stash.Length;id++){
+   bankRects[id]=default;
+   if(r.stash[id]==0)continue;
+   var spec=B.Book[id];
+   for(int j=0;;j++){
+    if(j>=24){j=0;page++;cells=0;}
+    if(j%6+spec.w>6||j/6+spec.h>4)continue;
+    uint bits=0;
+    for(int y=0;y<spec.h;y++)bits|=((1u<<spec.w)-1)<<(j+6*y);
+    if((bits&cells)!=0)continue;
+    cells|=bits;bankPages[id]=page;
+    bankRects[id]=new Rect(884+j%6*56,166+j/6*56,spec.w*56,spec.h*56);
+    break;
+   }
+  }
+  pageCount=page+1;stashPage=Min(stashPage,page);
+  for(int i=0;i<bankRects.Length;i++)if(bankPages[i]!=stashPage)bankRects[i]=default;
+ }
+ Rect WorldRect(int i)=>new Rect(882+i*175,178,165,141);
+ bool IsLoot=>r.active!=null&&r.active.opened;
+ bool results=>r.won||r.hp<=0;
+ Thing grab,selectedItem;
+ int chosenBank=-1,chosenLoot=-1;
+ bool dragging,rot;
+ Vector2 downAt,offset;
+ float alertUntil;
+ string alert="";
+ void Notice(string text){alert=text;alertUntil=Time.unscaledTime+1.9f;}
+ void Unselect(){
+  selectedItem=grab=null;chosenBank=chosenLoot=-1;dragging=false;
+ }
+ void OpenBag(bool on){
+  inventory=on;stashPage=0;Unselect();alertUntil=0;
+ }
+ Rect Grid(Z z)=>z==Z.Pack?PackRect:PocketRect;
+ Rect ItemRect(Thing a){
+  if(a.zone>=Z.Weapon)return EquipRect(a.zone);
+  var grid=Grid(a.zone);return new Rect(grid.x+a.x*Unit,grid.y+a.y*Unit,Unit*a.W,Unit*a.H);
+ }
+ Thing Under(Vector2 p){
+  foreach(var a in r.gear.items)if(ItemRect(a).Contains(p))return a;
+  return null;
+ }
+ Rect Inset(Rect rect,float d)=>new Rect(rect.x+d,rect.y+d,rect.width-2*d,rect.height-2*d);
+ void Fill(Rect box,Color color)=>Box(box.x,box.y,box.width,box.height,color);
+ void Rim(Rect a,Color c,float w=1){
+  Box(a.x,a.y,a.width,w,c);Box(a.x,a.yMax-w,a.width,w,c);
+  Box(a.x,a.y,w,a.height,c);Box(a.xMax-w,a.y,w,a.height,c);
+ }
+ void Caption(float x,float y,float w,string msg,int sz,Color tint,TextAnchor align=TextAnchor.MiddleLeft){
+  Label(x,y,w,msg,sz,tint,align);
+ }
+ void ButtonSkin(Rect b,string name,bool enabled=true){
+  bool focus=b.Contains(mouse)&&enabled;
+  Fill(b,focus?new Color(.26f,.29f,.20f):cell);
+  Rim(b,focus?amber:seam);Label(b.x,b.center.y-16,b.width,name,16,enabled?focus?gold:ivory:silver*.72f);
+ }
+ void DrawArt(string key,Rect box,bool turn=false,float alpha=1){
+  var texture=art[key];float w=texture.width,h=texture.height;
+  float factor=Min((turn?box.height:box.width)/w,(turn?box.width:box.height)/h);
+  var old=GUI.matrix;
+  if(turn)GUIUtility.RotateAroundPivot(90,box.center);
+  w*=factor;h*=factor;Pic(key,box.center.x-w/2,box.center.y-h/2,w,h,1,1,0,false,new Color(1,1,1,alpha));
+  GUI.matrix=old;
+ }
+ void DrawGrid(Z z){
+  Rect area=Grid(z);
+  for(int j=0;j<r.gear.Height(z);j++)for(int i=0;i<r.gear.Width(z);i++){
+   var b=new Rect(area.x+i*Unit,area.y+j*Unit,Unit,Unit);
+   Fill(Inset(b,1),cell);Rim(b,seam);
+   Box(b.x+4,b.y+4,3,1,seam);Box(b.x+5,b.y+3,1,3,seam);
+  }
+ }
+ void PaintItem(Thing a){
+  Rect b=Inset(ItemRect(a),2);
+  bool hover=b.Contains(mouse)&&!dragging;
+  bool picked=selectedItem==a;
+  bool ghost=a==grab&&dragging;
+  Color tint=a.issued?new Color(.15f,.18f,.155f,.94f):new Color(.115f,.211f,.19f,.94f);
+  Fill(b,tint);Rim(b,picked||hover?amber:a.issued?seam:jade,picked?2:1);
+  if(a.zone<Z.Weapon){
+   for(int i=1;i<a.W;i++){Box(b.x+i*Unit-2,b.y,1,5,silver);Box(b.x+i*Unit-2,b.yMax-5,1,5,silver);}
+   for(int j=1;j<a.H;j++){Box(b.x,b.y+j*Unit-2,5,1,silver);Box(b.xMax-5,b.y+j*Unit-2,5,1,silver);}
+  }
+  DrawArt(a.Info.picture,Inset(b,a.zone>=Z.Weapon?9:4),a.turned,ghost?.24f:1);
+  if(!a.issued)Stud(b.xMax-7,b.y+7,4,jade);
+ }
+ void DrawEquipment(){
+  // The left illustration is a base layer. Gear cards and the live character show the actual rig.
+  DrawArt("Courier",new Rect(29,123,284,511));
+  for(int j=0;j<3;j++){
+   Z z=wornSlots[j];Rect b=EquipRect(z);
+   Caption(b.x,b.y-33,b.width,slotTitle[(int)z],16,silver);
+   Fill(b,cell);Rim(b,seam);
+   int emptyIcon=z==Z.Back?7:z==Z.Armor?10:12;
+   if(r.gear.At(z)==null)DrawArt(B.Book[emptyIcon].picture,Inset(b,19),false,.22f);
+  }
+  var pocket=PocketRect;
+  Caption(492,126,200,"주머니",19,ivory);
+  Caption(575,128,48,r.gear.Used(Z.Pocket)+" / 4",15,silver,TextAnchor.MiddleRight);
+  DrawGrid(Z.Pocket);
+  Caption(660,164,163,"생명력",15,silver);
+  Caption(660,164,155,CeilToInt(Max(0,r.hp))+" / 100",15,ivory,TextAnchor.MiddleRight);
+  Box(661,201,154,4,seam);Box(661,201,154*Clamp01(r.hp/100),4,r.bleed?red:jade);
+  Caption(660,216,158,"공격력",15,silver);Caption(660,216,155,r.damage.ToString(),17,ivory,TextAnchor.MiddleRight);
+  Caption(660,250,152,"피해 감소",15,silver);Caption(660,250,155,r.protection.ToString(),17,ivory,TextAnchor.MiddleRight);
+  var pack=r.gear.At(Z.Back);
+  Caption(492,318,236,pack==null?"배낭 미착용":pack.Info.name+"    "+r.gear.Used(Z.Pack)+" / "+(r.gear.Capacity-4),18,ivory);
+  ButtonSkin(SortRect,"자동 정리",!results);
+  if(pack!=null)DrawGrid(Z.Pack);
+  else{
+   DrawArt("Kit0",new Rect(588,393,116,118),false,.29f);
+   Caption(492,530,330,"배낭 슬롯에 가방을 장착하세요",16,silver,TextAnchor.MiddleCenter);
+  }
+  foreach(var a in r.gear.items)PaintItem(a);
+ }
+ void DrawRight(){
+  bool local=IsLoot;
+  int hoverBank=-1,hoverLoot=-1;
+  if(local){
+   Caption(882,123,325,r.active.body?"위임대 유류품":"현장 수색",20,ivory);
+   for(int i=0;i<2;i++){
+    var b=WorldRect(i);int id=r.active.items[i];Fill(b,cell);
+    Rim(b,i==chosenLoot?gold:seam);
+    if(id<0)continue;
+    if(b.Contains(mouse))hoverLoot=i;
+    DrawArt(B.Book[id].picture,Inset(b,18));
+    Caption(b.x+8,b.y,52,Key(11+i),14,paper);
+   }
+   Caption(882,340,337,r.left>0?"가방에 넣는 중":"현장 노출 중",16,red);if(r.left>0)Bar(886,382,327,5,1-r.left/r.wait,amber);
+  }else{
+   Caption(882,119,211,"폐역 창고",19,ivory);Caption(1060,119,162,"$ "+r.total.ToString("N0"),18,amber,TextAnchor.MiddleRight);
+   ArrangeStash();int slot=0;
+   if(pageCount>1)ButtonSkin(PageButton,(stashPage+1)+" / "+pageCount+" ›");
+   for(int id=0;id<r.stash.Length;id++){
+    Rect b=bankRects[id];if(b.width==0)continue;
+    slot++;b=Inset(b,1);Fill(b,cell);Rim(b,chosenBank==id?gold:seam);
+    if(b.Contains(mouse))hoverBank=id;
+    DrawArt(B.Book[id].picture,Inset(b,5));
+    if(r.stash[id]>1)Text(b.xMax-54,b.yMax-28,50,"×"+r.stash[id],13,ivory,TextAnchor.MiddleRight);
+   }
+   if(slot==0){
+    DrawArt("Salvage7",new Rect(976,178,142,109),false,.69f);
+    Caption(878,290,344,"반출한 물품이 여기에 보관됩니다",16,silver,TextAnchor.MiddleCenter);
+   }
+  }
+  Box(880,405,342,1,seam);
+  Thing selection=selectedItem;
+  var hover=Under(mouse);
+  bool pinned=selection!=null||chosenBank>=0||chosenLoot>=0;
+  if(!pinned)selection=hover;
+  int bank=pinned?chosenBank:hoverBank,loot=pinned?chosenLoot:hoverLoot;
+  int key=selection?.id??(bank>=0?bank:local&&loot>=0?r.active.items[loot]:-1);
+  if(key<0){
+   Caption(881,430,345,"장비와 소지품",19,ivory);
+   Caption(881,477,351,"물품을 가리키면 상세 정보가 표시됩니다.",15,silver);
+   Caption(881,517,350,"드래그로 이동   ·   우클릭으로 관리",15,silver);
+   if(!results)Caption(881,573,345,r.AtCamp?"입구에서 창고 물품을 반입할 수 있습니다.":"가방을 열어도 시간은 흐릅니다.",15,amber);
+   return;
+  }
+  var data=B.Book[key];
+  Caption(881,419,260,data.name,21,ivory);
+  Caption(1107,420,112,selection!=null&&selection.issued?"지급품":"$ "+data.price,17,amber,TextAnchor.MiddleRight);
+  Caption(881,463,340,data.type+"    /    "+data.w+" × "+data.h+"    /    "+data.Cells+"칸",15,jade);
+  Caption(881,505,350,data.detail,15,ivory);
+  if(results)return;
+  if(selection!=null&&selection.issued)Caption(881,541,341,"기본 지급품은 창고에 쌓이지 않습니다.",14,silver);
+  if(!pinned)return;
+  if(bank>=0){
+   if(r.AtCamp){ButtonSkin(ActionRect(0),"반입");if(data.Wearable)ButtonSkin(ActionRect(1),"바로 장착");}
+   else Caption(881,582,341,"다음 출격의 입구에서 반입할 수 있습니다.",14,silver);
+  }else if(loot>=0){ButtonSkin(ActionRect(0),"챙기기");if(data.Wearable)ButtonSkin(ActionRect(1),"바로 장착");}
+  else if(selection!=null){
+   if(data.Wearable)ButtonSkin(ActionRect(0),selection.zone>=Z.Weapon?"해제":"장착");
+   else if(key>=13)ButtonSkin(ActionRect(0),"사용");
+   else if(data.w!=data.h)ButtonSkin(ActionRect(0),"회전");
+   if(!selection.issued&&r.AtCamp)ButtonSkin(ActionRect(1),"창고 복귀");
+   ButtonSkin(ActionRect(2),"내려놓기");
+  }
+ }
+ void DrawBag(){
+  Fill(new Rect(0,0,1280,720),new Color(.018f,.036f,.038f,.93f));
+  Box(46,98,1188,1,seam);Box(46,655,1188,1,seam);
+  Box(468,123,1,511,seam);Box(854,123,1,511,seam);
+  Icon(1,45,29,56);
+  Caption(114,37,288,"장비와 가방",27,ivory);
+  Caption(492,42,311,r.slots+" / "+r.gear.Capacity+" 칸",18,silver);
+  Caption(882,42,240,"반출 가치    $ "+r.cash.ToString("N0"),18,amber);
+  ButtonSkin(CloseRect,"×");
+  DrawEquipment();DrawRight();
+  if(dragging&&grab!=null)DrawDrag();
+  if(alertUntil>Time.unscaledTime)Caption(48,667,1180,alert,16,gold,TextAnchor.MiddleCenter);
+  else if(r.left>0||r.usingItem!=null)Caption(48,667,1180,"진행 중   "+Max(r.useTime,r.left).ToString("0.0")+"초",17,gold,TextAnchor.MiddleCenter);
+  else if(results)Caption(48,667,1180,"결과 확인   ·   "+Key(16)+" 다시 출격",16,paper,TextAnchor.MiddleCenter);
+  else{
+   Caption(48,667,388,r.bleed?"출혈 중":r.Live?"교전 중":r.AtCamp?"폐역 입구":"침수림",16,r.Live||r.bleed?red:jade);
+   Caption(473,667,360,Key(14)+"  회전",15,silver,TextAnchor.MiddleCenter);
+   Caption(883,667,340,Key(13)+"  가방 닫기",15,silver,TextAnchor.MiddleRight);
+  }
+ }
+}
+

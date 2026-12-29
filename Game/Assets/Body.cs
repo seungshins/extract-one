@@ -46,7 +46,7 @@ public partial class Floodline{
   float lean=7+pace*(5+13*run)+low*29+extend*17-33*hurt+16*dodge-hold*11;
   V up=new V(Sin(lean*Deg2Rad),-Cos(lean*Deg2Rad));
   V shoulder=hip+up*49;
-  bool armor=enemy||kit==2;
+  bool armor=enemy||r.protection>0;
   for(int i=0;i<2;i++){
    float side=i==0?-1:1,shade=i==0?.63f:1;
    float f=Repeat(stride+i*.5f,1);
@@ -61,7 +61,11 @@ public partial class Floodline{
    if(armor)Piece(11,knee,20,21,0,shade);
    Piece(10,foot+new V(5,-1),28,19,lift*pace*22,shade);
   }
-  if(enemy||kit!=0)Piece(13,hip+up*31+new V(-25,-1),34,48,lean);
+  if(enemy||r.gear.Worn(Loadout.Zone.Back)==7)Piece(13,hip+up*31+new V(-25,-1),34,48,lean);
+  else if(r.gear.Worn(Loadout.Zone.Back)==8){
+   GUI.matrix=root*Matrix4x4.TRS(hip+up*31+new V(-32,-1),Quaternion.Euler(0,0,lean),Vector3.one);
+   Pic("Kit1",-23,-31,46,62);
+  }
   Piece(2,hip,37,30,lean*.35f);
   Piece(1,hip+up*30,39,59,lean);
   if(armor)Piece(14,hip+up*33+new V(6,0),38,50,lean);
@@ -84,7 +88,7 @@ public partial class Floodline{
   Bone(4,shoulder,elbow,22,1);Bone(5,elbow,hand,18,1);
   if(armor)Piece(7,shoulder,30,30,lean);
   V blade=new V(Sin(angle*Deg2Rad),-Cos(angle*Deg2Rad));
-  Piece(12,hand+blade*(enemy?47:41),enemy?29:19,enemy?138:119,angle);
+  if(enemy||r.weapon>=0)Piece(12,hand+blade*(enemy?47:r.weapon==11?46:38),enemy?29:r.weapon==11?25:18,enemy?138:r.weapon==11?132:105,angle);
   Piece(6,hand,18,16,angle);
   if(wind&&r.lit){
    V tip=hand+blade*115;
@@ -104,6 +108,7 @@ public partial class Floodline{
   GUI.matrix=old;
  }
 }
+
 
 
 

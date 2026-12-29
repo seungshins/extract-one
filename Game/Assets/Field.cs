@@ -32,7 +32,7 @@ public partial class Floodline{
    if(r.state==State.Ambush&&r.pattern==2&&r.P<.38f)Cover(r.index,r.C-r.cam);
    if(r.Live&&r.life<90&&r.state!=State.Wind){Box(r.foe-r.cam-36,Ground-220-r.y,72,5,ink);Box(r.foe-r.cam-36,Ground-220-r.y,r.life*.8f,5,red);}
   }
-  if(r.swing>.01f&&r.swing<.31f)Pic("sword-slash",r.x-r.cam-120+r.face*67,Ground-209,240,188,5,5,(int)((.31f-r.swing)*73),r.face<0);
+  if(r.weapon>=0&&r.swing>.01f&&r.swing<.31f)Pic("sword-slash",r.x-r.cam-120+r.face*67,Ground-209,240,188,5,5,(int)((.31f-r.swing)*73),r.face<0);
   if(fx>0){
    int f=(int)((.43f-fx)*45);float q=fxX-r.cam;
    if(effect=="parry")Pic("parry",q-195,Ground-239,390,216,5,7,f);
@@ -65,6 +65,7 @@ public partial class Floodline{
   else Pic("Ruins0",c-120,Ground-152,240,157);
  }
 }
+
 
 
 

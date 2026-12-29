@@ -65,15 +65,15 @@ public sealed partial class Raid {
    energy-=22;delay=.64f;blocks++;x=Max(55,x+enemyFace*17);
    Sound("guardWood",.61f);FX("block",mid,.041f);
   }else{
-   if(!follow)To(State.Rest,2.15f);Cancel();hp-=38;bleed=true;heal=0;hit=.36f;buffer=swing=guard=0;
+   if(!follow)To(State.Rest,2.15f);Cancel();hp-=38-protection;bleed=true;heal=0;hit=.36f;buffer=swing=guard=0;
    x=Max(55,x+enemyFace*23);Sound("mace_hit",.83f);Sound("cutBody",.48f);
    FX("hurt",x,.063f);if(hp<=0)Lose();
   }
  }
  void Land(){
-  if(!Live||y>88||Range>166||(foe-x)*face<0)return;
+  if(!Live||y>88||Range>(weapon<0?111:166)||(foe-x)*face<0)return;
   bool critical=heavy&&state==State.Open;
-  life-=critical?104:34;if(!critical)normalHits++;
+  life-=critical?counter:damage;if(!critical)normalHits++;
   flinch=.2f;Sound("cutBody",.77f);Sound(critical?"mace_hit":"sword_clash",critical?.59f:.22f);
   FX(critical?"riposte":"cut",foe,critical?.092f:.041f);
   if(life<=0){y=0;To(State.Down,.56f);Sound("collapse",.54f);follow=false;}
@@ -86,18 +86,18 @@ public sealed partial class Raid {
   time+=d;hit-=d;flinch-=d;guard-=d;lockout-=d;step-=d;stepCD-=d;delay-=d;buffer-=d;
   if(bleed){hp-=d*2;if(hp<=0){Lose();return;}}
   Search(d,k);
-  if(k.aid&&bleed&&k.dir==0&&!k.attack&&!k.block&&hit<=0){
-   heal+=d;if(heal>=2){heal=0;bleed=false;Sound("cloth",.6f);}
+  if(k.aid&&gear.Find(15)!=null&&usingItem==null&&bleed&&k.dir==0&&!k.attack&&!k.block&&hit<=0){
+   heal+=d;if(heal>=2){gear.Remove(gear.Find(15));heal=0;bleed=false;Sound("cloth",.6f);}
   }else heal=0;
   if(k.evade&&stepCD<=0&&energy>=24&&hit<=0&&swing<=0){
    stepDir=k.dir!=0?k.dir:-face;step=.26f;stepCD=.69f;energy-=24;delay=.54f;Sound("air",.39f);
   }
-  bool free=hit<=0&&step<=0&&swing<=0&&heal==0;
+  bool free=hit<=0&&step<=0&&swing<=0&&heal==0&&usingItem==null;
     bool burst=k.run&&k.dir!=0&&!k.low&&free&&energy>2&&(!k.block||sprinting);
   exposed=burst?.115f:Max(0,exposed-d);
   if(burst)guard=0;
-  if(k.press&&free&&exposed<=0&&lockout<=0){guard=Window;lockout=.43f;Sound("cloth",.33f);}
-  blocking=k.block&&free&&exposed<=0;
+  if(k.press&&weapon>=0&&free&&exposed<=0&&lockout<=0){guard=Window;lockout=.43f;Sound("cloth",.33f);}
+  blocking=k.block&&weapon>=0&&free&&exposed<=0;
   if(buffer>0&&free&&guard<=0){
    heavy=state==State.Open&&Range<=175;swing=.42f;buffer=0;blocking=false;
    Sound(heavy?"cutHeavy":"sword_swing",heavy?.78f:.48f);
@@ -118,7 +118,7 @@ public sealed partial class Raid {
   float v=step>0?stepDir*535:velocity;
   x=Clamp(x+v*d,55,state==State.Clear?Exit+50:C+348);
   if(Live&&state!=State.Patrol&&state!=State.Ambush&&Range<99&&step<=0)x=foe+(oldX<foe?-99:99);
-  x=Clamp(x,55,Exit+50);
+  x=Clamp(x,55,Exit+50);if(x>=218)deployed=true;
   if(Live&&Range<360&&state!=State.Patrol&&!sprint)face=x<foe?1:-1;
   else if(Abs(v)>18&&step<=0)face=v>0?1:-1;
   float oldStride=stride;
@@ -130,7 +130,7 @@ public sealed partial class Raid {
   hidden=sneak&&crouch>.74f&&Abs(x-C)<69&&(state==State.Patrol||state==State.Waiting);
   float last=foe;t-=d;
     bool west=x<=85&&cash>0,east=state==State.Clear&&x>=Exit-60;
-  if((west||east)&&active==null){
+  if((west||east)&&active==null&&usingItem==null){
    evac+=d;
    if(evac>=3){won=true;Bank();Sound("train_horn",.48f);return;}
   }else evac=0;
@@ -141,7 +141,7 @@ public sealed partial class Raid {
      hunter=hunted=true;pattern=2;foe=Max(5,x-460);enemyFace=1;
      Sound("twig",.74f);To(State.Chase,0);break;
     }
-    if(x>=C-(index==0?170:88)||active!=null&&Abs(active.pos-C)<225&&searchAge>.65f)Trigger();break;
+    if(x>=C-(index==0?170:88)||active!=null&&!active.ground&&Abs(active.pos-C)<225&&searchAge>.65f)Trigger();break;
    case State.Patrol:
     foe-=155*d;
     if(!hidden&&(Range<(sprint?254:sneak?94:174)||k.attack)){To(State.Chase,0);}
@@ -170,6 +170,7 @@ public sealed partial class Raid {
   enemyPace=MoveTowards(enemyPace,state==State.Chase||state==State.Patrol?1:0,d*10);
  }
 }
+
 
 
 

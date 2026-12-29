@@ -1,0 +1,155 @@
+using System;
+using System.Collections.Generic;
+
+// A thing keeps its identity during a drag. A change commits only after all cells validate.
+public sealed class Loadout {
+ public enum Zone { Pocket,Pack,Weapon,Armor,Back }
+ public sealed class Spec {
+  public readonly string name,picture,detail,type;
+  public readonly int w,h,price;
+  public readonly Zone slot;
+  public Spec(string n,string pic,int width,int height,int dollars,string category,string use,Zone where=Zone.Pocket){
+   name=n;picture=pic;w=width;h=height;price=dollars;type=category;detail=use;slot=where;
+  }
+  public int Cells=>w*h;
+  public bool Wearable=>slot>=Zone.Weapon;
+ }
+ public static readonly Spec[] Book={
+  new Spec("구리선","Salvage0",1,1,45,"전기 부품","발전기 배선과 감지기 수리에 쓰인다."),
+  new Spec("배터리","Salvage1",2,1,180,"전기 부품","축전지와 광학 장치의 전원이다."),
+  new Spec("발전기 코일","Salvage2",1,3,130,"희귀 부품","폐역 발전기에 필요한 구리 권선이다."),
+  new Spec("광학계","Salvage3",2,1,340,"광학 부품","정밀 조준기 제작에 쓰인다."),
+  new Spec("구동기","Salvage4",3,1,480,"기계 부품","외골격 관절을 움직이는 동력 장치다."),
+  new Spec("인증 칩","Salvage5",1,1,260,"도시 인증","위임대에서 회수한 보안 부품이다."),
+  new Spec("고철","Salvage6",1,1,25,"제작 재료","녹을 벗기면 칼날로 쓸 수 있다."),
+  new Spec("정찰 배낭","Kit0",2,2,90,"배낭","가방 4 × 3   ·   수납 12칸",Zone.Back),
+  new Spec("원정 배낭","Kit1",2,2,560,"배낭","가방 5 × 4   ·   수납 20칸",Zone.Back),
+  new Spec("위임대 방호복","Kit2",2,2,420,"몸통","검격 피해를 38에서 28로 줄인다.",Zone.Armor),
+  new Spec("가죽 장구","Kit3",2,2,60,"몸통","가벼운 기본 장구. 방어 보정 없음.",Zone.Armor),
+  new Spec("폐철도 벌목도","Kit4",3,1,375,"근접 무기","일반 공격 46   ·   강화 반격 120",Zone.Weapon),
+  new Spec("정찰 단검","Kit5",2,1,80,"근접 무기","일반 공격 34   ·   강화 반격 104",Zone.Weapon),
+  new Spec("야전 수통","Kit6",1,2,65,"소모품","한 번 사용하면 기력 45 회복."),
+  new Spec("응급 처치 키트","Kit7",2,1,125,"의약품","정지 상태로 5초 치료. 체력 50 회복."),
+  new Spec("압박 붕대","Relic4",1,1,30,"의약품","정지 상태로 2초 동안 출혈을 막는다.")
+ };
+ public sealed class Thing {
+  public readonly int id;
+  public readonly bool issued;
+  public Zone zone;public int x,y;public bool turned;
+  public Thing(int item,bool free=false){id=item;issued=free;}
+  public Spec Info=>Book[id];
+  public int W=>turned?Info.h:Info.w;
+  public int H=>turned?Info.w:Info.h;
+ }
+ public readonly List<Thing> items=new();
+ public Thing At(Zone area,int x=0,int y=0,Thing except=null){
+  foreach(var a in items)if(a!=except&&a.zone==area&&(area>=Zone.Weapon||
+   (x>=a.x&&x<a.x+a.W&&y>=a.y&&y<a.y+a.H)))return a;
+  return null;
+ }
+ public int Worn(Zone z)=>At(z)?.id??-1;
+ public int Width(Zone z)=>z==Zone.Pocket?2:z==Zone.Pack?(Worn(Zone.Back)==8?5:Worn(Zone.Back)==7?4:0):1;
+ public int Height(Zone z)=>z==Zone.Pocket?2:z==Zone.Pack?(Worn(Zone.Back)==8?4:Worn(Zone.Back)==7?3:0):1;
+ public int Capacity=>4+Width(Zone.Pack)*Height(Zone.Pack);
+ public int Used(Zone? z=null){
+  int n=0;foreach(var a in items)if(a.zone<Zone.Weapon&&(!z.HasValue||z==a.zone))n+=a.Info.Cells;return n;
+ }
+ public int Value{get{int v=0;foreach(var a in items)if(!a.issued)v+=a.Info.price;return v;}}
+ public int Count(int id){int n=0;foreach(var a in items)if(a.id==id)n++;return n;}
+ public Thing Find(int id)=>items.Find(t=>t.id==id);
+ public Loadout(bool starter=true){
+  if(!starter)return;
+  foreach(int id in new[]{7,10,12})items.Add(new Thing(id,true){zone=Book[id].slot});
+  // The base supplies have no resale value and are never banked.
+  items.Add(new Thing(15,true){zone=Zone.Pocket});
+  items.Add(new Thing(13,true){zone=Zone.Pack,x=0,y=0});
+  items.Add(new Thing(14,true){zone=Zone.Pack,x=1,y=0});
+ }
+ public bool Fits(Thing a,Zone z,int x,int y,bool turn){
+  if(z>=Zone.Weapon)return z==a.Info.slot&&At(z,0,0,a)==null;
+  int w=turn?a.Info.h:a.Info.w,h=turn?a.Info.w:a.Info.h;
+  if(x<0||y<0||x+w>Width(z)||y+h>Height(z))return false;
+  for(int j=y;j<y+h;j++)for(int i=x;i<x+w;i++)if(At(z,i,j,a)!=null)return false;
+  return true;
+ }
+ static void Place(Thing a,Zone z,int x,int y,bool flip){
+  a.zone=z;a.x=x;a.y=y;a.turned=flip;
+ }
+ bool First(Thing a,Zone z){
+  for(int rotation=0;rotation<2;rotation++)
+   for(int y=0;y<Height(z);y++)for(int x=0;x<Width(z);x++)
+    if(Fits(a,z,x,y,rotation!=0)){Place(a,z,x,y,rotation!=0);return true;}
+  return false;
+ }
+ bool Stow(Thing a)=>a.Info.Cells==1?(First(a,Zone.Pocket)||First(a,Zone.Pack)):(First(a,Zone.Pack)||First(a,Zone.Pocket));
+ public bool Add(int id,bool issued=false){
+  var a=new Thing(id,issued);
+  if(!Stow(a))return false;
+  items.Add(a);return true;
+ }
+ public bool CanAdd(int id)=>Stow(new Thing(id));
+ struct Slot{
+  Thing item;Zone zone;int x,y;bool turn;
+  public Slot(Thing a){item=a;zone=a.zone;x=a.x;y=a.y;turn=a.turned;}
+  public void Restore()=>Place(item,zone,x,y,turn);
+ }
+ bool Trial(Func<bool> change,bool preview){
+  var saved=items.ConvertAll(a=>new Slot(a));
+  bool ok=change()&&Valid();
+  if(!ok||preview)foreach(var entry in saved)entry.Restore();
+  return ok;
+ }
+ public bool Valid(){
+  foreach(var a in items)if(!Fits(a,a.zone,a.x,a.y,a.turned))return false;
+  return true;
+ }
+ bool Repack(){
+  var list=items.FindAll(a=>a.zone<Zone.Weapon);
+  list.Sort((a,b)=>b.Info.Cells.CompareTo(a.Info.Cells));
+  foreach(var a in list)a.x=-100;
+  foreach(var a in list)if(!Stow(a))return false;
+  return true;
+ }
+ public bool Sort()=>Trial(Repack,false);
+ public bool Move(Thing a,Zone z,int x=0,int y=0,bool flip=false,bool preview=false){
+  if(!items.Contains(a))return false;
+  return Trial(()=>{
+   var prev=a.zone;
+   if(z>=Zone.Weapon){
+    if(z!=a.Info.slot)return false;
+    var old=At(z);
+    if(old==a)return true;
+    int sx=a.x,sy=a.y;bool rot=a.turned;
+    Place(a,z,0,0,false);
+    if(old!=null){
+     Place(old,prev,sx,sy,rot);
+     if(!Valid()&&!Stow(old)&&z!=Zone.Back)return false;
+    }
+    return Valid()||(z==Zone.Back&&Repack());
+   }
+   if(!Fits(a,z,x,y,flip))return false;
+   Place(a,z,x,y,flip);return true;
+  },preview);
+ }
+ // An incoming item has no footprint until the whole transfer is legal.
+ public bool Receive(int id,bool issued,Zone? area=null,int x=0,int y=0,bool rotate=false,bool preview=false){
+  if(!area.HasValue)return preview?CanAdd(id):Add(id,issued);
+  var incoming=new Thing(id,issued){zone=Zone.Pocket,x=-100,y=-100};
+  items.Add(incoming);
+  bool ok=Move(incoming,area.Value,x,y,rotate,preview);
+  if(preview||!ok)items.Remove(incoming);
+  return ok;
+ }
+ public bool Toggle(Thing a){
+  if(!items.Contains(a)||!a.Info.Wearable)return false;
+  if(a.zone<Zone.Weapon)return Move(a,a.Info.slot);
+  if(a.zone==Zone.Back)return Move(a,Zone.Pocket);
+  return Trial(()=>Stow(a),false);
+ }
+ public bool Remove(Thing a){
+  if(!items.Contains(a))return false;
+  if(a.zone==Zone.Back&&Used(Zone.Pack)>0)return false;
+  return items.Remove(a);
+ }
+}
+

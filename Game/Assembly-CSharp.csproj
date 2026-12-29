@@ -53,13 +53,17 @@
   </ItemGroup>
   <ItemGroup>
     <Compile Include="Assets\Loot.cs" />
+    <Compile Include="Assets\InventoryView.cs" />
+    <Compile Include="Assets\InventoryTests.cs" />
     <Compile Include="Assets\Field.cs" />
     <Compile Include="Assets\Verify.cs" />
+    <Compile Include="Assets\InventoryInput.cs" />
     <Compile Include="Assets\Floodline.cs" />
     <Compile Include="Assets\Hud.cs" />
     <Compile Include="Assets\Raid.cs" />
     <Compile Include="Assets\Body.cs" />
     <Compile Include="Assets\Controls.cs" />
+    <Compile Include="Assets\Loadout.cs" />
   </ItemGroup>
   <ItemGroup>
     <Reference Include="UnityEngine">

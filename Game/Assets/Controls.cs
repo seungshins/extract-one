@@ -3,7 +3,7 @@ using static UnityEngine.Mathf;
 using K=UnityEngine.KeyCode;
 public partial class Floodline {
  readonly K[] defaults={K.A,K.D,K.LeftShift,K.S,K.Mouse0,K.J,K.Mouse1,K.Space,K.K,K.H,K.F,K.Alpha1,K.Alpha2,K.Tab,K.G,K.M,K.R,K.P};
- readonly string[] actions={"왼쪽 이동","오른쪽 이동","달리기","웅크리기 · 은폐","공격","공격 보조","방어 · 패링","방어 보조","회피","지혈","조사 · 닫기","첫 물품 획득","둘째 물품 획득","가방 · 창고","장비 외형","음소거","출격 재시작","일시 정지"};
+ readonly string[] actions={"왼쪽 이동","오른쪽 이동","달리기","웅크리기 · 은폐","공격","공격 보조","방어 · 패링","방어 보조","회피","지혈","조사 · 닫기","첫 물품 획득","둘째 물품 획득","가방 · 창고","가방 물품 회전","음소거","출격 재시작","일시 정지"};
  readonly K[] allowed=(K[])System.Enum.GetValues(typeof(K));
  K[] keys;int edit=-1;Vector2 mouse;
  bool Down(int i)=>Input.GetKeyDown(keys[i]);
@@ -42,7 +42,7 @@ public partial class Floodline {
    return true;
   }
   if(Input.GetKeyDown(K.Escape)||Down(17)){
-   if(inventory&&!paused)inventory=false;else paused=!paused;return true;
+   if(inventory&&!paused)OpenBag(false);else paused=!paused;return true;
   }
   if(paused){
    if(click){
@@ -54,11 +54,19 @@ public partial class Floodline {
    return true;
   }
   if(click&&Gear.Contains(mouse)){paused=true;return true;}
-  if(Down(16)){ResetRun();return true;}
+  if(!inventory&&Down(16)){ResetRun();return true;}
   if(Down(15)){muted=!muted;AudioListener.volume=muted?0:1;}
-  if(Down(13)||click&&Bag.Contains(mouse)){inventory=!inventory;return true;}
-  if(Down(14))kit=(kit+1)%3;
+  if(Down(13)||!inventory&&click&&Bag.Contains(mouse)){OpenBag(!inventory);return true;}
+  if(!inventory&&IsLoot&&r.left<=0&&(click||Input.GetMouseButtonDown(1))){
+   for(int i=0;i<2;i++)if(r.active.items[i]>=0&&new Rect(466,148+55*i,346,52).Contains(mouse)){
+    if(click)r.Pick(i);else {OpenBag(true);chosenLoot=i;}
+    return true;
+   }
+  }
+  if(inventory){BagInput();if(!inventory)return true;}
   return false;
  }
 }
+
+
 
