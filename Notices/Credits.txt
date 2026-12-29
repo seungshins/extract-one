@@ -1,0 +1,9 @@
+Extract One / Floodline
+NVIDIA SimReady Assets. CC BY 4.0 https://creativecommons.org/licenses/by/4.0/
+Source transparent preview renders, scaled, tinted and composed in game.
+https://huggingface.co/datasets/nvidia/simready-assets/tree/main/crate_black_a14
+https://huggingface.co/datasets/nvidia/simready-assets/tree/main/crate_gray_a08
+https://huggingface.co/datasets/nvidia/simready-assets/tree/main/container_orange_c04
+https://huggingface.co/datasets/nvidia/simready-assets/tree/main/barrier_fence_metal_a02
+MotionKit local art: Idle and Crimson. FX: Patch / PixelFx 0.3.1 MIT (PixelFx.txt)
+FoleyKit 0.3.0 generated audio CC0 https://github.com/rudqlsdla/foleykit

@@ -1,0 +1,12 @@
+Game/Library/
+Game/Logs/
+Game/Temp/
+Game/obj/
+Game/UserSettings/
+Game/MemoryCaptures/
+Build/
+*.log
+*.zip
+.deps/
+foleykit-main/
+/*.png
