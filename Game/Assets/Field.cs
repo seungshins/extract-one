@@ -44,7 +44,10 @@ public partial class Floodline{
   }
   GUI.matrix=basis;
   if(flash>0)Box(0,0,1280,720,new Color(.87f,.04f,0,flash*.7f));
-  Hud();
+  Hud();if(askLeave)ExitPrompt();
+  GUI.matrix=Matrix4x4.identity;
+  if(origin.x>0){Box(0,0,origin.x,Screen.height,Color.black);Box(Screen.width-origin.x,0,origin.x,Screen.height,Color.black);}
+  if(origin.y>0){Box(0,0,Screen.width,origin.y,Color.black);Box(0,Screen.height-origin.y,Screen.width,origin.y,Color.black);}
  }
  void Corpse(float px){
   rig="Warden";root=GUI.matrix;var old=root;
@@ -65,6 +68,7 @@ public partial class Floodline{
   else Pic("Ruins0",c-120,Ground-152,240,157);
  }
 }
+
 
 
 

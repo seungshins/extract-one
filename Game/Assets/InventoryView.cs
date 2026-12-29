@@ -145,7 +145,7 @@ public partial class Floodline {
   bool local=IsLoot;
   int hoverBank=-1,hoverLoot=-1;
   if(local){
-   Caption(882,123,325,r.active.body?"위임대 유류품":"현장 수색",20,ivory);
+   Caption(882,123,325,r.active.body?"위임대 유류품":"현장 수색",20,ivory);Caption(1071,124,139,Key(10)+"  닫기",15,silver,TextAnchor.MiddleRight);
    for(int i=0;i<2;i++){
     var b=WorldRect(i);int id=r.active.items[i];Fill(b,cell);
     Rim(b,i==chosenLoot?gold:seam);
@@ -192,6 +192,7 @@ public partial class Floodline {
   Caption(881,505,350,data.detail,15,ivory);
   if(results)return;
   if(selection!=null&&selection.issued)Caption(881,541,341,"기본 지급품은 창고에 쌓이지 않습니다.",14,silver);
+  else if(bank>=0&&r.AtCamp&&!r.Need(key))Caption(881,541,341,"반입한 장비는 사망 시 잃습니다.",14,amber);
   if(!pinned)return;
   if(bank>=0){
    if(r.AtCamp){ButtonSkin(ActionRect(0),"반입");if(data.Wearable)ButtonSkin(ActionRect(1),"바로 장착");
@@ -220,6 +221,7 @@ public partial class Floodline {
   if(dragging&&grab!=null)DrawDrag();
   if(alertUntil>Time.unscaledTime)Caption(48,667,1180,alert,16,gold,TextAnchor.MiddleCenter);
   else if(r.left>0||r.usingItem!=null)Caption(48,667,1180,"진행 중   "+Max(r.useTime,r.left).ToString("0.0")+"초",17,gold,TextAnchor.MiddleCenter);
+  else if(r.evac>0&&!results)Caption(48,667,1180,"반출 중    "+(3-r.evac).ToString("0.0")+"초",17,mint,TextAnchor.MiddleCenter);
   else if(results)Caption(48,667,1180,"결과 확인   ·   가방을 닫고 "+Key(16)+" 다시 출격",16,paper,TextAnchor.MiddleCenter);
   else{
    Caption(48,667,388,r.bleed?"출혈 중":r.Live?"교전 중":r.AtCamp?"폐역 입구":"침수림",16,r.Live||r.bleed?red:jade);
@@ -228,6 +230,7 @@ public partial class Floodline {
   }
  }
 }
+
 
 
 

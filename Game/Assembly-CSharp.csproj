@@ -55,6 +55,7 @@
     <Compile Include="Assets\Loot.cs" />
     <Compile Include="Assets\InventoryView.cs" />
     <Compile Include="Assets\StationTests.cs" />
+    <Compile Include="Assets\Departure.cs" />
     <Compile Include="Assets\RouteTests.cs" />
     <Compile Include="Assets\DepotUI.cs" />
     <Compile Include="Assets\InventoryTests.cs" />

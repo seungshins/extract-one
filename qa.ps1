@@ -9,7 +9,7 @@ function Invoke-RaidCheck([string]$logName,[string]$options){
 }
 $lines=Invoke-RaidCheck "raid" ""
 $checks=$lines -match '^CHECK .+ PASS$'
-if($checks.Count -lt 93 -or !($lines -match '^CHECK done')){throw "Incomplete run: $($checks.Count)"}
+if($checks.Count -lt 97 -or !($lines -match '^CHECK done')){throw "Incomplete run: $($checks.Count)"}
 "$($checks.Count) gameplay checks passed"
 $probe=[guid]::NewGuid().ToString("N")
 foreach($mode in "write","read"){
@@ -17,5 +17,3 @@ foreach($mode in "write","read"){
  if(!($lines -match "STORAGE $mode PASS")){throw "Storage $mode failed"}
  "Storage $mode passed"
 }
-
-

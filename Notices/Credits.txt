@@ -9,3 +9,4 @@ MotionKit local art: Idle and Crimson. FX: Patch / PixelFx 0.3.1 MIT (PixelFx.tx
 FoleyKit 0.3.0 generated audio CC0 https://github.com/rudqlsdla/foleykit
 Rook, Warden, Grove, Ruins created for Extract One. MotionKit sprite slicing and Unity joint animation. FoleyKit 0.3.0 additional SFX seeds in tools/audio.py.
 GUI icons: Relic and Salvage original generated sheets processed with MotionKit.
+v0.4 - Original generated illustrations (OpenAI image generation): survivor portrait, Kit equipment sheet and Depot artwork. Equipment sheet processed with tools/motion.py.

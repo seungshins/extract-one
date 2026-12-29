@@ -64,6 +64,12 @@ public partial class Floodline{
   r.state=Raid.State.Wind;r.t=.075f;r.span=.8f;r.foe=558;r.enemyFace=-1;
   request=r.Pick(0,Loadout.Zone.Back);Step(10);
   Check("hit-cancel-equip",request&&r.active==null&&box.items[0]==8&&r.gear.Capacity==16);
+  ResetRun();r.gear.Add(1);var original=r;RequestExit(false);
+  Check("restart-confirm",askLeave&&r.cash==180);
+  ResolveExit(false);Check("restart-cancel",!askLeave&&original==r&&r.cash==180);
+  RequestExit(false);ResolveExit(true);Check("restart-clear",original!=r&&r.cash==0&&!askLeave);
+  r.inspected=true;RequestExit(false);
+  Check("protect-report",askLeave);ResolveExit(false);
   ResetRun();
  }
 }

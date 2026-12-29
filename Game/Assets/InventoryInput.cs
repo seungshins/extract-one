@@ -33,6 +33,8 @@ public partial class Floodline{
    bool ok=Transfer(area,x,y,true);
    Fill(b,ok?new Color(.26f,.78f,.51f,.25f):new Color(.86f,.21f,.15f,.31f));
    Rim(b,ok?jade:red,2);
+   string msg=ok?(area>=Z.Weapon?"장착":"이동"):(area>=Z.Weapon&&area!=grab.Info.slot?"호환되지 않음":"공간 부족");
+   Hint(msg,mouse.x,Clamp(mouse.y-104,100,610),145);
   }
   float w=(rot?grab.Info.h:grab.Info.w)*Unit,h=(rot?grab.Info.w:grab.Info.h)*Unit;
   DrawArt(grab.Info.picture,new Rect(mouse.x-w/2,mouse.y-h/2,w,h),rot,.91f);
@@ -63,7 +65,7 @@ public partial class Floodline{
      if(ok)OpenBag(false);else {Notice("지금은 이 물품을 사용할 필요가 없습니다.");return;}
     }else {Rotate(a);return;}
    }else if(index==1&&!a.issued&&r.AtCamp)ok=r.ReturnToCamp(a);
-   else if(index==2)ok=r.Leave(a);
+   else if(index==2){if(a.zone==Z.Back&&r.gear.Used(Z.Pack)>0){Notice("배낭 속 물품을 모두 옮긴 후 내려놓으세요.");return;}ok=r.Leave(a);}
    else return;
   }else return;
   if(ok){Unselect();Sound("cloth",.35f);}
@@ -115,5 +117,6 @@ public partial class Floodline{
   if(!Input.GetMouseButton(0)){grab=null;dragging=false;}
  }
 }
+
 
 

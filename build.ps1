@@ -5,3 +5,4 @@ $p=Start-Process $unity -ArgumentList "-batchmode -quit -projectPath `"$pwd\Game
 $p.Id
 if(!$p.WaitForExit(150000) -or $p.ExitCode -ne 0){throw "Build failed. Check build.log"}
 Copy-Item Notices Build -Recurse -Force
+Copy-Item docs/design/06-inventory.md Build/PLAY.txt

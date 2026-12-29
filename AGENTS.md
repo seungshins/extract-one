@@ -6,3 +6,4 @@ Unity 작업은 docs/design/04-corridor.md와 docs/qa/002.md부터 확인한다.
 작업 전 TODO.md를 확인하고 구현·QA·잔여 과제를 회차별로 갱신한다. 문명 전환 영상은 배경과 세계관이 정립된 뒤 제작한다.
 Unity 복도뷰의 최신 규칙은 docs/design/05-combat.md와 docs/qa/003.md가 우선한다.
 최신 회귀 검사는 docs/qa/004.md에 기록한다. GUI와 질주는 05-combat의 004 규칙을 따른다.
+장비와 반출 작업은 docs/design/06-inventory.md 및 docs/qa/005.md부터 007.md까지 확인한다. qa.ps1의 저장 검증에는 분리된 테스트 키를 유지한다.

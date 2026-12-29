@@ -1,4 +1,4 @@
-# EXTRACT ONE · 마스터 기획 v0.5
+# EXTRACT ONE · 마스터 기획 v0.6
 
 복도뷰 개발 단계 | 기준 저장소 [seungshins/extract-one](https://github.com/seungshins/extract-one) | 협업 [#darkness-re](https://milkyway-bot.slack.com/archives/C0CMM18TN4E)에서 [EX1]로 구분
 
@@ -111,3 +111,6 @@ MotionKit을 주 제작 도구로 쓴다. 영상에서 동작과 효과를 변�
 - v0.4 — P0 복도뷰와 반출 플레이 통합, TODO 및 문명 전환 후반 제작 원칙 추가.
 
 - v0.5 — 상황별 GUI와 사용자 키 매핑, 가속과 질주 취약 시간, 검끝 섬광. 문명 전환 영상은 TODO에 따라 후반 제작.
+
+## v0.6 · 반출 판단과 기지 복구
+장비와 수납을 분리하고, 물품의 형태와 장착한 배낭이 수납 가능 여부를 결정한다. 그림을 먼저 보여 주고 세부 정보와 행동은 가리키거나 선택할 때 제시한다. 현장 획득에는 시간이 들며 반출해야 판매와 시설 납품이 가능하다. 첫 발전기는 조사 기록, 실물 부품, 토큰을 함께 요구한다. [상세 설계와 시제품 수치](docs/design/06-inventory.md)

@@ -39,6 +39,11 @@ public partial class Floodline {
 
   mouse=CursorInField(Input.mousePosition,Screen.width,Screen.height);
   bool click=Input.GetMouseButtonDown(0);
+  if(askLeave){
+   if(Input.GetKeyDown(K.Escape)||click&&KeepRun.Contains(mouse))ResolveExit(false);
+   else if(click&&LeaveRun.Contains(mouse))ResolveExit(true);
+   return true;
+  }
   if(edit>=0){
    if(Input.GetKeyDown(K.Escape)){edit=-1;return true;}
    foreach(K k in allowed)if(k>K.None&&k<=K.Mouse6&&Input.GetKeyDown(k)){Bind(edit,k);break;}
@@ -52,12 +57,12 @@ public partial class Floodline {
     for(int i=0;i<keys.Length;i++)if(Row(i).Contains(mouse))edit=i;
     if(Button(0).Contains(mouse)){keys=(K[])defaults.Clone();SaveBindings();}
     if(Button(1).Contains(mouse))paused=false;
-    if(Button(2).Contains(mouse))Application.Quit();
+    if(Button(2).Contains(mouse))RequestExit(true);
    }
    return true;
   }
   if(!inventory&&click&&Gear.Contains(mouse)){paused=true;return true;}
-  if(!inventory&&Down(16)){ResetRun();return true;}
+  if(!inventory&&Down(16)){RequestExit(false);return true;}
   if(Down(15)){muted=!muted;AudioListener.volume=muted?0:1;}
   if(Down(13)||!inventory&&click&&Bag.Contains(mouse)){OpenBag(!inventory);return true;}
   if(!inventory&&IsLoot&&r.left<=0&&(click||Input.GetMouseButtonDown(1))){
@@ -66,10 +71,11 @@ public partial class Floodline {
     return true;
    }
   }
-  if(inventory){BagInput();if(!inventory)return true;}
+  if(inventory){if(Down(10)&&r.active!=null){r.Cancel();OpenBag(false);return true;}BagInput();if(!inventory)return true;}
   return false;
  }
 }
+
 
 
 
