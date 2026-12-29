@@ -3,7 +3,7 @@ using static UnityEngine.Mathf;
 public partial class Floodline{
  readonly Color brass=new(.69f,.5f,.28f),paper=new(1,.91f,.73f),night=new(.039f,.075f,.074f,.97f);
  void Stud(float x,float y,float size,Color c){
-  var old=GUI.matrix;GUIUtility.RotateAroundPivot(45,new Vector2(x,y));Box(x-size/2,y-size/2,size,size,c);GUI.matrix=old;
+  var old=GUI.matrix;GUI.matrix=old*Matrix4x4.TRS(new Vector3(x,y),Quaternion.Euler(0,0,45),Vector3.one);Box(-size/2,-size/2,size,size,c);GUI.matrix=old;
  }
  void Frame(float x,float y,float w,float h){
   Box(x-2,y-2,w+4,h+4,new Color(0,0,0,.48f));Box(x,y,w,h,night);
@@ -47,7 +47,8 @@ public partial class Floodline{
   Icon(2,523+194*Clamp01(r.x/Raid.Exit),20,41);
   if(r.evac>0){Hint("반출 중   "+(3-r.evac).ToString("0.0"),640,112,196);Bar(548,153,184,5,r.evac/3,mint);}
   else if(r.cash>0&&r.x<390)Hint("←  입구 탈출",110,318,156);
-  else if(r.x>2210)Hint("수문 탈출   →",1100,271,172);
+  else if(r.CanCheck)Hint(r.inspection>0?"차단기 조사   "+r.inspection.ToString("0.0"):Key(10)+"   차단기 조사",1010,315,216);
+  else if(r.x>2210)Hint(r.inspected&&!r.report?"기록 확보   ·   수문 탈출 →":"수문 탈출   →",1070,271,255);
   if(r.active!=null){
    Frame(463,106,354,161);
    if(r.left>0){
@@ -72,6 +73,7 @@ public partial class Floodline{
    Frame(430,248,420,196);
    Text(430,267,420,r.won?"반출 성공":"출격 실패",33,gold);
    Text(430,327,420,r.won?"반출 가치   $ "+r.cash:"전리품 손실   $ "+r.lost,20,paper);
+   if(r.inspected&&r.won)Text(430,354,420,"차단기 보고    +3 토큰",15,mint);
    Text(430,385,420,Key(13)+"   창고 확인      "+Key(16)+"   다시 출격",16,mint);
   }
   if(paused)Controls();
@@ -93,6 +95,8 @@ public partial class Floodline{
   }
  }
 }
+
+
 
 
 

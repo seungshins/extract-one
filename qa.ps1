@@ -1,14 +1,21 @@
 $ErrorActionPreference="Stop"
 Set-Location $PSScriptRoot
-$p=Start-Process "$pwd\Build\ExtractOne.exe" -ArgumentList "-raidQA -screen-fullscreen 0 -logFile `"$pwd\raid.log`"" -WindowStyle Hidden -PassThru
-if(!$p.WaitForExit(50000)){throw "QA timeout"}
-$hits=Select-String -Path raid.log -Pattern 'CHECK|^END |Exception|ERROR'
-$hits.Line
-if($p.ExitCode -ne 0 -or ($hits.Line -match 'FAIL|Exception|ERROR') -or ($hits.Line -match ' PASS').Count -lt 64){throw "QA failed"}
-
-
-
-
-
+function Invoke-RaidCheck([string]$logName,[string]$options){
+ $p=Start-Process "$pwd\Build\ExtractOne.exe" -ArgumentList "-raidQA $options -screen-fullscreen 0 -logFile `"$pwd\$logName.log`"" -WindowStyle Hidden -PassThru
+ if(!$p.WaitForExit(60000)){throw "QA timeout"}
+ $trace=Get-Content -LiteralPath "$logName.log"
+ if($p.ExitCode -ne 0 -or ($trace -cmatch ' FAIL$|Exception|^ERROR')){ $trace |Select-Object -Last 55|Out-Host;throw "QA failed: $logName"}
+ return $trace
+}
+$lines=Invoke-RaidCheck "raid" ""
+$checks=$lines -match '^CHECK .+ PASS$'
+if($checks.Count -lt 93 -or !($lines -match '^CHECK done')){throw "Incomplete run: $($checks.Count)"}
+"$($checks.Count) gameplay checks passed"
+$probe=[guid]::NewGuid().ToString("N")
+foreach($mode in "write","read"){
+ $lines=Invoke-RaidCheck "probe-$mode" "-storageProbe $mode $probe"
+ if(!($lines -match "STORAGE $mode PASS")){throw "Storage $mode failed"}
+ "Storage $mode passed"
+}
 
 

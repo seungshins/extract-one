@@ -23,7 +23,7 @@ public sealed partial class Raid {
  public int damage=>weapon==11?46:weapon==12?34:12;
  public int counter=>weapon==11?120:weapon==12?104:20;
  public bool AtCamp=>state==State.Waiting&&index==0&&x<218&&!deployed;
- public bool Busy=>usingItem!=null||left>0||swing>0||hit>0||step>0||heal>0;
+ public bool Busy=>inspection>0||usingItem!=null||left>0||swing>0||hit>0||step>0||heal>0;
  public bool CanEdit=>!Busy&&!won&&hp>0;
  public bool deployed;
  bool save,settled;
@@ -32,13 +32,14 @@ public sealed partial class Raid {
  string bankKey="bank.";
  public void Load(bool persist,string prefix="bank."){
   save=persist;bankKey=prefix;
+  if(save)ReadBase();
   if(save)for(int i=0;i<stash.Length;i++){stash[i]=PlayerPrefs.GetInt(bankKey+i);total+=Loadout.Book[i].price*stash[i];}
-  for(int i=0;i<3;i++)caches.Add(new Cache(cover[i]-138,false,i,i==1?8:6-(i+route)%3));
+  for(int i=0;i<3;i++)caches.Add(new Cache(cover[i]-138,false,i,i==1?8:i==2?0:6-(i+route)%3));
  }
  void SaveBank(){
   if(!save)return;
   for(int i=0;i<stash.Length;i++)PlayerPrefs.SetInt(bankKey+i,stash[i]);
-  PlayerPrefs.Save();
+  SaveBase();PlayerPrefs.Save();
  }
  public bool Withdraw(int id,Zone? area=null,int px=0,int py=0,bool rotate=false){
   if(!AtCamp||!CanEdit||id<0||id>=stash.Length||stash[id]<=0||!gear.Receive(id,false,area,px,py,rotate))return false;
@@ -64,7 +65,7 @@ public sealed partial class Raid {
  void Lose(){lost=cash;gear.items.Clear();Cancel();}
  void Bank(){
   if(settled||hp<=0)return;
-  settled=true;
+  settled=true;if(inspected&&!report){report=true;tokens+=3;}
   foreach(var a in gear.items)if(!a.issued){stash[a.id]++;total+=a.Info.price;}
   SaveBank();Cancel();
  }
@@ -96,7 +97,7 @@ public sealed partial class Raid {
   return true;
  }
  void Search(float d,Keys k){
-  full-=d;
+  full-=d;if(Inspect(d,k))return;
   if(usingItem!=null){Treat(d,k);return;}
   if(k.dir!=0||k.cancel||k.attack||k.block||k.evade||k.aid||hit>0||step>0||swing>0||k.low){
    Cancel();return;
@@ -122,4 +123,5 @@ public sealed partial class Raid {
   if(k.pick>0)Pick(k.pick-1);
  }
 }
+
 

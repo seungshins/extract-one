@@ -25,6 +25,7 @@ public partial class Floodline:MonoBehaviour {
   ambient=gameObject.AddComponent<AudioSource>();ambient.clip=clips["forest_dawn"];ambient.volume=.15f;ambient.loop=true;ambient.Play();
   qa=System.Array.IndexOf(System.Environment.GetCommandLineArgs(),"-raidQA")>=0;
   show=System.Array.IndexOf(System.Environment.GetCommandLineArgs(),"-play")>=0;
+  if(StorageProbe())return;
   LoadBindings();ResetRun();if(qa)StartCoroutine(Test());
  }
  void ResetRun(){
@@ -78,6 +79,7 @@ public partial class Floodline:MonoBehaviour {
  }
 
 }
+
 
 
 

@@ -54,6 +54,9 @@
   <ItemGroup>
     <Compile Include="Assets\Loot.cs" />
     <Compile Include="Assets\InventoryView.cs" />
+    <Compile Include="Assets\StationTests.cs" />
+    <Compile Include="Assets\RouteTests.cs" />
+    <Compile Include="Assets\DepotUI.cs" />
     <Compile Include="Assets\InventoryTests.cs" />
     <Compile Include="Assets\Field.cs" />
     <Compile Include="Assets\Verify.cs" />
@@ -64,6 +67,7 @@
     <Compile Include="Assets\Body.cs" />
     <Compile Include="Assets\Controls.cs" />
     <Compile Include="Assets\Loadout.cs" />
+    <Compile Include="Assets\Station.cs" />
   </ItemGroup>
   <ItemGroup>
     <Reference Include="UnityEngine">

@@ -7,6 +7,12 @@ using V=UnityEngine.Vector2;
 public partial class Floodline{
  IEnumerator InventoryTests(){
   void Assert(string n,bool ok){Debug.Log("CHECK "+n+" "+(ok?"PASS":"FAIL"));}
+  foreach(var screen in new[]{new V(2560,1440),new V(1920,1200),new V(3440,1440)}){
+   float s=Mathf.Min(screen.x/1280,screen.y/720);
+   V expected=new V(524,398);
+   V actual=screen*.5f+s*new V(expected.x-640,360-expected.y);
+   Assert("pointer-"+screen.x,V.Distance(expected,CursorInField(actual,screen.x,screen.y))<.01f);
+  }
   void Drag(V a,V b){
    Interact(a,true,false,false,false);
    Interact(b,false,false,false,false);
@@ -84,6 +90,7 @@ public partial class Floodline{
    r.active=new Raid.Cache(140,true,11,8){opened=true};
    Interact(WorldRect(1).center,false,true,false,false);
    yield return Shot(503);
+   Interact(WorldRect(1).center,true,false,false,false);Interact(EquipRect(Z.Back).center,false,false,false,false);yield return Shot(504);
   }
   ResetRun();OpenBag(true);g=r.gear;
   r.stash[8]=1;r.total=B.Book[8].price;ArrangeStash();
@@ -111,7 +118,7 @@ public partial class Floodline{
   second.Withdraw(8);second.hp=.001f;second.bleed=true;second.Tick(.016f,new Raid.Keys());
   var third=new Raid(0);third.Load(true,prefix);
   Assert("carried-loss-reload",second.lost==560&&third.stash[8]==0&&third.total==0);
-  for(int i=0;i<B.Book.Length;i++)PlayerPrefs.DeleteKey(prefix+i);PlayerPrefs.Save();
+  Raid.EraseTest(prefix);
   bool safe=true;var rng=new System.Random(1919);int ops=0;
   for(int loop=0;loop<20;loop++){
    var test=new B();
@@ -131,3 +138,5 @@ public partial class Floodline{
   Assert("random-grid-"+ops,safe);ResetRun();
  }
 }
+
+

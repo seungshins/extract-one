@@ -44,7 +44,10 @@ public partial class Floodline{
  void Act(int index){
   if(!r.CanEdit){Notice("현재 동작이 끝난 뒤 다시 시도하세요.");return;}
   bool ok=false;
-  if(chosenBank>=0&&index<=1){
+  if(chosenBank>=0&&index==2&&r.AtCamp){
+   if(confirm!=chosenBank){confirm=chosenBank;Notice("한 번 더 누르면 1개를 판매합니다.");return;}
+   ok=r.Sell(chosenBank);if(ok)Notice("판매 완료    + $ "+Loadout.Book[chosenBank].price);
+  }else if(chosenBank>=0&&index<=1){
    if(!r.AtCamp){Notice("입구에서만 반입할 수 있습니다.");return;}
    if(index==1&&!Loadout.Book[chosenBank].Wearable)return;
    ok=r.Withdraw(chosenBank,index==1?Loadout.Book[chosenBank].slot:(Z?)null);
@@ -69,13 +72,15 @@ public partial class Floodline{
  void Interact(Vector2 p,bool leftDown,bool rightDown,bool release,bool rotate){
   mouse=p;
   if(leftDown&&CloseRect.Contains(mouse)){OpenBag(false);return;}
+  if(leftDown&&StationTab.Contains(mouse)){Unselect();depot=!depot;alertUntil=0;return;}
+  if(depot){if(leftDown)DepotClick();return;}
   if(selectedItem!=null&&!r.gear.items.Contains(selectedItem)||chosenLoot>=0&&(!IsLoot||r.active.items[chosenLoot]<0))Unselect();
   if(rotate){
    if(grab!=null){rot=!rot;dragging=true;offset=new Vector2(offset.y,offset.x);}
    else Rotate(selectedItem??Under(mouse));
   }
   if(leftDown||rightDown){
-   if(!results&&leftDown){
+   if(!results&&leftDown&&((chosenBank>=0||chosenLoot>=0||selectedItem!=null)||SortRect.Contains(mouse))){
     if(SortRect.Contains(mouse)){
      Unselect();if(!r.CanEdit||!r.gear.Sort())Notice("기존 배치를 유지했습니다.");else Sound("cloth",.4f);return;
     }
@@ -110,4 +115,5 @@ public partial class Floodline{
   if(!Input.GetMouseButton(0)){grab=null;dragging=false;}
  }
 }
+
 

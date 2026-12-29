@@ -32,9 +32,12 @@ public partial class Floodline {
  Rect Gear=>new Rect(1208,23,48,48);
  Rect Bag=>new Rect(1057,18,147,62);
  Rect Button(int i)=>new Rect(258+i*268,602,236,48);
+ static Vector2 CursorInField(Vector2 px,float w,float h){
+  float ratio=Min(w/1280f,h/720f);return new Vector2((px.x-w*.5f)/ratio+640,(h*.5f-px.y)/ratio+360);
+ }
  bool MenuInput(){
-  float s=Min(Screen.width/1280f,Screen.height/720f);
-  mouse=new Vector2((Input.mousePosition.x-Screen.width*.5f)/s+640,(Screen.height*.5f-Input.mousePosition.y)/s+360);
+
+  mouse=CursorInField(Input.mousePosition,Screen.width,Screen.height);
   bool click=Input.GetMouseButtonDown(0);
   if(edit>=0){
    if(Input.GetKeyDown(K.Escape)){edit=-1;return true;}
@@ -53,7 +56,7 @@ public partial class Floodline {
    }
    return true;
   }
-  if(click&&Gear.Contains(mouse)){paused=true;return true;}
+  if(!inventory&&click&&Gear.Contains(mouse)){paused=true;return true;}
   if(!inventory&&Down(16)){ResetRun();return true;}
   if(Down(15)){muted=!muted;AudioListener.volume=muted?0:1;}
   if(Down(13)||!inventory&&click&&Bag.Contains(mouse)){OpenBag(!inventory);return true;}
@@ -67,6 +70,7 @@ public partial class Floodline {
   return false;
  }
 }
+
 
 
 

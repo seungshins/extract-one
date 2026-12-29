@@ -54,10 +54,10 @@ public partial class Floodline {
  string alert="";
  void Notice(string text){alert=text;alertUntil=Time.unscaledTime+1.9f;}
  void Unselect(){
-  selectedItem=grab=null;chosenBank=chosenLoot=-1;dragging=false;
+  confirm=-1;selectedItem=grab=null;chosenBank=chosenLoot=-1;dragging=false;
  }
  void OpenBag(bool on){
-  inventory=on;stashPage=0;Unselect();alertUntil=0;
+  inventory=on;depot=false;stashPage=0;Unselect();alertUntil=0;
  }
  Rect Grid(Z z)=>z==Z.Pack?PackRect:PocketRect;
  Rect ItemRect(Thing a){
@@ -86,8 +86,8 @@ public partial class Floodline {
   var texture=art[key];float w=texture.width,h=texture.height;
   float factor=Min((turn?box.height:box.width)/w,(turn?box.width:box.height)/h);
   var old=GUI.matrix;
-  if(turn)GUIUtility.RotateAroundPivot(90,box.center);
-  w*=factor;h*=factor;Pic(key,box.center.x-w/2,box.center.y-h/2,w,h,1,1,0,false,new Color(1,1,1,alpha));
+  GUI.matrix=old*Matrix4x4.TRS(box.center,Quaternion.Euler(0,0,turn?90:0),Vector3.one);
+  w*=factor;h*=factor;Pic(key,-w/2,-h/2,w,h,1,1,0,false,new Color(1,1,1,alpha));
   GUI.matrix=old;
  }
  void DrawGrid(Z z){
@@ -188,13 +188,14 @@ public partial class Floodline {
   var data=B.Book[key];
   Caption(881,419,260,data.name,21,ivory);
   Caption(1107,420,112,selection!=null&&selection.issued?"지급품":"$ "+data.price,17,amber,TextAnchor.MiddleRight);
-  Caption(881,463,340,data.type+"    /    "+data.w+" × "+data.h+"    /    "+data.Cells+"칸",15,jade);
+  Caption(881,463,340,data.type+"    /    "+(selection?.W??data.w)+" × "+(selection?.H??data.h)+"    /    "+data.Cells+"칸",15,jade);
   Caption(881,505,350,data.detail,15,ivory);
   if(results)return;
   if(selection!=null&&selection.issued)Caption(881,541,341,"기본 지급품은 창고에 쌓이지 않습니다.",14,silver);
   if(!pinned)return;
   if(bank>=0){
-   if(r.AtCamp){ButtonSkin(ActionRect(0),"반입");if(data.Wearable)ButtonSkin(ActionRect(1),"바로 장착");}
+   if(r.AtCamp){ButtonSkin(ActionRect(0),"반입");if(data.Wearable)ButtonSkin(ActionRect(1),"바로 장착");
+    ButtonSkin(ActionRect(2),confirm==key?"판매 확정":"판매");if(r.Need(key))Caption(881,542,345,"발전기 납품에 필요한 부품입니다.",14,amber);}
    else Caption(881,582,341,"다음 출격의 입구에서 반입할 수 있습니다.",14,silver);
   }else if(loot>=0){ButtonSkin(ActionRect(0),"챙기기");if(data.Wearable)ButtonSkin(ActionRect(1),"바로 장착");}
   else if(selection!=null){
@@ -210,20 +211,23 @@ public partial class Floodline {
   Box(46,98,1188,1,seam);Box(46,655,1188,1,seam);
   Box(468,123,1,511,seam);Box(854,123,1,511,seam);
   Icon(1,45,29,56);
-  Caption(114,37,288,"장비와 가방",27,ivory);
-  Caption(492,42,311,r.slots+" / "+r.gear.Capacity+" 칸",18,silver);
+  Caption(114,37,194,depot?"폐역 기지":"장비와 가방",27,ivory);
+  ButtonSkin(StationTab,depot?"장비로 복귀":"폐역 기지");
+  Caption(492,42,311,depot?"폐역  /  T1":r.slots+" / "+r.gear.Capacity+" 칸",18,silver);
   Caption(882,42,240,"반출 가치    $ "+r.cash.ToString("N0"),18,amber);
   ButtonSkin(CloseRect,"×");
-  DrawEquipment();DrawRight();
+  if(depot)DrawStation();else {DrawEquipment();DrawRight();}
   if(dragging&&grab!=null)DrawDrag();
   if(alertUntil>Time.unscaledTime)Caption(48,667,1180,alert,16,gold,TextAnchor.MiddleCenter);
   else if(r.left>0||r.usingItem!=null)Caption(48,667,1180,"진행 중   "+Max(r.useTime,r.left).ToString("0.0")+"초",17,gold,TextAnchor.MiddleCenter);
-  else if(results)Caption(48,667,1180,"결과 확인   ·   "+Key(16)+" 다시 출격",16,paper,TextAnchor.MiddleCenter);
+  else if(results)Caption(48,667,1180,"결과 확인   ·   가방을 닫고 "+Key(16)+" 다시 출격",16,paper,TextAnchor.MiddleCenter);
   else{
    Caption(48,667,388,r.bleed?"출혈 중":r.Live?"교전 중":r.AtCamp?"폐역 입구":"침수림",16,r.Live||r.bleed?red:jade);
-   Caption(473,667,360,Key(14)+"  회전",15,silver,TextAnchor.MiddleCenter);
+   if(!depot)Caption(473,667,360,Key(14)+"  회전",15,silver,TextAnchor.MiddleCenter);
    Caption(883,667,340,Key(13)+"  가방 닫기",15,silver,TextAnchor.MiddleRight);
   }
  }
 }
+
+
 

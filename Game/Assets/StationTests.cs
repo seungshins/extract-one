@@ -1,0 +1,69 @@
+using UnityEngine;
+using System.Collections;
+using System;
+public partial class Floodline{
+ bool StorageProbe(){
+  if(!qa)return false;
+  string[] args=Environment.GetCommandLineArgs();
+  int at=Array.IndexOf(args,"-storageProbe");
+  if(at<0||args.Length<=at+2||!Guid.TryParseExact(args[at+2],"N",out _))return false;
+  string key="qa.grid."+args[at+2]+".";
+  var trial=new Raid(0);trial.Load(true,key);bool ok=false;
+  if(args[at+1]=="write"){
+   trial.stash[0]=2;trial.stash[2]=1;trial.stash[3]=1;trial.total=560;
+   trial.report=true;trial.tokens=3;
+   ok=trial.Sell(3)&&trial.Deliver(0)&&trial.Deliver(0)&&trial.Deliver(2)&&trial.RestorePower();
+   trial.gear.Add(8);trial.gear.Toggle(trial.gear.Find(8));trial.x=55;
+   for(int i=0;i<260;i++)trial.Tick(.016f,new Raid.Keys());
+   ok&=trial.won;
+  }else if(args[at+1]=="read"){
+   ok=trial.powered&&trial.tokens==0&&trial.report&&trial.copper==2&&trial.coil==1&&trial.dollars==340&&trial.stash[8]==1&&trial.total==560;
+   Raid.EraseTest(key);
+  }
+  Debug.Log("STORAGE "+args[at+1]+" "+(ok?"PASS":"FAIL"));Application.Quit();return true;
+ }
+ IEnumerator StationTests(){
+  void Check(string label,bool ok)=>Debug.Log("CHECK "+label+" "+(ok?"PASS":"FAIL"));
+  void Step(int count){for(int i=0;i<count;i++)r.Tick(.016f,new Raid.Keys());}
+  ResetRun();r.state=Raid.State.Clear;r.index=3;r.x=2300;
+  r.Tick(.016f,new Raid.Keys{search=true});Step(40);r.Tick(.016f,new Raid.Keys{dir=-1});
+  Check("switch-cancel",!r.inspected&&r.inspection==0);
+  r.Tick(.016f,new Raid.Keys{search=true});Step(108);
+  Check("switch-no-credit-yet",r.inspected&&!r.report&&r.tokens==0);
+  r.x=2500;Step(220);
+  Check("switch-paid",r.won&&r.tokens==3&&r.report);
+  ResetRun();r.state=Raid.State.Clear;r.index=3;r.inspected=true;r.hp=.01f;r.bleed=true;Step(2);
+  Check("switch-loss",r.hp<=0&&!r.report&&r.tokens==0);
+  ResetRun();r.stash[0]=2;r.stash[2]=1;r.stash[3]=1;r.total=560;
+  r.tokens=3;r.report=true;
+  Check("generator-gated",!r.RestorePower()&&r.tokens==3);
+  OpenBag(true);ArrangeStash();
+  Interact(bankRects[3].center,false,true,false,false);
+  Interact(ActionRect(2).center,true,false,false,false);
+  Check("sale-confirm",r.stash[3]==1&&r.dollars==0&&confirm==3);
+  Interact(ActionRect(2).center,true,false,false,false);
+  Check("sale-one",r.dollars==340&&r.total==220&&r.stash[3]==0&&!r.Withdraw(3));
+  Interact(StationTab.center,true,false,false,false);
+  Interact(Delivery(0).center,true,false,false,false);
+  Check("partial-delivery",depot&&r.copper==1&&r.stash[0]==1);
+  if(show)yield return Shot(510);
+  int old=r.Cost(14);
+  Check("delivery-exclusive",r.Deliver(0)&&!r.Sell(0)&&!r.Deliver(0)&&r.Deliver(2)&&!r.Withdraw(2));
+  Interact(StartPower.center,true,false,false,false);
+  Check("restore-once",r.powered&&r.tokens==0&&!r.RestorePower()&&r.Cost(14)<old);
+  int cost=r.Cost(14);
+  Check("supply-trade",r.Buy(14)&&r.dollars==340-cost&&r.stash[14]==1&&r.total==125);
+  r.x=300;Check("no-remote-trade",!r.Buy(14)&&!r.Sell(14)&&!r.Withdraw(14));
+  ResetRun();r.gear.Add(9);r.gear.Toggle(r.gear.Find(9));r.x=450;Step(180);
+  Check("armor-hit",r.bleed&&r.hp>66&&r.hp<=72);
+  ResetRun();r.x=312;r.active=new Raid.Cache(312,false,8,9){opened=true};var box=r.active;
+  bool request=r.Pick(0,Loadout.Zone.Back);
+  r.Tick(.016f,new Raid.Keys{attack=true});
+  Check("cancel-equip",request&&box.items[0]==8&&r.gear.Capacity==16);
+  ResetRun();r.x=450;r.active=new Raid.Cache(450,false,8,0){opened=true};box=r.active;
+  r.state=Raid.State.Wind;r.t=.075f;r.span=.8f;r.foe=558;r.enemyFace=-1;
+  request=r.Pick(0,Loadout.Zone.Back);Step(10);
+  Check("hit-cancel-equip",request&&r.active==null&&box.items[0]==8&&r.gear.Capacity==16);
+  ResetRun();
+ }
+}
