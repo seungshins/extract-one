@@ -1,0 +1,168 @@
+using UnityEngine;
+using System;
+using static UnityEngine.Mathf;
+
+public sealed partial class Raid {
+ public enum State { Waiting, Patrol, Ambush, Chase, Wind, Open, Rest, Down, Clear }
+ public struct Keys {
+  public float dir;
+  public bool low,run,attack,block,press,aid,evade,search,cancel; public int pick;
+ }
+ public State state;
+ public float x=140,y,foe,cam,time,hp=100,life=90,energy=100,heal,evac;
+ public float stride,enemyStride,pace,enemyPace,crouch,brace,run;
+ public float t,span,hit,flinch,swing,guard,lockout,freeze,step,stepCD;
+ public bool hunter,hunted; public bool hidden,bleed,won,blocking,heavy,lit,feint;
+ public int index,parries,kills,passes,blocks,normalHits,face=1,enemyFace=-1,pattern,turn;
+ public readonly float[] cover={450,1170,1890};
+ public const float Exit=2510;
+ public float C=>cover[Min(2,index)];
+ public float Range=>Abs(x-foe);
+ public float P=>Clamp01(1-t/Max(span,.001f));
+ public bool Enemy=>state!=State.Waiting&&state!=State.Clear;
+ public bool Live=>Enemy&&state!=State.Down;
+ public Action<string,float> cue;
+ public Action<string,float,float> effect;
+ float start,end,buffer,delay,stepDir;
+ bool follow;
+ int route;
+ public Raid(int seed){route=seed;foe=785;}
+ void Sound(string key,float volume)=>cue?.Invoke(key,volume);
+ void FX(string id,float position,float stop){freeze=stop;effect?.Invoke(id,position,stop);}
+ void To(State s,float duration){state=s;t=span=duration;}
+ void Advance(bool quiet){
+  if(quiet)passes++;else {kills++; Drop(foe);}
+  if(hunter)hunter=false;else index++;life=90;flinch=turn=0;follow=false;enemyPace=0;y=0;hidden=false;
+  To(index==3?State.Clear:State.Waiting,0);
+ }
+ void Trigger(){
+  pattern=index==0?0:1+(index-1+route)%2;
+  foe=C+(pattern==0?335:pattern==1?185:15);enemyFace=-1;
+  if(pattern==0){To(State.Patrol,4);Sound("bush_rustle",.6f);}
+  else{
+   start=foe;end=x+113;To(State.Ambush,pattern==1?.78f:.53f);
+   Sound(pattern==1?"air":"twig",.74f);
+  }
+ }
+ void Prepare(bool fast=false){
+  enemyFace=x<foe?-1:1;turn++;lit=false;
+  feint=!fast&&(turn+route+index)%3==0;
+  follow=!fast&&pattern==2&&turn%2==1;
+  To(State.Wind,fast?.48f:feint?1.16f:pattern==1?.72f:.87f);
+  Sound("sword_draw",fast?.23f:.39f);
+ }
+ void Strike(){
+  To(State.Rest,follow?.26f:.89f);
+  if(Range>158||step>.055f||(x-foe)*enemyFace<0){Sound("sword_swing",.42f);return;}
+  float mid=(x+foe)/2;
+  if(guard>0){
+   parries++;follow=false;energy=Min(100,energy+23);guard=0;lockout=0;
+   Sound("sword_clash",.77f);Sound("parry_ting",.61f);
+   To(State.Open,1.18f);FX("parry",mid,.092f);
+  }else if(blocking&&energy>=22){
+   energy-=22;delay=.64f;blocks++;x=Max(55,x+enemyFace*17);
+   Sound("guardWood",.61f);FX("block",mid,.041f);
+  }else{
+   if(!follow)To(State.Rest,2.15f);Cancel();hp-=38;bleed=true;heal=0;hit=.36f;buffer=swing=guard=0;
+   x=Max(55,x+enemyFace*23);Sound("mace_hit",.83f);Sound("cutBody",.48f);
+   FX("hurt",x,.063f);if(hp<=0)Lose();
+  }
+ }
+ void Land(){
+  if(!Live||y>88||Range>166||(foe-x)*face<0)return;
+  bool critical=heavy&&state==State.Open;
+  life-=critical?104:34;if(!critical)normalHits++;
+  flinch=.2f;Sound("cutBody",.77f);Sound(critical?"mace_hit":"sword_clash",critical?.59f:.22f);
+  FX(critical?"riposte":"cut",foe,critical?.092f:.041f);
+  if(life<=0){y=0;To(State.Down,.56f);Sound("collapse",.54f);follow=false;}
+  else if(state!=State.Wind&&state!=State.Ambush){foe+=face*11;To(State.Rest,.37f);}
+ }
+ public void Tick(float d,Keys k){
+  if(hp<=0||won)return;
+  if(k.attack)buffer=.17f;
+  if(freeze>0){freeze-=d;return;}
+  time+=d;hit-=d;flinch-=d;guard-=d;lockout-=d;step-=d;stepCD-=d;delay-=d;buffer-=d;
+  if(bleed){hp-=d*2;if(hp<=0){Lose();return;}}
+  Search(d,k);
+  if(k.aid&&bleed&&k.dir==0&&!k.attack&&!k.block&&hit<=0){
+   heal+=d;if(heal>=2){heal=0;bleed=false;Sound("cloth",.6f);}
+  }else heal=0;
+  if(k.evade&&stepCD<=0&&energy>=24&&hit<=0&&swing<=0){
+   stepDir=k.dir!=0?k.dir:-face;step=.26f;stepCD=.69f;energy-=24;delay=.54f;Sound("air",.39f);
+  }
+  bool free=hit<=0&&step<=0&&swing<=0&&heal==0;
+  if(k.press&&free&&lockout<=0){guard=.18f;lockout=.43f;Sound("cloth",.33f);}
+  blocking=k.block&&free;
+  if(buffer>0&&free&&guard<=0){
+   heavy=state==State.Open&&Range<=175;swing=.42f;buffer=0;blocking=false;
+   Sound(heavy?"cutHeavy":"sword_swing",heavy?.78f:.48f);
+  }
+  if(swing>0){var old=swing;swing-=d;if(old>.26f&&swing<=.26f)Land();}
+  bool sneak=active==null&&k.low&&free&&!blocking;
+  bool sprint=k.run&&!sneak&&free&&!blocking&&energy>2&&k.dir!=0;
+  if(sprint){energy-=d*15;delay=.36f;}
+  else if(delay<=0)energy=Min(100,energy+d*(blocking?10:26));
+  crouch=MoveTowards(crouch,sneak?1:0,d*6);
+  brace=MoveTowards(brace,blocking||guard>0?1:0,d*14);
+  run=MoveTowards(run,sprint?1:0,d*6);
+  float oldX=x;
+  float v=step>0?stepDir*535:k.dir*(hit>0?0:sneak?78:sprint?322:blocking?94:swing>0?76:182);
+  x=Clamp(x+v*d,55,state==State.Clear?Exit+50:C+348);
+  if(Live&&state!=State.Patrol&&state!=State.Ambush&&Range<99&&step<=0)x=foe+(oldX<foe?-99:99);
+  x=Clamp(x,55,Exit+50);
+  if(Live&&Range<360&&state!=State.Patrol)face=x<foe?1:-1;
+  else if(k.dir!=0)face=k.dir>0?1:-1;
+  float oldStride=stride;
+  stride+=Abs(x-oldX)/Lerp(142,194,run);
+  pace=MoveTowards(pace,Abs(v)>1?1:0,9*d);
+  if(Floor(oldStride*2)!=Floor(stride*2)&&step<=0)Sound(Floor(stride*2)%2==0?"stepB":"steps_leaves",sneak?.065f:sprint?.37f:.21f);
+  cam=Lerp(cam,Clamp(x-500,0,1390),1-Exp(-7*d));
+  hidden=sneak&&crouch>.74f&&Abs(x-C)<69&&(state==State.Patrol||state==State.Waiting);
+  if(Abs(x-907)<66&&sneak&&crouch>.74f&&state==State.Waiting)hidden=true;
+  float last=foe;t-=d;
+    bool west=x<=85&&cash>0,east=state==State.Clear&&x>=Exit-60;
+  if((west||east)&&active==null){
+   evac+=d;
+   if(evac>=3){won=true;Bank();Sound("train_horn",.48f);return;}
+  }else evac=0;
+  switch(state){
+   case State.Waiting:
+    // A noisy corpse search can draw one scavenger from the cleared side.
+    if(!hunted&&active!=null&&active.body&&searchAge>.78f){
+     hunter=hunted=true;pattern=2;foe=Max(5,x-460);enemyFace=1;
+     Sound("twig",.74f);To(State.Chase,0);break;
+    }
+    if(x>=C-(index==0?170:88)||active!=null&&Abs(active.pos-C)<225&&searchAge>.65f)Trigger();break;
+   case State.Patrol:
+    foe-=155*d;
+    if(!hidden&&(Range<(sprint?254:sneak?94:174)||k.attack)){To(State.Chase,0);}
+    else if(foe<C-172&&hidden)Advance(true);
+    else if(t<=0)To(State.Chase,0);
+    break;
+   case State.Ambush:
+    y=pattern==1?Sin(P*PI)*197:0;
+    foe=Lerp(start,end,SmoothStep(0,1,P));
+    if(t<=0){y=0;Sound("ground",.45f);if(Range<177)Prepare();else To(State.Chase,0);}break;
+   case State.Chase:
+    enemyFace=x<foe?-1:1;
+    if(Range>131)foe=MoveTowards(foe,x,302*d);else Prepare();break;
+   case State.Wind:
+    if(!lit&&t<=.18f){lit=true;Sound("chime",.22f);Sound("sword_swing",.4f);}
+    if(t>.18f)enemyFace=x<foe?-1:1;
+    if(t<.18f&&Range>100)foe+=enemyFace*d*188;
+    if(t<=0)Strike();break;
+   case State.Rest:case State.Open:
+    if(t<=0){if(follow&&Range<180)Prepare(true);else To(State.Chase,0);}break;
+   case State.Down:if(t<=0)Advance(false);break;
+   case State.Clear:
+    break;
+  }
+  enemyStride+=Abs(foe-last)/146;
+  enemyPace=MoveTowards(enemyPace,state==State.Chase||state==State.Patrol?1:0,d*10);
+ }
+}
+
+
+
+
+

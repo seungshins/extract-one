@@ -1,8 +1,12 @@
-# EXTRACT ONE · 마스터 기획 v0.3
+# EXTRACT ONE · 마스터 기획 v0.4
 
 복도뷰 개발 단계 | 기준 저장소 [seungshins/extract-one](https://github.com/seungshins/extract-one) | 협업 [#darkness-re](https://milkyway-bot.slack.com/archives/C0CMM18TN4E)에서 [EX1]로 구분
 
 **한 번만 더 뒤지면 기지에 불을 켤 수 있다. 그런데 방금 놓친 정찰병이 평지로 뛰어갔다.**
+
+## v0.4 현재 기준
+
+[TODO](TODO.md) · [전투와 반출](docs/design/05-combat.md) · [회귀 검사](docs/qa/003.md). 이후의 초기 시험안과 충돌하는 부분은 이 기준이 우선한다. 일반 공격과 방어를 분리하고 패링은 고위력 반격 기회를 준다. 장비 조립형 캐릭터, 자연 엄폐와 기습, 수색 중 노출과 사망 손실, 조기 귀환을 함께 검증한다. 문명 전환 플롯과 조작 분기는 먼저 설계하고 최종 영상은 양쪽 배경과 세계관이 확정된 뒤 제작한다.
 
 ## v0.2 결정 사항
 
@@ -103,3 +107,5 @@ MotionKit을 주 제작 도구로 쓴다. 영상에서 동작과 효과를 변�
 - v0.2 — 이중 화폐, 전력, 36개 시설, 지역 가방, 협력군, 파츠와 기술, 전환 연출 및 오디오 후보 추가.
 
 - v0.3 — Unity 6 확정. [그래픽 및 플레이 규격](docs/design/04-corridor.md), [사운드 적용](docs/design/03-audio.md), [QA 002](docs/qa/002.md).
+
+- v0.4 — P0 복도뷰와 반출 플레이 통합, TODO 및 문명 전환 후반 제작 원칙 추가.

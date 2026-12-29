@@ -35,3 +35,7 @@ FoleyKit 0.3.0 채택. 코드 MIT, 출력 CC0. 생성한 파일 9개는 Game/Ass
 |탈출|mecha.train_horn|0.55|
 
 생성 파형은 모두 비무음이다. 실행 검사는 청취 품질을 보증하지 않는다. 다음에는 반복 이음새·전조 마스킹·패링/도탄 블라인드 구별을 점검한다. MOSS와 Steam Audio 등 위 후보는 별도 평가가 끝날 때까지 미적용이다.
+
+## 두 번째 Unity 적용 · 전투와 수색
+
+FoleyKit 0.3.0 CC0 10종 추가. tools/audio.py의 P0 표에서 ID·시드·길이를 재현한다. 일반 방어는 shield_block, 반격은 heavy_axe_swing과 punch_hit, 몸체 타격은 punch_hit과 sword_clash를 겹친다. twig_snap은 후방 추적, dash는 도약·회피, land는 착지, steps_gravel은 교차 발소리, ricochet은 검끝 예고, leaves_rustle은 수색, armor_fall은 쓰러짐에 쓴다. 재생 채널 12개로 피치 간섭을 줄이고 접근 방향을 좌우로 구별한다. 충돌·나뭇가지·검끝 신호 때 환경음을 잠시 낮춘다. 생성 피크와 실행 경로 확인. 실제 청음 비교는 TODO에 남긴다.

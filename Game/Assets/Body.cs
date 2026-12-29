@@ -1,0 +1,102 @@
+using UnityEngine;
+using static UnityEngine.Mathf;
+using V=UnityEngine.Vector2;
+using State=Raid.State;
+public partial class Floodline{
+ Matrix4x4 root;
+ string rig;
+ void Piece(int id,V p,float w,float h,float angle=0,float shade=1){
+  GUI.matrix=root*Matrix4x4.TRS(p,Quaternion.Euler(0,0,angle),Vector3.one);
+  Pic(rig+id,-w/2,-h/2,w,h,1,1,0,false,new Color(shade,shade,shade));
+ }
+ // Analytic two-bone IK. Opposite bends keep elbows behind hands and knees in front.
+ V Joint(V a,V b,float length,float side){
+  V line=b-a;return (a+b)*.5f+side*new V(-line.y,line.x).normalized*Sqrt(Max(0,length*length-line.sqrMagnitude*.25f));
+ }
+ void Bone(int id,V a,V b,float w,float shade){
+  V z=b-a;Piece(id,(a+b)*.5f,w,z.magnitude+9,Atan2(-z.x,z.y)*Rad2Deg,shade);
+ }
+ void Actor(bool enemy){
+  var old=GUI.matrix;
+  rig=enemy?"Warden":"Rook";
+  int sign=enemy?r.enemyFace:r.face;
+  float px=(enemy?r.foe:r.x)-r.cam;
+  bool falling=enemy&&r.state==State.Down;
+  float drop=falling?SmoothStep(0,1,r.P):!enemy&&r.hp<=0?1:0;
+  float z=enemy?r.y:0;
+  float scale=enemy?1.06f:1;
+  root=old*Matrix4x4.TRS(new Vector3(px,Ground-z),Quaternion.Euler(0,0,-sign*drop*84),new Vector3(sign*scale,scale,1));
+  float stride=enemy?r.enemyStride:r.stride;
+  float pace=enemy?r.enemyPace:r.pace;
+  float run=enemy?(r.state==State.Chase?1:0):r.run;
+  float low=enemy?(r.state==State.Open?.47f:0):SmoothStep(0,1,r.crouch);
+  if(enemy&&r.state==State.Ambush&&r.pattern==2)low=1-SmoothStep(0,1,r.P);
+  float guard=enemy?0:Max(r.brace,r.state==State.Open?Clamp01(1-r.P*6):0);
+  bool wind=enemy&&r.state==State.Wind;
+  float hurt=enemy?Clamp01(r.flinch*6):Clamp01(r.hit*4);
+  float jump=Clamp01(z/135);
+  float dodge=!enemy&&r.step>0?Sin(r.step/.26f*PI):0;
+  float phase=stride*2*PI;
+  float swing=enemy?(wind?Clamp01((.17f-r.t)/.17f):r.state==State.Rest?1:-1):r.swing>0?Clamp01((.42f-r.swing)/.18f):-1;
+  float hold=wind?SmoothStep(0,1,r.P*2.8f):0;
+  if(wind&&r.feint)hold-=.4f*Exp(-Pow((r.P-.52f)*11,2));
+  float release=enemy&&r.state==State.Rest?Clamp01(1-r.P*2.3f):!enemy&&r.swing>0?Clamp01(r.swing/.21f):1;
+  float extend=swing<0?0:SmoothStep(0,1,swing)*release;
+  V hip=new V(-10*low,-92+39*low+pace*(4+4*Cos(phase*2))+hurt*8+18*dodge);
+  float lean=7+pace*(5+13*run)+low*29+extend*17-33*hurt+16*dodge-hold*11;
+  V up=new V(Sin(lean*Deg2Rad),-Cos(lean*Deg2Rad));
+  V shoulder=hip+up*49;
+  bool armor=enemy||kit==2;
+  for(int i=0;i<2;i++){
+   float side=i==0?-1:1,shade=i==0?.63f:1;
+   float f=Repeat(stride+i*.5f,1);
+   float reach=Lerp(35.5f,48.5f,run);
+   float dx=f<.5f?1-4*f:-Cos((f-.5f)*2*PI);
+   float lift=Max(0,-Sin(f*PI*2));
+   V foot=new V(Lerp(side*(23+low*8),dx*reach,pace),-8-lift*(19+run*20)*pace);
+   foot+=new V(side*16,-(i==0?8:41))*jump;
+   V knee=Joint(hip,foot,46,-1);
+   Bone(8,hip,knee,26,shade);Bone(9,knee,foot,20,shade);
+   if(armor)Piece(11,knee,20,21,0,shade);
+   Piece(10,foot+new V(5,-1),28,19,lift*pace*22,shade);
+  }
+  if(enemy||kit!=0)Piece(13,hip+up*31+new V(-25,-1),34,48,lean);
+  Piece(2,hip,37,30,lean*.35f);
+  Piece(1,hip+up*30,39,59,lean);
+  if(armor)Piece(14,hip+up*33+new V(6,0),38,50,lean);
+  if(enemy)Piece(3,shoulder,51,33,lean);
+  Piece(15,shoulder+new V(-32,2+Sin(r.time*6)*3),63,21,pace*15-10);
+  Piece(0,shoulder+up*21+new V(4,0),enemy?39:34,41,lean*.42f-5);
+  V backHand=hip+new V(34+Sin(phase)*24*pace,-18-guard*19);
+  V elbow=Joint(shoulder,backHand,29,1);
+  Bone(4,shoulder,elbow,18,.72f);Bone(5,elbow,backHand,16,.72f);Piece(6,backHand,15,14,0,.72f);
+  V hand=hip+new V(39-Sin(phase)*13*pace,-16);
+  float angle=109+Sin(phase)*pace*6;
+  hand=V.Lerp(hand,shoulder+new V(39,17),guard);angle=Lerp(angle,14,guard);
+  hand=V.Lerp(hand,shoulder+new V(18,-40),hold);angle=Lerp(angle,-59,hold);
+  if(!enemy&&swing>=0){float draw=Sin(PI*swing);hand=V.Lerp(hand,shoulder+new V(21,-30),draw);angle=Lerp(angle,-17,draw);}
+  hand=V.Lerp(hand,shoulder+new V(60,11),extend);angle=Lerp(angle,102,extend);
+  hand=V.Lerp(hand,hip+new V(14,0),hurt);angle=Lerp(angle,151,hurt);
+  if(enemy&&r.state==State.Open){float recover=SmoothStep(0,1,r.P*5);angle=Lerp(44,147,recover);hand=V.Lerp(shoulder+new V(27,21),hip+new V(24,0),recover);}
+  if(!enemy&&r.state==State.Open&&r.P<.17f){angle=32;hand=shoulder+new V(24,20);}
+  elbow=Joint(shoulder,hand,30,1);
+  Bone(4,shoulder,elbow,22,1);Bone(5,elbow,hand,18,1);
+  if(armor)Piece(7,shoulder,30,30,lean);
+  V blade=new V(Sin(angle*Deg2Rad),-Cos(angle*Deg2Rad));
+  Piece(12,hand+blade*36,enemy?22:16,104,angle);
+  Piece(6,hand,18,16,angle);
+  if(wind&&r.lit){
+   V tip=hand+blade*87;
+   float flashSize=10+19*Sin(PI*Clamp01(r.t/.18f));
+   for(int i=0;i<4;i++){
+    GUI.matrix=root*Matrix4x4.TRS(tip,Quaternion.Euler(0,0,i*45+15),Vector3.one);
+    float len=flashSize*(i%2==0?1:.46f);
+    Box(-len,-2,len*2,4,new Color(1,.66f,.18f,.52f));Box(-len,-.85f,len*2,1.7f,Color.white);
+   }
+  }
+  GUI.matrix=old;
+ }
+}
+
+
+

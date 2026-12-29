@@ -1,0 +1,25 @@
+CHECK search-exposes PASS
+CHECK cancel PASS
+CHECK take PASS
+END exit=3.008003 x=55 hp=60.20792 stash=45
+CHECK extract PASS
+CHECK death-loss PASS
+CHECK cover PASS
+END x=2560 hp=100 state=Clear p=2 kills=2
+CHECK counter PASS
+CHECK normal PASS
+CHECK corpse PASS
+CHECK hold PASS
+CHECK hit PASS
+END heal=0 hp=56.55975
+CHECK heal PASS
+CHECK reinjury PASS
+CHECK pursuit PASS
+CHECK interrupted PASS
+CHECK sprint PASS
+CHECK kneel PASS
+CHECK ambush PASS
+CHECK evade PASS
+CHECK leave-exit PASS
+CHECK bank-once PASS
+CHECK done

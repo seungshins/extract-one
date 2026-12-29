@@ -3,3 +3,5 @@
 작업 전에 MASTER_DESIGN.md를 읽는다. 원안, 제안, 검증 결과를 구분한다. 세부 기획은 docs/design/에, QA와 보완 이력은 docs/qa/에 회차별로 저장한다. 구현 → QA → 보완점 분석 → 보완 기획 → 재구현을 반복한다. 장기 설계 변경은 근거와 함께 마스터에 반영한다. MotionKit 작업 트리는 별도 관리한다.
 
 Unity 작업은 docs/design/04-corridor.md와 docs/qa/002.md부터 확인한다. 사운드 작업 전에는 반드시 docs/design/03-audio.md, tools/audio.py, Notices/Credits.txt를 읽는다. 기존 후보와 채택 사유를 유지하고 실제 사용 소스·버전·시드·가공·라이선스·청음 결과를 기록한다. 게임 빌드 후 qa.ps1을 실행하고 화면과 소리는 별도 검증한다.
+작업 전 TODO.md를 확인하고 구현·QA·잔여 과제를 회차별로 갱신한다. 문명 전환 영상은 배경과 세계관이 정립된 뒤 제작한다.
+Unity 복도뷰의 최신 규칙은 docs/design/05-combat.md와 docs/qa/003.md가 우선한다.

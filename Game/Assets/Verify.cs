@@ -1,0 +1,68 @@
+using UnityEngine;
+using System.Collections;
+using State=Raid.State;
+public partial class Floodline{
+ IEnumerator Test(){
+  if(show)yield return new WaitForSecondsRealtime(.46f);
+  var k=new Raid.Keys();
+  void Step(int count=1){for(int i=0;i<count;i++){Fade(.016f);r.Tick(.016f,k);}}
+  void Check(string name,bool ok){Debug.Log("CHECK "+name+" "+(ok?"PASS":"FAIL"));}
+  k.dir=1;Step(62);k.dir=0;k.search=true;Step();k.search=false;Step(60);
+  Check("search-exposes",r.active!=null&&!r.hidden&&r.Enemy&&r.cash==0);
+  if(show)yield return Shot(301);
+  Step(74);k.pick=1;Step();k.pick=0;Step(10);k.dir=-1;Step();Check("cancel",r.cash==0&&r.active==null);
+  ResetRun();r.x=312;k=new Raid.Keys{search=true};Step();k.search=false;Step(132);k.pick=1;Step();k.pick=0;Step(35);
+  Check("take",r.cash==45&&r.slots==1);
+  k.dir=-1;k.run=true;Step(90);k.dir=0;Step(200);Debug.Log($"END exit={r.evac} x={r.x} hp={r.hp} stash={r.total}");
+  Check("extract",r.won&&r.stash[0]==1&&r.total==45);
+  ResetRun();r.x=312;r.stash[1]=2;r.total=360;k=new Raid.Keys{search=true};Step();k.search=false;Step(132);k.pick=1;Step();k.pick=0;Step(35);
+  Step(680);Check("death-loss",r.hp<=0&&r.lost==45&&r.slots==0&&r.stash[1]==2);
+  ResetRun();k=new Raid.Keys{dir=1};Step(104);k.dir=0;k.low=true;Step(108);
+  if(show)yield return Shot(302);
+  Step(120);Check("cover",r.passes==1);
+  k=new Raid.Keys{dir=1,run=true};bool air=false,wind=false,parry=false,stun=false;
+  for(int i=0;i<1500&&!r.won&&r.hp>0;i++){
+   k.dir=r.Live&&r.Range<135?0:1;k.run=true;
+   k.press=k.block=r.state==State.Wind&&r.t<.133f&&r.guard<=0;
+   k.attack=r.state==State.Open;
+   Step();
+   if(show){
+    if(!air&&r.y>155){yield return Shot(303);air=true;}
+    if(!wind&&r.lit&&r.state==State.Wind){yield return Shot(304);wind=true;}
+    if(!parry&&r.state==State.Open){yield return Shot(305);parry=true;}
+    if(!stun&&r.state==State.Down){yield return Shot(306);stun=true;}
+   }
+  }
+  Debug.Log($"END x={r.x} hp={r.hp} state={r.state} p={r.parries} kills={r.kills}");
+  Check("counter",r.won&&r.parries==2&&r.kills==2);
+  ResetRun();k=new Raid.Keys();
+  for(int i=0;i<540&&r.kills==0;i++){
+   k.dir=r.Live&&r.Range<122?0:1;k.attack=i%27==0&&r.Range<144;Step();
+  }
+  Check("normal",r.normalHits>=3&&r.kills==1&&r.parries==0);
+  Check("corpse",r.caches.Count==4&&r.caches[3].body);if(show)yield return Shot(308);
+  ResetRun();r.x=450;k=new Raid.Keys{block=true};Step(200);Check("hold",r.blocks>0&&r.hp==100&&r.parries==0);
+  ResetRun();r.x=450;k=new Raid.Keys();Step(180);Check("hit",r.bleed&&r.hp<63);
+  k.aid=true;for(int i=0;i<160&&r.bleed;i++)Step();Debug.Log($"END heal={r.heal} hp={r.hp}");Check("heal",!r.bleed&&r.hp>0);
+    Step(110);Check("reinjury",r.bleed&&r.hp<30);
+  ResetRun();r.index=1;r.x=580;r.caches.Add(new Raid.Cache(580,true,0,1));k=new Raid.Keys{search=true};Step();k.search=false;Step(56);
+  Check("pursuit",r.hunter&&r.foe<r.x&&r.active!=null);
+  Step(240);Check("interrupted",r.active==null&&r.bleed&&r.cash==0);
+  ResetRun();k=new Raid.Keys{dir=1,run=true};Step(36);Check("sprint",r.x>311&&r.energy<100);
+  k=new Raid.Keys{low=true};Step(18);Check("kneel",r.crouch>.99f);
+  if(show)yield return Shot(307);
+  ResetRun();r.index=2;r.x=1810;k=new Raid.Keys();Step(12);Check("ambush",r.pattern==2&&r.state==State.Ambush);
+  ResetRun();r.x=450;k=new Raid.Keys();
+  for(int i=0;i<300&&r.state!=State.Rest;i++){k.evade=r.state==State.Wind&&r.t<.12f;Step();}
+  Check("evade",r.hp==100&&r.state==State.Rest&&r.energy<100);
+  ResetRun();r.index=3;r.state=State.Clear;r.x=2500;r.bag[1]=1;r.cash=180;r.slots=2;k=new Raid.Keys();Step(96);
+  k.dir=-1;Step(29);Check("leave-exit",r.evac==0&&!r.won&&r.total==0);
+  k.dir=1;Step(300);Check("bank-once",r.won&&r.total==180&&r.stash[1]==1);
+  Debug.Log("CHECK done");
+  if(show){qa=false;ResetRun();yield break;}Application.Quit();
+ }
+}
+
+
+
+

@@ -7,3 +7,4 @@ https://huggingface.co/datasets/nvidia/simready-assets/tree/main/container_orang
 https://huggingface.co/datasets/nvidia/simready-assets/tree/main/barrier_fence_metal_a02
 MotionKit local art: Idle and Crimson. FX: Patch / PixelFx 0.3.1 MIT (PixelFx.txt)
 FoleyKit 0.3.0 generated audio CC0 https://github.com/rudqlsdla/foleykit
+Rook, Warden, Grove, Ruins created for Extract One. MotionKit sprite slicing and Unity joint animation. FoleyKit 0.3.0 additional SFX seeds in tools/audio.py.
