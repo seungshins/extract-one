@@ -3,11 +3,27 @@ using static UnityEngine.Mathf;
 using V=UnityEngine.Vector2;
 using State=Raid.State;
 public partial class Floodline{
+ static readonly Rect[,] kitRects={
+  {new(0,23,255,255),new(280,0,224,278),new(510,96,378,108),new(895,25,226,253)},
+  {new(0,295,256,264),new(280,283,224,274),new(507,358,389,131),new(899,286,221,265)},
+  {new(0,575,255,255),new(268,560,244,271),new(514,624,378,154),new(894,590,228,207)},
+  {new(0,836,263,265),new(285,834,222,267),new(509,909,384,114),new(895,844,222,245)},
+  {new(0,1109,259,282),new(263,1104,241,286),new(505,1182,409,137),new(916,1112,205,259)}};
+ static Rect KitCrop(int zone,int part)=>kitRects[zone-1,part];
+ void DistrictSprite(int zone,int part,Rect dest,float shade,float alpha=1){
+  var src=KitCrop(zone,part);var old=GUI.color;GUI.color=new Color(shade,shade,shade,alpha);
+  GUI.DrawTextureWithTexCoords(dest,art["DistrictKit"],new Rect(src.x/1122,1-src.yMax/1402,src.width/1122,src.height/1402));GUI.color=old;
+ }
  Matrix4x4 root;
  string rig;
  void Piece(int id,V p,float w,float h,float angle=0,float shade=1){
   GUI.matrix=root*Matrix4x4.TRS(p,Quaternion.Euler(0,0,angle),Vector3.one);
-  Pic(rig+id,-w/2,-h/2,w,h,1,1,0,false,new Color(shade,shade,shade));
+  if(rig=="Warden"&&r.district>0&&(id==0||id==1)){
+   DistrictSprite(r.district,id,new Rect(-w*.57f,-h*.53f,w*1.14f,h*1.06f),shade);return;
+  }
+  Color tint=rig!="Warden"?Color.white:r.district switch{
+   2=>new Color(.65f,.84f,1),3=>new Color(1,.75f,.49f),4=>new Color(1,.97f,.82f),5=>new Color(.64f,.58f,.92f),_=>Color.white};
+  Pic(rig+id,-w/2,-h/2,w,h,1,1,0,false,tint*new Color(shade,shade,shade));
  }
  // Analytic two-bone IK. Opposite bends keep elbows behind hands and knees in front.
  V Joint(V a,V b,float length,float side){
@@ -85,8 +101,14 @@ public partial class Floodline{
    if(armor)Piece(11,knee,20,21,0,shade);
    Piece(10,foot+new V(5,-1),28,19,lift*pace*22-walk*Max(0,Cos(phase+i*PI))*9,shade);
   }
-  if(enemy||r.gear.Worn(Loadout.Zone.Back)==7)Piece(13,hip+up*31+new V(-25,-1),34,48,lean);
-  else if(r.gear.Worn(Loadout.Zone.Back)==8){
+  if(enemy?r.district<3:r.gear.Worn(Loadout.Zone.Back)==7)Piece(13,hip+up*31+new V(-25,-1),34,48,lean);
+  else if(!enemy&&r.gear.Worn(Loadout.Zone.Back)>=38){
+   int bag=r.gear.Worn(Loadout.Zone.Back);
+   float size=bag==38?36:bag==39?49:56;
+   GUI.matrix=root*Matrix4x4.TRS(hip+up*(bag==38?17:30)+new V(-27,0),Quaternion.Euler(0,0,lean),Vector3.one);
+   Pic("RelicPacks",-size/2,-size/2,size,size,4,4,bag-38);
+  }
+  else if(!enemy&&r.gear.Worn(Loadout.Zone.Back)==8){
    GUI.matrix=root*Matrix4x4.TRS(hip+up*31+new V(-32,-1),Quaternion.Euler(0,0,lean),Vector3.one);
    Pic("Kit1",-23,-31,46,62);
   }
@@ -103,9 +125,9 @@ public partial class Floodline{
    if(!enemy&&r.gear.Worn(Loadout.Zone.Armor)>=23){
     GUI.matrix=root*Matrix4x4.TRS(hip+up*30+new V(3,0),Quaternion.Euler(0,0,lean),Vector3.one);
     GradeArt(r.gear.Worn(Loadout.Zone.Armor)-20,new Rect(-22,-29,44,58),1);
-   }else if(armor)Piece(14,hip+up*33+new V(6,0),38,50,lean);
-   if(enemy)Piece(3,shoulder,51,33,lean);
-   Piece(15,shoulder+new V(-32,2+Sin(r.time*6)*3),63,21,pace*15-10);
+   }else if(armor&&(!enemy||r.district==0))Piece(14,hip+up*33+new V(6,0),38,50,lean);
+   if(enemy&&r.district==0)Piece(3,shoulder,51,33,lean);
+   if(!enemy||r.district==0)Piece(15,shoulder+new V(-32,2+Sin(r.time*6)*3),63,21,pace*15-10);
    Piece(0,shoulder-new V(0,gait*bob*1.5f)+up*21+new V(4,0),enemy?39:34,41,lean*.42f-5);
   }
   V support=V.zero;
@@ -164,12 +186,14 @@ public partial class Floodline{
   hand=V.Lerp(hand,hip+new V(14,0),hurt);angle=Lerp(angle,151,hurt);
   if(enemy&&r.state==State.Open){float recover=SmoothStep(0,1,r.P*5);angle=Lerp(44,147,recover);hand=V.Lerp(shoulder+new V(27,21),hip+new V(24,0),recover);}
   if(!enemy&&swing<0&&r.state==State.Open&&r.P<.17f){angle=32;hand=shoulder+new V(24,20);}
+  if(enemy&&r.bossBrace){hand=shoulder+new V(37,19);angle=15;}
+  if(enemy&&r.backstep>0){hand=shoulder+new V(35,9);angle=41;}
   V blade=new V(Sin(angle*Deg2Rad),-Cos(angle*Deg2Rad));
   support=hand-blade*20;
   if(!farLeft){FreeArm();Torso();}
   V elbow=Joint(left,hand,30,1);
   Bone(4,left,elbow,22,farLeft?.84f:1);Bone(5,elbow,hand,18,1);
-  if(armor)Piece(7,left,30,30,lean);
+  if(armor&&(!enemy||r.district==0))Piece(7,left,30,30,lean);
   if(!enemy&&r.weapon>=0&&swing>=0){
    float reach=BladeLength(r.weapon);
    if(attachHit&&fx>0){
@@ -178,7 +202,16 @@ public partial class Floodline{
    }
    DrawSteel(shoulder,hand,blade,reach,.42f-r.swing);
   }
-  if(enemy)Piece(12,hand+blade*47,29,138,angle);
+  if(enemy?r.district>0:r.weapon>=28){
+   int zone=enemy?r.district:r.weapon-27;
+   float grip=zone==3?.17f:.14f;
+   float span=(enemy?115:BladeLength(r.weapon))/(1-grip);
+   float thick=span*KitCrop(zone,2).height/KitCrop(zone,2).width;
+   float edge=enemy?1:1-2*(r.rising?SmoothStep(0,1,elapsed/.057f):r.linked?1-SmoothStep(0,1,elapsed/.057f):0)*SmoothStep(0,1,r.link/.17f);
+   GUI.matrix=root*Matrix4x4.TRS(hand,Quaternion.Euler(0,0,angle-90),new Vector3(1,edge,1));
+   DistrictSprite(zone,2,new Rect(-grip*span,-thick*.5f,span,thick),1);
+  }
+  else if(enemy)Piece(12,hand+blade*47,29,138,angle);
   else if(r.weapon>=0){
    float length=BladeLength(r.weapon)/.81f;
    float width=great?25:dagger?16:19;

@@ -300,7 +300,7 @@ public partial class Floodline{
   if(leftDown&&CloseRect.Contains(mouse)){OpenBag(false);return;}
   if(leftDown&&PlanTab.Contains(mouse)){
    trading=false;Unselect();innerBag=null;depot=true;planning=routeMenu=!routeMenu;alertUntil=0;
-   planZone=r.district;planId=planZone*6+6;RevealPlan();return;
+   planZone=routeMenu?r.DepartureZone:r.district;planId=planZone*6+6;return;
   }
   if(planning&&leftDown&&StationTab.Contains(mouse)){routeMenu=depot=planning=false;return;}
   if(planning){if(leftDown)PlanClick();return;}
@@ -395,9 +395,6 @@ public partial class Floodline{
   if(r.gear.Interior(a)!=null){innerBag=a;Unselect();}
  }
  void BagInput(){
-  if(!Input.GetMouseButton(0)||!planning||routeMenu)scrollingPlans=false;
-  if(scrollingPlans){firstPlan=1+Mathf.RoundToInt(31*Mathf.InverseLerp(222,575,mouse.y));return;}
-  if(planning&&!routeMenu&&Input.mouseScrollDelta.y!=0)ScrollPlans(Input.mouseScrollDelta.y>0?-1:1);
   Interact(mouse,Input.GetMouseButtonDown(0),Input.GetMouseButtonDown(1),Input.GetMouseButtonUp(0),Down(14)||Down(18)||Down(19),Down(18));
   if(home&&(Input.GetMouseButtonUp(0)||Input.GetMouseButtonDown(0)))r.SaveHome();
   if(splitMax==0&&!floating&&!Input.GetMouseButton(0)){grab=null;dragging=false;}

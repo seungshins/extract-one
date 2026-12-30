@@ -17,7 +17,7 @@ public sealed partial class Raid{
    }
   }
   public bool Restore(B target){
-   if(entries==null||entries.Count>147)return false;
+   if(entries==null||entries.Count>320)return false;
    var temp=new B(false){pouchSize=target.pouchSize};var all=new List<B.Thing>();
    foreach(var e in entries){
     if(e==null||e.id<0||e.id>=B.Book.Length||e.parent>=all.Count||e.parent< -1||e.z<B.Zone.Pouch||e.z>B.Zone.Back)return false;
@@ -36,6 +36,8 @@ public sealed partial class Raid{
   public bool issued,turn,reverse;
  }
  bool inField;
+ public int lastDistrict;
+ public int DepartureZone=>Unlocked(lastDistrict)?lastDistrict:0;
  public bool hasDeparted;
  public bool WarnUnarmed{
   get{
@@ -45,6 +47,8 @@ public sealed partial class Raid{
   }
  }
  public void BeginRaid(){
+  lastDistrict=district;
+  if(save)PlayerPrefs.SetInt(bankKey+"lastDistrict",district);
   hasDeparted=true;
   if(save)PlayerPrefs.SetInt(bankKey+"departed",1);
   inField=deployed=true;

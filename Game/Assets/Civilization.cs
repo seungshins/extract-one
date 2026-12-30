@@ -93,6 +93,26 @@ public sealed partial class Raid {
   int n=0;for(int i=1;i<=36;i++)if(wing[i]==group&&Built(i))n++;
   return n;
  }
+ // An axis-aligned exclusion can only push the nearest point to a yard edge
+ // or to one of the four edges of an existing building's footprint.
+ public Vector2 SnapSite(int id,Vector2 cursor){
+  Vector2 best=new(Mathf.Round(cursor.x),Mathf.Round(cursor.y));
+  if(Available(id,best))return best;
+  var xs=new System.Collections.Generic.List<float>{best.x,109,288,458,822,1171};
+  var ys=new System.Collections.Generic.List<float>{best.y,405,448,569};
+  for(int g=0;g<6;g++)if(g!=Wing(id)&&WingCount(g)>0){
+   xs.Add(yard[g].x-183);xs.Add(yard[g].x+183);
+   ys.Add(yard[g].y-99);ys.Add(yard[g].y+99);
+  }
+  float nearest=float.PositiveInfinity;
+  foreach(float px in xs)foreach(float py in ys){
+   var point=new Vector2(px,py);
+   float d=(point-cursor).sqrMagnitude;
+   if(d>=nearest||!Available(id,point))continue;
+   nearest=d;best=point;
+  }
+  return best;
+ }
  public bool Available(int id,Vector2 foot){
   if(foot.y<405||foot.y>569||foot.x<109||foot.x>1171||foot.x>458&&foot.x<822||foot.x<288&&foot.y>448)return false;
   for(int g=0;g<6;g++){
@@ -112,11 +132,16 @@ public sealed partial class Raid {
   if(!AtCamp||!CanEdit)return;
   Array.Copy(Layout,yard,6);SaveBank();
  }
+ public static int Labor(int id){
+  if(id==1)return 0;
+  int rate=((id-1)/6) switch{0=>20,1=>25,2=>30,3=>40,4=>50,_=>60};
+  return Plans[id].price*rate;
+ }
  public bool CanInstall(int id){
   if(!AtCamp||!CanEdit||id<1||id>36)return false;
   if(Built(id))return true;
   if(id==1)return CanPower;
-  return Ready(id)&&paid[id]>=Plans[id].count&&tokens>=Plans[id].price&&(id%6!=0||Completed(id/6-1));
+  return Ready(id)&&paid[id]>=Plans[id].count&&tokens>=Plans[id].price&&dollars>=Labor(id)&&(id%6!=0||Completed(id/6-1));
  }
  public bool Install(int id,Vector2 tile){
   if(!CanInstall(id)||!Available(id,tile))return false;
@@ -127,8 +152,8 @@ public sealed partial class Raid {
  public bool Construct(int id){
   if(!AtCamp||!CanEdit||!Ready(id))return false;
   var p=Plans[id];
-  if(paid[id]<p.count||tokens<p.price||id%6==0&&!Completed(id/6-1))return false;
-  tokens-=p.price;made[id]=true;SaveBank();Sound("sword_clash",.28f);return true;
+  if(paid[id]<p.count||tokens<p.price||dollars<Labor(id)||id%6==0&&!Completed(id/6-1))return false;
+  dollars-=Labor(id);tokens-=p.price;made[id]=true;SaveBank();Sound("sword_clash",.28f);return true;
  }
  void Facilities(bool write){
   string key=bankKey+"missions";
@@ -146,6 +171,32 @@ public sealed partial class Raid {
   if(!AtCamp||!CanEdit||!Unlocked(z)||active!=null||caches.Exists(c=>c.ground))return false;
   district=z;FillCaches();return true;
  }
+ // Bonus rolls run after mission contents. Never move or replace quest materials.
+ static readonly int[][] packPool={
+  new[]{38,7,7,7,39,39,8},new[]{38,7,39,39,8,8,40},
+  new[]{7,39,39,8,8,40,40},new[]{39,8,8,40,40,40,41},
+  new[]{8,8,40,40,40,41,41},new[]{8,40,40,40,41,41,41}};
+ static readonly int[][] kitPool={
+  new[]{12,20,23,10},new[]{12,20,23,26,28,9},new[]{23,26,9,11,29,27},
+  new[]{9,27,30,21,24},new[]{27,24,31,21,25},new[]{24,21,22,25,32}};
+ void StockRoute(){
+  int tier=Mathf.Min(5,district+(plant?1:0));
+  var random=new System.Random(12345+roll*613+route*73+district*47+(plant?11027:0));
+  int bag=random.Next(3);
+  for(int i=0;i<3;i++){
+   var c=caches[i];
+   if(((district>0||plant)&&i==bag)||(i!=bag&&random.Next(100)<15)){
+    var pool=packPool[tier];c.Put(pool[random.Next(pool.Length)],0,0,false,false);
+   }
+   if(random.Next(100)<24){
+    var pool=kitPool[tier];c.Put(pool[random.Next(pool.Length)],0,0,false,false);
+   }
+   if(random.Next(100)<30+tier*5){
+    int id=42+random.Next(Mathf.Max(0,2*tier-2),Mathf.Min(12,2*tier+4));
+    c.Put(id,0,0,false,false);
+   }
+  }
+ }
  void FillCaches(){
   caches.Clear();
   for(int i=0;i<3;i++){
@@ -157,6 +208,7 @@ public sealed partial class Raid {
    if(district==0)box.Put(i==0?6:i==1?16:5,0,0,false,false);
    caches.Add(box);
   }
+  StockRoute();
  }
  public float ExitSeconds=>Built(35)?2:3;
  public float Timing=>Window+(Built(26)?.04f:0);
@@ -168,7 +220,7 @@ public sealed partial class Raid {
   if(district==0&&gear.items.Exists(a=>a.id==5||a.inner?.Find(5)!=null))missions|=1;
   if(district>0&&inspected)missions|=1<<district;
   if(!deep)return;
-  bonus=(plant?2:district>0?district+3:powered?2:0)+(Built(2)?1:0)+(Built(27)?2:0)+(Built(36)?5:0);
+  bonus=(Hall?8:plant?2:district>0?district+3:powered?2:0)+(Built(2)?1:0)+(Built(27)?2:0)+(Built(36)?5:0);
   tokens+=bonus;
   if(Built(7)){stash[6]++;total+=Loadout.Book[6].price;}
   if(Built(15))dollars+=90;

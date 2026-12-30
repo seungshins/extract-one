@@ -45,7 +45,33 @@ public sealed class Loadout {
   new Spec("자광 복합갑","Grade4",2,2,865,"몸통","검격 피해를 14 줄인다.",Zone.Armor),
   new Spec("여명 외골갑","Grade5",2,2,1560,"몸통","검격 피해를 18 줄인다.",Zone.Armor),
   new Spec("철도 장검","Blade1",3,1,250,"장검","공격 43 · 리치 176 · 회피 기력 24",Zone.Weapon),
-  new Spec("철갑 대검","Blade2",3,1,510,"대검","공격 51 · 리치 198 · 회피 기력 30",Zone.Weapon)
+  new Spec("철갑 대검","Blade2",3,1,510,"대검","공격 51 · 리치 198 · 회피 기력 30",Zone.Weapon),
+  new Spec("징수대 톱날도","Local1",2,1,285,"군도","공격 44 · 리치 170 · 회피 기력 24",Zone.Weapon),
+  new Spec("청광 신호검","Local2",3,1,440,"장검","공격 48 · 리치 182 · 회피 기력 24",Zone.Weapon),
+  new Spec("제련 절단도","Local3",3,1,665,"대검","공격 56 · 리치 193 · 회피 기력 30",Zone.Weapon),
+  new Spec("일광 의장검","Local4",3,1,885,"장검","공격 55 · 리치 190 · 회피 기력 24",Zone.Weapon),
+  new Spec("영점 집행검","Local5",3,1,1450,"대검","공격 64 · 리치 201 · 회피 기력 30",Zone.Weapon),
+  new Spec("황동 통행계","Trade1",1,1,110,"환금품","구도심 징수대가 통행료를 기록한 계수기."),
+  new Spec("신호 계전기","Trade2",1,1,185,"환금품","폐선의 신호를 수신하는 청색 회로."),
+  new Spec("고열 모터","Trade3",2,1,365,"환금품","용광로 옆에서도 멈추지 않는 구동 모터."),
+  new Spec("항법 자이로","Trade4",1,1,475,"환금품","공중선의 수평을 유지하는 정밀 장치."),
+  new Spec("신경 결정","Trade5",1,1,760,"환금품","집행체의 전투 기록을 담은 결정."),
+  new Spec("배달 가방","Pawn0",2,2,65,"배낭","4 × 3   ·   수납 12칸",Zone.Back),
+  new Spec("야영 배낭","Pawn1",2,2,190,"배낭","6 × 3   ·   수납 18칸",Zone.Back),
+  new Spec("기동 배낭","Pawn2",2,2,545,"배낭","6 × 4   ·   수납 24칸",Zone.Back),
+  new Spec("상층 탐사낭","Pawn3",2,2,980,"배낭","6 × 5   ·   수납 30칸",Zone.Back),
+  new Spec("멈춘 회중시계","Pawn4",1,1,65,"환금 전용","침수 직전의 시각에서 멈췄다."),
+  new Spec("필름 카메라","Pawn5",2,1,135,"환금 전용","마지막 한 장이 남아 있다."),
+  new Spec("황동 라이터","Pawn6",1,1,90,"환금 전용","손때가 묻은 황동 케이스."),
+  new Spec("비취 물고기","Pawn7",1,1,210,"환금 전용","구도심 상인들의 행운 부적."),
+  new Spec("순금 손목시계","Pawn8",1,1,340,"환금 전용","일련번호가 지워진 금시계."),
+  new Spec("금이음 청화병","Pawn9",1,2,485,"환금 전용","금으로 수선한 옛 도자기."),
+  new Spec("은행 금괴","Pawn10",2,1,680,"환금 전용","폐쇄된 금고의 지급 준비금."),
+  new Spec("루비 휘장","Pawn11",1,1,790,"환금 전용","상층 거주자의 신분을 증명했다."),
+  new Spec("기억 정육면체","Pawn12",1,1,930,"환금 전용","누군가의 마지막 하루가 담겼다."),
+  new Spec("금빛 궤도계","Pawn13",2,2,1380,"환금 전용","공중 도시의 궤도를 재현한다."),
+  new Spec("분홍 다이아","Pawn14",1,1,1650,"환금 전용","재현되지 않는 천연 결정."),
+  new Spec("기계 심장","Pawn15",2,2,2450,"환금 전용","망각된 중앙 연산체의 수집품.")
  };
  public sealed class Thing {
   public readonly int id;
@@ -106,8 +132,8 @@ public sealed class Loadout {
   return ok;
  }
  public int Worn(Zone z)=>bagId!=0&&z==Zone.Back?bagId:At(z)?.id??-1;
- public int Width(Zone z)=>z==Zone.Pouch?4:z==Zone.Pocket?(bagId==0?4:0):z==Zone.Pack?(Worn(Zone.Back)==8?5:Worn(Zone.Back)==7?4:0):1;
- public int Height(Zone z)=>z==Zone.Pouch?2:z==Zone.Pocket?(bagId==0?2:0):z==Zone.Pack?(Worn(Zone.Back)==8?4:Worn(Zone.Back)==7?4:0):1;
+ public int Width(Zone z)=>z==Zone.Pouch?4:z==Zone.Pocket?(bagId==0?4:0):z==Zone.Pack?(Worn(Zone.Back) switch{7 or 38=>4,8=>5,39 or 40 or 41=>6,_=>0}):1;
+ public int Height(Zone z)=>z==Zone.Pouch?2:z==Zone.Pocket?(bagId==0?2:0):z==Zone.Pack?(Worn(Zone.Back) switch{38 or 39=>3,7 or 8 or 40=>4,41=>5,_=>0}):1;
  public int Capacity=>(bagId==0?8:0)+Width(Zone.Pack)*Height(Zone.Pack);
  public int Used(Zone? z=null){
   int n=0;foreach(var a in items)if(a.zone<Zone.Weapon&&(z.HasValue?z==a.zone:a.zone!=Zone.Pouch))n+=a.Info.Cells;return n;

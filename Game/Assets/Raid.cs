@@ -32,6 +32,43 @@ public sealed partial class Raid {
  public Action<string,float,float> effect;
  float start,end,buffer,delay,stepDir;
  bool follow;
+ int chain,sequence;
+ public int chainLeft=>chain;
+ public bool bossBrace=>Captain&&state==State.Wind&&!charging&&t>Timing+.15f&&sequence%3==1&&chain>0;
+ public bool charging;
+ public float waveX,waveDir,backstep;
+ public bool Wave=>waveDir!=0;
+ void BossPlan(bool fast,ref float wind){
+  if(!Captain)return;
+  if(fast){chain=Max(0,chain-1);follow=chain>0;return;}
+  sequence++;
+  charging=(Hall||district>=3)&&sequence%3==2;
+  chain=charging?0:(life<MaxLife*.6f||sequence%2==0?2:1);
+  follow=chain>0;
+  if(charging){
+   wind=1.08f;feint=false;backstep=.31f;Sound("air",.54f);
+  }
+ }
+ void MoveWave(float d){
+  if(!Wave)return;
+  if(!Live||!Captain){waveDir=0;return;}
+  float before=(x-waveX)*waveDir;
+  waveX+=waveDir*520*d;
+  if(before>18+520*d&&waveX>0&&waveX<2660)return;
+  waveDir=0;
+  if(before< -45||step>.055f||waveX<0||waveX>2660)return;
+  if(guard>0&&exposed<=0){
+   parries++;guard=lockout=0;energy=Min(100,energy+16);
+   Sound("parry_ting",.77f);FX("parry",x,.07f);
+   life-=32;
+   if(life<=0){To(State.Down,.56f);Sound("collapse",.54f);}else To(State.Open,1.45f);
+  }else if(blocking&&energy>=18){
+   energy-=18;blocks++;Sound("guardWood",.58f);FX("block",x,.04f);
+  }else{
+   Cancel();hp-=Max(8,26-protection);hit=.28f;swing=guard=buffer=0;
+   Sound("mace_hit",.7f);damaged?.Invoke();FX("hurt",x,.05f);if(hp<=0)Lose();
+  }
+ }
  int route;
  readonly int roll;
  public Raid(int seed,bool equipped=false){gear=new Loadout(equipped);route=seed%6;roll=seed/6%100;foe=785;}
@@ -73,7 +110,7 @@ public sealed partial class Raid {
  int NextPattern=>district>0?(index==2?2:(district+index+route)%3):
   plant?(index==0?1:index==1?0:2):index==0?0:1+(index-1+route)%2;
  void Trigger(){
-  pattern=NextPattern;
+  sequence=chain=0;charging=false;waveDir=backstep=0;pattern=NextPattern;
   foe=C+(pattern==0?335:pattern==1?185:15);enemyFace=-1;
   life=MaxLife;
   if(active!=null&&pattern!=0){
@@ -90,15 +127,28 @@ public sealed partial class Raid {
   enemyFace=x<foe?-1:1;turn++;lit=false;
   feint=!fast&&(turn+route+index)%3==0;
   follow=!fast&&pattern==2&&turn%2==1;
-  To(State.Wind,fast?.48f:feint?1.16f:pattern==1?.72f:.87f);
+  float wind=feint?1.16f:pattern==1?.72f:.87f;
+  switch(district){
+   case 1:feint= !fast&&turn%2==0;wind=feint?1.24f:.83f;break;
+   case 2:follow=!fast&&turn%2==1;wind=.76f;break;
+   case 3:follow=false;feint=false;wind=1.13f;break;
+   case 4:wind=feint?1.04f:.63f;break;
+   case 5:follow=!fast;wind=feint?1.08f:.72f;break;
+  }
+  BossPlan(fast,ref wind);
+  To(State.Wind,fast?.48f:wind);
   Sound("sword_draw",fast?.23f:.39f);
  }
  void Strike(){
-  To(State.Rest,follow?.26f:.89f);
-  if(Range>158||step>.055f||(x-foe)*enemyFace<0){Sound("sword_swing",.42f);return;}
+  if(charging){
+   charging=false;waveDir=enemyFace;waveX=foe+enemyFace*45;
+   Sound("air",.82f);To(State.Rest,1.24f);return;
+  }
+  To(State.Rest,follow?.26f:district==3?1.22f:.89f);
+  if(Range>(district==3?177:158)||step>.055f||(x-foe)*enemyFace<0){Sound("sword_swing",.42f);return;}
   float mid=(x+foe)/2;
   if(guard>0&&exposed<=0){
-   parries++;follow=false;energy=Min(100,energy+23);guard=0;lockout=0;
+   parries++;chain=0;follow=false;energy=Min(100,energy+23);guard=0;lockout=0;
    Sound("sword_clash",.77f);Sound("parry_ting",.61f);
    To(State.Open,1.18f);FX("parry",mid,.092f);
   }else if(blocking&&energy>=22){
@@ -115,10 +165,14 @@ public sealed partial class Raid {
   // Freeze on the exact blade contact pose even when a slow frame crossed it.
   swing=.26f;
   bool critical=heavy&&state==State.Open;
+  if(!critical&&bossBrace){
+   Sound("sword_clash",.72f);FX("block",(x+foe)/2,.055f);return;
+  }
+  if(Captain&&backstep>0)return;
   life-=critical?counter:damage;if(!critical)normalHits++;
   flinch=.2f;Sound("cutBody",.77f);if(weapon>=0)Sound(critical?"mace_hit":"sword_clash",critical?.59f:.22f);
   FX(weapon<0?"block":critical?"riposte":"cut",foe,critical?.092f:.041f);
-  if(life<=0){y=0;To(State.Down,.56f);Sound("collapse",.54f);follow=false;}
+  if(life<=0){waveDir=0;charging=false;y=0;To(State.Down,.56f);Sound("collapse",.54f);follow=false;}
   else if(state!=State.Wind&&state!=State.Ambush){foe+=face*11;To(State.Rest,.37f);}
  }
  public void Tick(float d,Keys k){
@@ -157,6 +211,7 @@ public sealed partial class Raid {
    if(weapon<0)Sound("air",.32f);else Sound(heavy?"cutHeavy":"sword_swing",heavy?.78f:.48f);
   }
   if(swing>0){var old=swing;swing-=d;if(old>.26f&&swing<=.26f)Land();}
+  MoveWave(d);if(hp<=0)return;
   bool sneak=active==null&&k.low&&free&&!blocking;
   bool sprint=burst&&!blocking&&swing<=0;sprinting=sprint;
   if(sprint){energy-=d*(Built(16)?10:15);delay=.36f;}
@@ -208,11 +263,14 @@ public sealed partial class Raid {
     if(t<=0){y=0;Sound("ground",.45f);if(Range<177)Prepare();else To(State.Chase,0);}break;
    case State.Chase:
     enemyFace=x<foe?-1:1;
-    if(Range>131)foe=MoveTowards(foe,x,302*d);else Prepare();break;
+    if(Range>131)foe=MoveTowards(foe,x,(district==3?236:district==4?375:302)*d);else Prepare();break;
    case State.Wind:
+    if(backstep>0){
+     foe=Clamp(foe-enemyFace*Min(d,backstep)*440,85,Exit-60);backstep-=d;
+    }
     if(!lit&&t<=Timing){lit=true;Sound("chime",.68f);Sound("sword_swing",.27f);}
     if(t>Timing)enemyFace=x<foe?-1:1;
-    if(t<.18f&&Range>100)foe+=enemyFace*d*188;
+    if(!charging&&t<.18f&&Range>100)foe+=enemyFace*d*188;
     if(t<=0)Strike();break;
    case State.Rest:case State.Open:
     if(t<=0){if(follow&&Range<180)Prepare(true);else To(State.Chase,0);}break;

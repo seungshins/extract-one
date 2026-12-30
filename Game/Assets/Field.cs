@@ -3,11 +3,11 @@ using static UnityEngine.Mathf;
 using State=Raid.State;
 public partial class Floodline{
  void GroundStrip(float span){
-  bool zone=r.district>0,turbine=!zone&&r.plant;
+  bool zone=r.district>0&&!r.Hall,turbine=r.district==0&&r.plant;
   int cols=zone?2:1,rows=zone?3:1,frame=zone?r.district-1:0;
   float height=turbine?795:zone?750:736;
   float top=zone?(r.district==4?-30:-17):-8;
-  var atlas=art[zone?"Districts":turbine?"Turbine":"forest"];
+  var atlas=art[r.Hall?"TollHall":zone?"Districts":turbine?"Turbine":"forest"];
   // Mirror a safe interior crop. The world-space contact line stays at Ground at every zoom.
   const float w=1450;
   for(int i=0;i<3;i++){
@@ -63,7 +63,8 @@ public partial class Floodline{
    GUI.matrix=Matrix4x4.identity;return;
   }
   float span=WorldSpan;
-  if(r.district>0)Pic("Districts",-15-r.cam*.27f,r.district==4?-30:-17,1690,750,2,3,r.district-1);
+  if(r.Hall)Pic("TollHall",-15-r.cam*.27f,-8,1690,736);
+  else if(r.district>0)Pic("Districts",-15-r.cam*.27f,r.district==4?-30:-17,1690,750,2,3,r.district-1);
   else if(r.plant)Pic("Turbine",-15-r.cam*.28f,-8,1710,795);
   else Pic("forest",-15-r.cam*.27f,-8,1690,736);
   GUI.matrix=GUI.matrix*Matrix4x4.TRS(new Vector3(0,Ground*(1-1/span)),Quaternion.identity,Vector3.one/span);
@@ -76,7 +77,7 @@ public partial class Floodline{
     Box(gx+i*62-2,Ground-171,4,63,mint);
    }
    Box(gx-66,Ground-180,132,9,ink);Box(gx-61,Ground-177,122,3,mint);
-   Pic("Shelters",2250-r.cam,Ground-109,120,120,3,2,5);Box(2284-r.cam,Ground-79,26,12,r.CanCheck?gold:jade);
+   if(!r.Hall){Pic("Shelters",2250-r.cam,Ground-109,120,120,3,2,5);Box(2284-r.cam,Ground-79,26,12,r.CanCheck?gold:jade);}
   }else Pic("Ruins3",Raid.Exit-r.cam-111,Ground-209,245,214);
   if(!r.plant&&r.district==0)Pic("Grove1",2145-r.cam,Ground-77,170,84,1,1,0,true);
   if(!r.plant&&r.district==0)Pic("Ruins1",2248-r.cam,Ground-126,141,130,1,1,0,false,new Color(.68f,.76f,.65f));
@@ -97,7 +98,22 @@ public partial class Floodline{
   if(r.Enemy){
    Actor(true);
    if(r.state==State.Ambush&&r.pattern==2&&r.P<.38f)Cover(r.index,r.C-r.cam);
-   if(r.Live&&(r.Captain||r.life<90&&r.state!=State.Wind)){Box(r.foe-r.cam-36,Ground-220-r.y,72,5,ink);Box(r.foe-r.cam-36,Ground-220-r.y,72*r.life/r.MaxLife,5,red);if(r.Captain)Text(r.foe-r.cam-100,Ground-250-r.y,200,Raid.Chiefs[r.district],15,gold);}
+   if(r.Live&&(r.Captain||r.life<90&&r.state!=State.Wind)){Box(r.foe-r.cam-36,Ground-220-r.y,72,5,ink);Box(r.foe-r.cam-36,Ground-220-r.y,72*r.life/r.MaxLife,5,red);if(r.Captain)Text(r.foe-r.cam-100,Ground-250-r.y,200,r.district==1&&!r.Hall?"광장 경비대장":Raid.Chiefs[r.district],15,gold);}
+  }
+  if(r.charging||r.Wave){
+   float side=r.charging?r.enemyFace:r.waveDir;
+   float center=(r.charging?r.foe+side*48:r.waveX)-r.cam;
+   float radius=r.charging?18+48*r.P:76;
+   var saved=GUI.matrix;
+   for(int i=-12;i<=12;i++){
+    float angle=i*.089f;
+    var point=new Vector2(center+side*radius*(Cos(angle)-1),Ground-96+radius*Sin(angle));
+    GUI.matrix=saved*Matrix4x4.TRS(point,Quaternion.Euler(0,0,side*angle),Vector3.one);
+    float tail=(1-Abs(i)/13f)*(r.Wave?49:14);
+    Box(side>0?-tail:0,-5,tail,10,new Color(1,.24f,.04f,.4f));
+    Box(-3,-4,6,8,new Color(1,.85f,.42f,.95f));
+   }
+   GUI.matrix=saved;
   }
   if(!inventory)foreach(var c in r.caches){
    if(!c.Accessible)continue;
@@ -146,7 +162,7 @@ public partial class Floodline{
  void Cover(int i,float c){
   if(r.district>0){
    int frame=r.district switch{
-    1=>i==1?0:4,2=>i==1?5:0,3=>i==1?5:1,4=>i==1?3:2,_=>i==1?5:3
+    1=>r.Hall?(i==1?4:5):i==1?0:4,2=>i==1?5:0,3=>i==1?5:1,4=>i==1?3:2,_=>i==1?5:3
    };
    float size=frame==0?223:frame==3?207:frame==2?190:178;
    Box(c-size*.34f,Ground-2,size*.68f,6,new Color(0,0,0,.34f));

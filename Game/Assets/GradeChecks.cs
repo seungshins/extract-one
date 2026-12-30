@@ -76,7 +76,35 @@ public partial class Floodline{
    }
   }
   Assert("forest-empty-600",empty==600);
-  Assert("forest-blue-180-of-9000",rares==180&&bags==48);
+  Assert("forest-blue-budget",rares<=230&&bags>=48);
+  for(int z=0;z<6;z++){
+   int missing=0,big=0,value=0;
+   for(int seed=0;seed<600;seed++){
+    var map=new Raid(seed){district=z};map.Load(false);
+    void Audit(){
+     int count=0;
+     foreach(var cache in map.caches)foreach(int item in cache.items){
+      if(item<0)continue;
+      if(Loadout.Book[item].slot==Z.Back)count++;
+      if(item==40||item==41)big++;
+      if(item>=42)value+=Loadout.Book[item].price;
+     }
+     if(count==0)missing++;
+    }
+    Audit();
+    if(z<2){
+     map.index=3;map.state=Raid.State.Clear;map.x=2500;
+     for(int tick=0;tick<50;tick++)map.Tick(.016f,new Raid.Keys{enter=true});
+     if(!map.plant)missing++;Audit();
+    }
+   }
+   Debug.Log($"TREASURE district={z} maps={(z<2?1200:600)} missing={missing} large={big} value={value}");
+   Assert("pack-guarantee-"+z,missing==0&&value>0);
+  }
+  foreach(int id in new[]{38,39,40,41}){
+   var bag=new Loadout(false);bag.Receive(id,false,Z.Back);
+   Assert("pack-size-"+id,bag.Valid()&&bag.Capacity==8+new[]{12,18,24,30}[id-38]);
+  }
   foreach(int hz in new[]{30,60,120})for(int seed=0;seed<6;seed++){
    var sim=new Raid(seed);sim.Load(false);
    for(int j=0;j<hz*15&&sim.index==0&&sim.hp>0;j++){

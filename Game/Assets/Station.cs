@@ -16,7 +16,7 @@ public sealed partial class Raid {
  static void ClearSave(string prefix){
   for(int id=1;id<=36;id++)PlayerPrefs.DeleteKey(prefix+"site."+id);
   for(int g=0;g<6;g++)PlayerPrefs.DeleteKey(prefix+"yard."+g);
-  PlayerPrefs.DeleteKey(prefix+"kit");
+  PlayerPrefs.DeleteKey(prefix+"kit");PlayerPrefs.DeleteKey(prefix+"lastDistrict");
   for(int i=0;i<Loadout.Book.Length;i++){PlayerPrefs.DeleteKey(prefix+i);PlayerPrefs.DeleteKey(prefix+"cell."+i);}
   PlayerPrefs.DeleteKey(prefix+"missions");for(int i=2;i<=36;i++)PlayerPrefs.DeleteKey(prefix+"facility."+i);
   foreach(string name in events)PlayerPrefs.DeleteKey(prefix+name);
@@ -28,6 +28,7 @@ public sealed partial class Raid {
   dollars=Read(events[0]);tokens=Read(events[1]);copper=Read(events[2]);coil=Read(events[3]);
   gear.pouchSize=Mathf.Clamp(Read("pouch"),4,8);
   injured=Read("injured")==1;rescued=Read("rescued");lost=Read("loss");
+  lastDistrict=Read("lastDistrict");
   hasDeparted=Read("departed")!=0||rescued>0||lost>0||Read("missions")!=0;
   report=Read(events[4])==1;powered=Read(events[5])==1;ReadSites();
  }

@@ -52,11 +52,11 @@ public sealed partial class Raid {
  public Cache active;
  public int weapon=>gear.Worn(Zone.Weapon);
  public int protection=>(gear.Worn(Zone.Armor) switch{23=>5,9=>10,24=>14,25=>18,_=>0})+(Built(19)?3:0)+(Built(29)?4:0);
- public static bool Great(int id)=>id==11||id==21||id==22||id==27;
- public int Reach=>weapon switch{12=>148,20=>166,26=>176,27=>198,-1=>111,_=>188};
+ public static bool Great(int id)=>id==11||id==21||id==22||id==27||id==30||id==32;
+ public int Reach=>weapon switch{28=>170,29=>182,30=>193,31=>190,32=>201,12=>148,20=>166,26=>176,27=>198,-1=>111,_=>188};
  public int DodgeCost=>weapon==12?16:Great(weapon)?30:24;
- public int damage=>(weapon switch{12=>34,26=>43,27=>51,20=>40,11=>46,21=>54,22=>62,_=>23})+ExtraDamage;
- public int counter=>(weapon switch{12=>104,26=>116,27=>130,20=>112,11=>120,21=>136,22=>152,_=>20})+(Built(14)?15:0)+(Built(33)?20:0);
+ public int damage=>(weapon switch{28=>44,29=>48,30=>56,31=>55,32=>64,12=>34,26=>43,27=>51,20=>40,11=>46,21=>54,22=>62,_=>23})+ExtraDamage;
+ public int counter=>(weapon switch{28=>123,29=>133,30=>148,31=>145,32=>162,12=>104,26=>116,27=>130,20=>112,11=>120,21=>136,22=>152,_=>20})+(Built(14)?15:0)+(Built(33)?20:0);
  public bool AtCamp=>state==State.Waiting&&index==0&&x<218&&!deployed;
  public bool Busy=>inspection>0||usingItem!=null||left>0||swing>0||hit>0||step>0||heal>0;
  public bool CanEdit=>!injured&&!Busy&&!won&&hp>0;
@@ -109,7 +109,13 @@ public sealed partial class Raid {
    if(index==0){a=12;b=15;}
    if(index==1){a=roll>=8&&roll<20?11:route%3==0?26:route%3==1?20:23;b=14;}
   }
-  caches.Add(new Cache(at,true,a,b));
+  var body=new Cache(at,true,a,b);
+  if(district>0&&!hunter){
+   if(index==0||Captain)body.Put(32+district,0,0,false,false);
+   if(Captain||index==1&&roll<20)body.Put(27+district,0,0,false,false);
+  }
+  if(Hall&&Captain)body.Put(9,0,0,false,false);
+  caches.Add(body);
  }
  public Cache Near(){
   Cache best=null;float dist=79;

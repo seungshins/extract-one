@@ -9,7 +9,7 @@ public partial class Floodline{
  readonly string[] stationNames={"보급관 랜달","창고","공방","출격"};
  void Visit(int i){
   walkTo=-1;OpenBag(true);routeMenu=i==3;ResetTrade();trading=i==0;depot=i!=1;planning=i==3;
-  planZone=r.district;planId=6*(planZone+1);
+  planZone=routeMenu?r.DepartureZone:r.district;planId=6*(planZone+1);
  }
  void WalkHome(){
   float dt=Mathf.Min(.05f,Time.deltaTime);
@@ -82,26 +82,27 @@ public partial class Floodline{
  V PreviewFoot(V cursor){
   var anchor=r.yard[Raid.Wing(placing)];
   if(suggestLayout)return Raid.Layout[Raid.Wing(placing)];
-  if(qa)return anchor;
-  var foot=cursor+new V(0,32);
-  return V.Distance(foot,anchor)<18?anchor:foot;
+  var foot=qa?anchor:cursor+new V(0,32);
+  if(!qa&&(cursor.y<300||cursor.y>625))return foot;
+  return r.SnapSite(placing,V.Distance(foot,anchor)<18?anchor:foot);
  }
  void StartPlacement(int id){
-  if(!r.CanInstall(id)){Notice("선행 조건과 납품 수량, 토큰을 확인하세요.");return;}
+  if(!r.CanInstall(id)){Notice(r.dollars<Raid.Labor(id)?"시공비가 $ "+(Raid.Labor(id)-r.dollars)+" 부족합니다. 보급관에게 환금품을 판매하세요.":"선행 조건과 납품 수량, 토큰을 확인하세요.");return;}
   suggestLayout=false;home=true;OpenBag(false);walkTo=-1;placing=id;arrivalTag=0;position=new V(640,363);r.pace=r.run=0;
  }
  void ConfirmSite(V tile){
   if(placing==0||!r.CanInstall(placing))return;
   if(suggestLayout)r.ArrangeYard();
-  if(!r.Install(placing,tile))return;
+  if(!r.Install(placing,tile)){arrivalLabel="배치 공간이 부족합니다. R로 추천 배치를 확인하세요.";arrivalTag=Time.unscaledTime+2;return;}
   suggestLayout=false;
   placed=placing;placing=0;placedAt=Time.unscaledTime;arrivalTag=placedAt+2;
   arrivalLabel=Raid.Plans[placed].name+" 배치 완료";Sound("cloth",.45f);
  }
  void PlacementInput(){
   if(Input.GetKeyDown(KeyCode.Escape)||Input.GetMouseButtonDown(1)){
-   int id=placing;placing=0;suggestLayout=false;Visit(2);planning=id!=1;planZone=(id-1)/6;planId=id;RevealPlan();return;
+   int id=placing;placing=0;suggestLayout=false;Visit(2);planning=id!=1;planZone=(id-1)/6;planId=id;return;
   }
+  if(Input.GetKeyDown(KeyCode.Return)){ConfirmSite(suggestLayout?Raid.Layout[Raid.Wing(placing)]:r.SnapSite(placing,r.yard[Raid.Wing(placing)]));return;}
   if(Input.GetKeyDown(KeyCode.R)){suggestLayout=!suggestLayout;return;}
   if(Input.GetMouseButtonDown(0))ConfirmSite(PreviewFoot(CursorInField(Input.mousePosition,Screen.width,Screen.height)));
  }
@@ -185,7 +186,7 @@ public partial class Floodline{
    var anchor=r.yard[held];
    if(!suggestLayout&&preview!=anchor)LightPool(anchor,130,29,new Color(1,.78f,.38f,.6f));
    Surface(new Rect(259,24,762,52),0);
-   Text(259,34,762,suggestLayout?"전체 추천 배치   ·   좌클릭 확정    /    R 원래 위치    /    우클릭 취소":Raid.Wings[held]+"   /   "+(valid?"클릭하여 배치":"좌우 마당의 빈 공간 선택")+"    ·    R 추천 배치    ·    우클릭 취소",17,valid?jade:paper);
+   Text(259,34,762,suggestLayout?"전체 추천 배치   ·   좌클릭 확정    /    R 원래 위치    /    우클릭 취소":Raid.Wings[held]+"   /   "+(valid?"클릭 배치   ·   Enter 가까운 빈자리":"좌우 마당의 빈 공간 선택")+"    ·    R 추천 배치    ·    우클릭 취소",17,valid?jade:paper);
   }else{
    int focus=WingAt(cursor);
    if(focus>=0&&arrivalTag<=Time.unscaledTime){

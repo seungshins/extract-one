@@ -7,7 +7,7 @@ public partial class Floodline {
  Rect StartPower=>new Rect(883,493,321,52);
  void DepotClick(){
   if(trading){TradeClick();return;}
-  if(Bench.Contains(mouse)){planning=true;routeMenu=false;SelectZone(r.district);RevealPlan();return;}
+  if(Bench.Contains(mouse)){planning=true;routeMenu=false;SelectZone(r.district);return;}
   if(!r.AtCamp||results)return;
   if(!trading&&StartPower.Contains(mouse)){
    if(r.CanInstall(1))StartPlacement(1);

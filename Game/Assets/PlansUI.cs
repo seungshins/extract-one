@@ -19,8 +19,15 @@ public partial class Floodline {
   Box(146,550,538,4,brass);
   for(int i=0;i<3;i++){float x=146+269*i;Emblem(i==2?3:10,x-19,530,38);Text(x-96,577,192,Raid.Rooms[z,i],16,paper);}
   Emblem(9,827,201,57);Caption(900,214,317,"동쪽 탈출    /    "+Raid.Areas[z],20,gold);
-  Caption(827,278,389,"주요 반출품",17,silver);
+  Caption(827,278,389,z==0?"주요 반출품":"주요 반출품   /   "+Raid.Plans[6*z].name+" 경유",17,silver);
+  if(z>0){
+   DistrictSprite(z,0,new Rect(602,236,58,63),1);
+   Item(27+z,678,240,79);Item(32+z,698,323,47);
+   Surface(new Rect(81,412,490,49),3);
+   Caption(99,420,454,new[]{"","통행 징수대","철도 경비대","제련 진압기","공중 감찰대","중앙 집행체"}[z]+"    ·    "+Loadout.Book[27+z].name+"    /    "+Loadout.Book[32+z].name,16,ivory);
+  }
   for(int i=0;i<6;i++)Item(Raid.Finds[z,i],825+i*64,317,54);
+  if(z==1)Caption(80,480,680,"동쪽에서 반출 또는 징수청 진입    ·    징수청 동쪽 반출 기본 8 토큰",16,gold);
   Caption(827,393,390,"공격 "+r.damage+"    방어 "+r.protection+"    가방 "+r.slots+" / "+r.gear.Capacity,17,paper);
   Caption(827,435,390,"구급 키트 "+r.gear.Count(14)+"    붕대 "+r.gear.Count(15)+"    수통 "+r.gear.Count(13),17,paper);
   bool open=r.Unlocked(z);
@@ -35,23 +42,58 @@ public partial class Floodline {
  int planZone,planId;
  Rect PlanTab=>new Rect(468,39,148,43);
  Rect ZoneButton(int z)=>new Rect(49+z*198,116,183,47);
- int firstPlan=1;bool scrollingPlans;
- Rect FacilityButton(int i)=>new Rect(48,181+i*90,404,87);
- Rect UpPlans=>new Rect(454,181,34,37);
- Rect DownPlans=>new Rect(454,579,34,48);
- void ScrollPlans(int lines){firstPlan=Mathf.Clamp(firstPlan+lines,1,32);}
- void RevealPlan(){firstPlan=Mathf.Clamp(planId-1,1,32);}
+ // Positions are column and row on a five-track switching diagram.
+ static readonly int[,] tracks={
+  {2,10,21,13,24,32},{10,11,20,12,14,32},{10,11,12,13,14,32},
+  {10,12,14,20,22,34},{10,11,12,13,14,32},{10,11,12,13,20,30}};
+ Rect TreeNode(int id){
+  int n=id==planZone*6?2:tracks[planZone,(id-1)%6];
+  return new Rect(47+196*(n/10),183+89*(n%10),172,80);
+ }
+ Rect ParentLink=>new Rect(826,279,390,51);
+ int OtherParent(){
+  if(planId==1)return 0;
+  foreach(var term in Raid.Plans[planId].requires.Split('+','|')){
+   int n=int.Parse(term);if(n<6*planZone)return n;
+  }
+  return 0;
+ }
+ void Tree(){
+  int start=planZone*6;
+  for(int id=start+1;id<=start+6;id++){
+   if(id==1)continue;
+   var dst=TreeNode(id);
+   foreach(var term in Raid.Plans[id].requires.Split('+','|')){
+    int from=int.Parse(term);if(from<start)continue;
+    var src=TreeNode(from);
+    Color c=planId==id?gold:r.Built(from)?jade:new Color(.34f,.4f,.39f);
+    float joint=src.xMax+12;
+    Box(src.xMax-4,src.center.y-1,joint-src.xMax+5,2,c);
+    Box(joint-1,Mathf.Min(src.center.y,dst.center.y)-1,2,Mathf.Abs(src.y-dst.y)+2,c);
+    Box(joint,dst.center.y-1,dst.x-joint+5,2,c);
+   }
+  }
+  for(int id=Mathf.Max(1,start);id<=start+6;id++){
+   var b=TreeNode(id);bool selected=id==planId;
+   int state=selected||b.Contains(mouse)?2:r.Built(id)?1:0;
+   GUI.DrawTextureWithTexCoords(b,art["TreePlates"],new Rect(.01f,1-(state==0?.329f:state==1?.647f:.976f),.98f,.303f));
+   Structure(id,new Vector2(b.x+37,b.y+44),51,r.Built(id)||selected?1:.74f);
+   Caption(b.x+65,b.y+13,99,Raid.Plans[id].name,14,selected?gold:ivory);
+   Caption(b.x+65,b.y+39,99,id==start?"← 이전 구역":StatusOf(id),13,r.Built(id)?jade:r.CanInstall(id)?gold:silver);
+  }
+  Caption(49,619,755,"시설 선택    ·    녹색은 가동 중    ·    금색은 선택 경로                         가동 시설   "+r.BuildCount+" / 36",14,silver);
+ }
  string StatusOf(int id)=>r.Built(id)?"가동 중":r.CanInstall(id)?"설치 가능":id==1||r.Ready(id)?"준비 중":"잠김";
  Rect Dispatch=>new Rect(826,554,390,62);
  Rect Donate=>new Rect(826,578,178,48);
  Rect BuildButton=>new Rect(1016,578,196,48);
  void PlanClick(){
   for(int z=0;z<6;z++)if(ZoneButton(z).Contains(mouse)){
-   confirmUnarmed=false;SelectZone(z);firstPlan=Mathf.Min(32,6*z+1);alertUntil=0;return;
+   confirmUnarmed=false;SelectZone(z);alertUntil=0;return;
   }
   if(routeMenu){
    if(!Dispatch.Contains(mouse)||!r.AtCamp||results)return;
-   if(!r.Unlocked(planZone)){routeMenu=false;planId=planZone*6;planZone--;RevealPlan();return;}
+   if(!r.Unlocked(planZone)){routeMenu=false;planId=planZone*6;planZone--;return;}
    if(r.WarnUnarmed){
     if(!confirmUnarmed){confirmUnarmed=true;return;}
     if(CheckKit.Contains(mouse)){OpenBag(true);return;}
@@ -60,12 +102,11 @@ public partial class Floodline {
    if(r.Choose(planZone)){r.BeginRaid();home=false;r.pace=r.stride=0;r.face=1;OpenBag(false);}else Notice("바닥 물품을 회수하고 진행 중인 동작을 마치세요.");
    return;
   }
-  if(UpPlans.Contains(mouse)){ScrollPlans(-4);return;}
-  if(DownPlans.Contains(mouse)){ScrollPlans(4);return;}
-  if(new Rect(454,222,34,353).Contains(mouse)){scrollingPlans=true;firstPlan=1+Mathf.RoundToInt(31*Mathf.InverseLerp(222,575,mouse.y));return;}
-  for(int i=0;i<5;i++)if(FacilityButton(i).Contains(mouse)){
-   planId=firstPlan+i;planZone=(planId-1)/6;alertUntil=0;return;
+  for(int n=Mathf.Max(1,planZone*6);n<=planZone*6+6;n++)if(TreeNode(n).Contains(mouse)){
+   planId=n;planZone=(n-1)/6;alertUntil=0;return;
   }
+  int other=OtherParent();
+  if(other>0&&ParentLink.Contains(mouse)){planId=other;planZone=(other-1)/6;return;}
   if(planId==1&&BuildButton.Contains(mouse)){if(r.powered)StartPlacement(1);else planning=false;return;}
   if(planId==1)return;
   if(!r.AtCamp||results){Notice("출격 전 폐역 입구에서만 변경할 수 있습니다.");return;}
@@ -93,29 +134,15 @@ public partial class Floodline {
    if(i==z)Signal(6,new Rect(b.x+7,b.y+12,21,23));
   }
   if(routeMenu){Timetable();return;}
-  for(int row=0;row<5;row++){
-   int n=firstPlan+row;Rect card=FacilityButton(row);
-   bool selected=n==id;
-   if(selected||card.Contains(mouse))Surface(card,3,9);
-   if(selected)Box(card.x,card.y+4,3,card.height-8,gold);
-   Box(card.x,card.yMax,card.width,1,seam);
-   int group=Raid.Wing(n);
-   if(n==1||n==3||n==4||n==6||n==12||n==15||n==19||n==20||n==24||n==30||n==31||n==36)
-    DistrictArt(group,n>=17,new Rect(card.x+5,card.y+4,103,77),Color.white);
-   else Structure(n,new Vector2(card.x+58,card.y+44),76,1);
-   Caption(card.x+121,card.y+9,190,Raid.Plans[n].name,18,selected?gold:paper);
-   Caption(card.x+121,card.y+44,235,Raid.Areas[(n-1)/6]+"   /   "+Raid.Wings[group],14,silver);
-   Caption(card.x+294,card.y+10,98,StatusOf(n),14,r.Built(n)?jade:r.CanInstall(n)?gold:silver,TextAnchor.MiddleRight);
-  }
-  ButtonSkin(UpPlans,"▲");ButtonSkin(DownPlans,"▼");
-  Box(470,223,3,349,seam);Box(468,223+(firstPlan-1)*300f/31,7,49,brass);
+  Tree();
   int wingId=Raid.Wing(id),level=r.WingCount(wingId);
-  Caption(514,181,289,Raid.Wings[wingId]+"    "+level+" / 6",20,gold,TextAnchor.MiddleCenter);
-  DrawWing(wingId,new Vector2(654,466),level+(built?0:1),false,true,id);
-  Caption(501,514,315,built?"현재 모습":level==0?"신규 건물":level==3?"증축 후 모습":"업그레이드 미리보기",16,gold,TextAnchor.MiddleCenter);
-  Caption(501,565,315,"가동 시설    "+r.BuildCount+" / 36",14,silver,TextAnchor.MiddleCenter);
-  Caption(826,181,390,p.name,22,ivory);
-  Caption(826,230,390,p.benefit.Replace("귀환","동쪽 탈출"),17,jade);
+  var matrix=GUI.matrix;
+  GUI.matrix=matrix*Matrix4x4.TRS(new Vector2(1144,268),Quaternion.identity,new Vector3(.46f,.46f,1));
+  DrawWing(wingId,Vector2.zero,level+(built?0:1),false,true,id);
+  GUI.matrix=matrix;
+  Caption(826,176,250,p.name,22,ivory);
+  Caption(826,210,250,p.benefit.Replace("귀환","동쪽 탈출"),16,jade);
+  Caption(826,239,250,Raid.Wings[wingId]+"    "+level+" / 6",14,silver);
   Box(826,275,385,1,seam);
   if(id==1){
    Caption(826,300,390,"침수림 차단기 조사 후 반출",17,ivory);
@@ -123,7 +150,11 @@ public partial class Floodline {
    Caption(826,398,390,"부족    구리선 "+Mathf.Max(0,2-r.copper-r.stash[0])+"    코일 "+Mathf.Max(0,1-r.coil-r.stash[2]),16,amber);
    Control(BuildButton,built?"위치 변경":"발전기 관리",1);return;
   }
-  Caption(826,292,390,!open?Raid.Plans[z*6].name+" 필요":"선행   /   "+Requirements(),15,built||ready?jade:amber);
+  string req=Requirements();
+  if(OtherParent()>0)req+="  ↗";
+  if(OtherParent()>0&&ParentLink.Contains(mouse))Surface(ParentLink,3);
+  if(id==30)req="상층 시설 5개 중 하나";
+  Caption(826,292,390,"선행   /   "+req,15,built||ready?jade:amber);
   if(id%6==0)Caption(826,334,390,Raid.Missions[z]+(r.Completed(z)?"    완료":z==0?"   ·   세 번째 가방":"   ·   동쪽 단말기 조사 후 반출"),15,r.Completed(z)?jade:gold);
   Box(826,384,385,1,seam);
   Item(p.part,827,402,69);
@@ -134,7 +165,12 @@ public partial class Floodline {
    sources+=(sources==""?"":" · ")+Raid.Areas[a];break;
   }
   Caption(826,482,395,"수급   /   "+sources,14,silver);
-  Caption(826,526,380,built?"가동 중   ·   이동 무료":"건설 비용   "+p.price+" 토큰",17,built||r.tokens>=p.price?jade:gold);
+  if(built)Caption(826,526,380,"가동 중   ·   이동 무료",17,jade);
+  else{
+   int cost=Raid.Labor(id);
+   Caption(826,526,165,"해금   "+p.price+" 토큰",16,r.tokens>=p.price?jade:amber);
+   Caption(990,526,229,"시공   $ "+cost.ToString("N0")+(r.dollars<cost?"   (부족 "+(cost-r.dollars)+")":""),16,r.dollars>=cost?jade:amber);
+  }
   Plate(Donate,r.paid[id]>=p.count?"납품 완료":"재료 납품",home&&ready&&r.paid[id]<p.count&&r.Stocked(p.part));
   Plate(BuildButton,built?"건물 이동":r.WingCount(wingId)>0?"구역 업그레이드":"건물 설치",home&&r.CanInstall(id));
  }

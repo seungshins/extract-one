@@ -85,9 +85,26 @@ public partial class Floodline{
   while(r.gear.Add(6)){}
   Press(Collect);Check("trade-full",r.stash[14]==1);
   ResetRun();home=true;Visit(1);
+  string vaultKey="qa.grid."+System.Guid.NewGuid()+".";
+  r=new Raid(0);r.Load(true,vaultKey);
   for(int i=0;i<Loadout.Book.Length;i++){r.stash[i]=1+i%4;r.total+=r.stash[i]*Loadout.Book[i].price;}
+  ArrangeStash();r.SaveHome();var savedCells=(int[])r.cells.Clone();
+  r=new Raid(0);r.Load(true,vaultKey);ArrangeStash();
+  int seen=0;bool stable=true;
+  for(stashPage=0;stashPage<pageCount;stashPage++){
+   ArrangeStash();
+   for(int i=0;i<bankRects.Length;i++){
+    var b=bankRects[i];if(b.width==0)continue;
+    seen++;stable&=savedCells[i]==r.cells[i]&&r.stash[i]==1+i%4&&b.width*b.height==Loadout.Book[i].Cells*48*48&&VaultGrid.Contains(b.center);
+    for(int j=0;j<i;j++)if(bankRects[j].width>0)stable&=!b.Overlaps(bankRects[j]);
+   }
+   if(show&&stashPage==1)yield return Shot(1331);
+  }
+  Check("vault-all-pages-reload",stable&&seen==Loadout.Book.Length&&pageCount>1);
+  Raid.EraseTest(vaultKey);ResetRun();home=true;Visit(1);
+  for(int i=0;i<28;i++){r.stash[i]=1+i%4;r.total+=r.stash[i]*Loadout.Book[i].price;}
   ArrangeStash();bool valid=true;
-  for(int i=0;i<bankRects.Length;i++){
+  for(int i=0;i<28;i++){
    var b=bankRects[i];valid&=b.width*b.height==Loadout.Book[i].Cells*48*48;
    for(int j=0;j<i;j++)valid&=!b.Overlaps(bankRects[j]);
   }

@@ -15,7 +15,7 @@ public partial class Floodline {
   GUI.matrix=root*Matrix4x4.TRS(at,Quaternion.Euler(0,0,angle),Vector3.one);
   BladeSprite(new Rect(lower?832:234,945,224,224),new Rect(-9,-8,16,16));
  }
- static float BladeLength(int id)=>id==27?117:id==26?95:TwoHanded(id)?107:id==12?58:85;
+ static float BladeLength(int id)=>id>=28?id switch{28=>89,29=>101,30=>112,31=>109,_=>120}:id==27?117:id==26?95:TwoHanded(id)?107:id==12?58:85;
  static (V grip,float angle) StrikePose(int id,V shoulder,float elapsed,bool rising){
   if(id!=12)return CutPose(shoulder,elapsed,rising);
   float reach=SmoothStep(0,1,(elapsed-.06f)/.1f)*SmoothStep(0,1,(.335f-elapsed)/.15f);

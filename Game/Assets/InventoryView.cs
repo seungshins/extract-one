@@ -25,7 +25,7 @@ public partial class Floodline {
  bool CanTurn(Thing a)=>a!=null&&a.zone<Z.Weapon&&(a.W!=a.H||Usable(a))&&!results;
  Rect ActionRect(int i)=>new Rect(882+i*116,589,107,40);
  int stashPage,pageCount=1;
- Rect PageButton=>new Rect(1019,116,82,39);
+ Rect PageButton=>new Rect(891,108,94,38);
  readonly Rect[] bankRects=new Rect[B.Book.Length];
  readonly int[] bankPages=new int[B.Book.Length];
  // One footprint per type in the base. Duplicates share a count.
@@ -161,6 +161,21 @@ public partial class Floodline {
   Control(b,name,0,enabled);
  }
  void DrawArt(string key,Rect box,bool turn=false,float alpha=1,bool reverse=false){
+  if(key.StartsWith("Pawn")){
+   int frame=int.Parse(key.Substring(4));
+   float side=Min(box.width,box.height);var matrix=GUI.matrix;
+   GUI.matrix=matrix*Matrix4x4.TRS(box.center,Quaternion.Euler(0,0,(turn?90:0)+(reverse?180:0)),Vector3.one);
+   Pic("RelicPacks",-side/2,-side/2,side,side,4,4,frame,false,new Color(1,1,1,alpha));
+   GUI.matrix=matrix;return;
+  }
+  if(key.StartsWith("Local")||key.StartsWith("Trade")){
+   int piece=key[0]=='L'?2:3,zone=key[5]-48;var src=KitCrop(zone,piece);
+   float zoom=Min((turn?box.height:box.width)/src.width,(turn?box.width:box.height)/src.height);
+   var matrix=GUI.matrix;
+   GUI.matrix=matrix*Matrix4x4.TRS(box.center,Quaternion.Euler(0,0,(turn?90:0)+(reverse?180:0)),Vector3.one);
+   DistrictSprite(zone,piece,new Rect(-src.width*zoom/2,-src.height*zoom/2,src.width*zoom,src.height*zoom),1,alpha);
+   GUI.matrix=matrix;return;
+  }
   if(key.StartsWith("Blade")){
    var src=weaponCrops[key[5]-48];
    float size=Min((turn?box.height:box.width)/src.width,(turn?box.width:box.height)/src.height);
@@ -244,11 +259,11 @@ public partial class Floodline {
    float x=PackRect.xMax+12,width=822-ShiftX-x;
    var focus=grab??Under(mouse)??selectedItem??pack;
    DrawArt(focus.Info.picture,new Rect(x,374,width,105),focus.turned,1,focus.reversed);
-   Caption(x,486,width,focus.Info.name,14,ivory,TextAnchor.MiddleCenter);
-   Box(492-ShiftX,549,330,1,seam);
-   Caption(492-ShiftX,561,330,"일반 수납     "+r.slots+" / "+r.gear.Capacity+"칸",15,silver);
-   Caption(492-ShiftX,561,330,"$ "+r.cash.ToString("N0"),16,gold,TextAnchor.MiddleRight);
-   Bar(492-ShiftX,604,330,5,(float)r.slots/r.gear.Capacity,jade);
+   Caption(x,486,width,focus.Info.name,width<90?11:14,ivory,TextAnchor.MiddleCenter);
+   Box(492-ShiftX,Mathf.Max(549,PackRect.yMax+4),330,1,seam);
+   Caption(492-ShiftX,575,330,"일반 수납     "+r.slots+" / "+r.gear.Capacity+"칸",15,silver);
+   Caption(492-ShiftX,575,330,"$ "+r.cash.ToString("N0"),16,gold,TextAnchor.MiddleRight);
+   Bar(492-ShiftX,617,330,5,(float)r.slots/r.gear.Capacity,jade);
   }
   else{
    DrawArt("Kit0",new Rect(588-ShiftX,393,116,118),false,.29f);

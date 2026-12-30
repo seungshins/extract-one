@@ -75,7 +75,7 @@ public partial class Floodline{
    Check("reaction-"+rate,r.parries==1&&r.hp==100);
   }
   ResetRun();keys=(KeyCode[])defaults.Clone();
-  foreach(int blade in new[]{-1,12,20,26,11,21,22,27}){
+  foreach(int blade in new[]{-1,12,20,26,11,21,22,27,28,29,30,31,32}){
    ResetRun();r.gear.items.Clear();
    if(blade>=0)r.gear.Receive(blade,false,Loadout.Zone.Weapon);
    r.x=450;k=new Raid.Keys();
@@ -131,6 +131,12 @@ public partial class Floodline{
    ResetRun();r.x=675;r.cam=50;r.foe=540;r.face=-1;r.enemyFace=1;r.state=State.Rest;r.t=r.span=1;
    k=new Raid.Keys{attack=true};Step();k.attack=false;Step(10);yield return Shot(605);
   }
+  for(int z=1;z<=5;z++){
+   ResetRun();r.district=z;r.x=560;r.cam=50;r.foe=807;r.enemyFace=-1;r.state=State.Chase;
+   r.gear.Receive(27+z,false,Loadout.Zone.Weapon);
+   Check("district-kit-"+z,r.weapon==27+z&&r.damage>40&&r.gear.Add(32+z)&&r.gear.Valid());
+   if(show)yield return Shot(1310+z);
+  }
   yield return InventoryTests();yield return StationTests();ResetRun();r.index=3;r.state=State.Clear;r.x=2500;r.cam=1390;
   k=new Raid.Keys{enter=true};Step(15);k.enter=false;Step();
   Check("gate-release",r.Gate&&r.crossing==0&&r.evac>0);
@@ -144,7 +150,35 @@ public partial class Floodline{
    k=new Raid.Keys{dir=1};Step(85);yield return Shot(702);
    r.x=1950;r.cam=1390;r.index=2;r.state=State.Waiting;k=default;Step(38);yield return Shot(703);
   }
-  ResetRun();for(int i=0;i<10;i++)RouteTest(i,30<<(i%3));yield return CampaignTests();yield return DetailChecks();yield return GradeChecks();yield return DepotChecks();if(show){ResetRun();paused=true;yield return Shot(997);paused=false;}Debug.Log("CHECK done");
+  ResetRun();r.district=1;r.index=3;r.state=State.Clear;r.x=2495;r.inspected=true;r.gear.Add(5);
+  k=new Raid.Keys{enter=true};Step(50);k=default;
+  Check("hall-transition",r.Hall&&r.inspected&&r.gear.Count(5)==1&&r.index==0&&r.caches.Count==3);
+  r.index=2;r.state=State.Chase;r.x=1780;r.foe=1905;r.cam=1270;r.life=r.MaxLife;
+  Step();Check("chief-brace",r.bossBrace&&r.chainLeft==1);
+  k.attack=true;Step();k=default;Step(13);Check("chief-block",r.life==r.MaxLife);
+  for(int i=0;i<350&&!r.charging;i++){k.block=true;Step();}
+  Check("chief-retreat",r.charging&&r.backstep>0);k=default;
+  for(int i=0;i<100&&!r.Wave;i++)Step();
+  Check("chief-wave",r.Wave&&r.Range>190);
+  for(int i=0;i<60&&r.Wave&&Mathf.Abs(r.waveX-r.x)>92;i++)Step();
+  k.press=true;Step();k=default;Step(14);
+  Check("chief-reflect",r.parries==1&&r.life<r.MaxLife&&r.state==State.Open);
+  r.life=80;r.state=State.Chase;r.foe=r.x+120;r.freeze=0;Step();
+  Check("chief-triple",r.chainLeft==2);
+  r.state=State.Clear;r.index=3;r.x=2490;Step(240);
+  Check("hall-return",r.won&&r.Completed(1)&&r.bonus>=8);
+  ResetRun();for(int i=0;i<10;i++)RouteTest(i,30<<(i%3));yield return CampaignTests();yield return DetailChecks();yield return GradeChecks();yield return DepotChecks();if(show){
+   for(int z=1;z<=5;z++){
+    ResetRun();r.district=z;r.plant=z==1;r.x=520;r.cam=50;r.foe=815;r.enemyFace=-1;r.state=State.Chase;
+    r.gear.Receive(27+z,false,Loadout.Zone.Weapon);
+    yield return Shot(1320+z);
+   }
+   ResetRun();home=true;Visit(1);r.gear.items.Clear();
+   r.gear.Receive(41,false,Loadout.Zone.Back);
+   for(int n=38;n<=53;n++)r.stash[n]=1;
+   for(int n=0;n<25;n++)r.gear.Add(6);
+   yield return Shot(1330);
+   ResetRun();paused=true;yield return Shot(997);paused=false;}Debug.Log("CHECK done");
   if(show&&System.Array.IndexOf(System.Environment.GetCommandLineArgs(),"-play")>=0){qa=false;LoadBindings();ResetRun();yield break;}Application.Quit();
  }
 }

@@ -24,11 +24,17 @@ public partial class Floodline{
      Tick(new Raid.Keys{block=guard,press=guard,attack=game.state==Raid.State.Open});
     }
     Must(game.index==n+1,"fight");
+    if(z>0&&n==2){
+     var body=game.caches.FindLast(c=>c.body&&Array.IndexOf(c.items,32+z)>=0);
+     Must(body!=null,"district salvage");
+     Walk(body.pos);Tick(new Raid.Keys{search=true,target=body});Wait(140);
+     Must(game.Pick(Array.IndexOf(body.items,32+z)),"take salvage");game.Cancel();
+    }
     var cache=game.caches[n];Walk(cache.pos);Tick(new Raid.Keys{search=true,target=cache});Wait(140);
     Must(game.active==cache&&cache.opened,"search");
     for(int i=0;i<cache.items.Length;i++){
      int part=cache.items[i];
-     if(part<0||part==8)continue;
+     if(part<0||Loadout.Book[part].Wearable||part>=33)continue;
      if(z>0&&part!=Raid.Plans[id].part)continue;
      if(!game.Pick(i)){game.gear.Sort();Must(game.Pick(i),"capacity");}
      Must(cache.items[i]<0&&game.left==0,"instant-transfer");
@@ -58,10 +64,20 @@ public partial class Floodline{
      Must(source>=0,"source");Collect(source);
     }
     while(game.tokens<p.price)Collect(zone);
-    int budget=game.tokens;
-    Must(!game.Install(id,Vector2.zero)&&!game.Built(id)&&game.tokens==budget,"occupied");
+    int cost=Raid.Labor(id);
+    if(id==2)Must(!game.CanInstall(id)&&!game.Construct(id),"reject no cash");
+    while(game.dollars<cost){
+     bool sold=false;
+     foreach(int item in new[]{37,36,35,34,33,5,15,4,7}){
+      if(!game.Stocked(item))continue;
+      Must(game.Sell(item),"sell surplus");sold=true;break;
+     }
+     if(!sold)Collect(zone);
+    }
+    int budget=game.tokens,money=game.dollars;
+    Must(!game.Install(id,Vector2.zero)&&!game.Built(id)&&game.tokens==budget&&game.dollars==money,"occupied");
     Must(game.Install(id,Raid.Layout[Raid.Wing(id)])&&!game.Construct(id),"build once");Reload();
-    Must(game.Built(id)&&game.BuildCount==id,"persistence");
+    Must(game.Built(id)&&game.BuildCount==id&&game.dollars==money-cost&&game.tokens==budget-p.price,"persistence");
     Must(Stage(game)==(id>=25?4:id>=13?3:id>=3?2:1),"workshop stage");
     for(int f=1;f<=id;f++)Must(game.Available(f,game.yard[Raid.Wing(f)]),"clear entrance");
 
@@ -71,21 +87,33 @@ public partial class Floodline{
    Must(game.Level==6&&game.missions==63&&game.ExitSeconds==2,"final");
    for(int g=0;g<6;g++)Must(game.WingCount(g)==6,"six upgrades");
    Must(!game.Available(4,game.yard[0])&&game.Available(4,new Vector2(145,432)),"overlap rules");
-   int before=game.tokens;
-   Must(!game.Install(4,game.yard[0])&&game.Install(4,new Vector2(137,426))&&game.tokens==before,"move");
+   var clinic=game.yard[1];var point=game.SnapSite(12,clinic);
+   Must(game.Available(12,point)&&game.yard[1]==clinic&&point!=clinic,"signal snap");
+   Debug.Log("CHECK signal-snap PASS");
+   int before=game.tokens,oldCash=game.dollars;
+   Must(!game.Install(4,game.yard[0])&&game.Install(4,new Vector2(137,426))&&game.tokens==before&&game.dollars==oldCash,"move");
    Reload();Must(game.yard[1]==new Vector2(137,426)&&game.tokens==before,"move persistence");
    Must(!game.Install(4,new Vector2(640,450))&&game.yard[1]==new Vector2(137,426),"road");
    game.ArrangeYard();Reload();Must(game.yard[1]==Raid.Layout[1],"layout reset");
    Debug.Log("CHECK move-full-base PASS");
+   Must(game.Choose(1),"select old town");game.BeginRaid();Reload();
+   Must(game.DepartureZone==1&&game.Choose(4),"last departure");
+   Reload();Must(game.DepartureZone==1,"preview must not persist");
    Debug.Log("CHECK campaign PASS");
   }catch(Exception e){Debug.Log("CHECK campaign FAIL "+e.Message);}
   finally{Raid.EraseTest(key);}
-  if(show&&game!=null){ResetRun();home=true;r=early;yield return Shot(980);r=game;yield return Shot(981);placing=4;yield return Shot(996);placing=0;}
-  ResetRun();home=true;OpenBag(true);planning=depot=true;routeMenu=false;firstPlan=1;
-  ScrollPlans(100);mouse=FacilityButton(4).center;PlanClick();
-  Debug.Log("CHECK list-end "+(planId==36&&planZone==5?"PASS":"FAIL"));
-  ScrollPlans(-100);mouse=FacilityButton(3).position+new Vector2(51,31);PlanClick();
-  Debug.Log("CHECK list-art "+(planId==4&&planZone==0?"PASS":"FAIL"));
+  if(show&&game!=null&&early!=null){ResetRun();home=true;r=early;yield return Shot(980);r=game;yield return Shot(981);placing=4;yield return Shot(996);placing=0;}
+  ResetRun();home=true;OpenBag(true);planning=depot=true;routeMenu=false;
+  bool treeOK=true;
+  for(int z=5;z>=0;z--){
+   mouse=ZoneButton(z).center;PlanClick();
+   for(id=z*6+1;id<=z*6+6;id++){
+    mouse=TreeNode(id).center;PlanClick();treeOK&=planId==id&&planZone==z;
+   }
+   if(show)yield return Shot(1300+z);
+  }
+  Debug.Log("CHECK tree-36 "+(treeOK?"PASS":"FAIL"));
+  mouse=TreeNode(4).center;PlanClick();
   if(show)yield return Shot(979);
   ResetRun();OpenBag(true);
   Interact(PlanTab.center,true,false,false,false);
