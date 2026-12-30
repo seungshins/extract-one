@@ -13,6 +13,11 @@ public sealed partial class Raid {
   ClearSave(prefix);
  }
  int introductions;
+ public bool TraitorDown=>(introductions&256)!=0;
+ void RecordTraitor(){
+  introductions|=256;
+  if(save){PlayerPrefs.SetInt(bankKey+"introductions",introductions);PlayerPrefs.Save();}
+ }
  public bool FirstArrival=>(introductions&(1<<district))==0;
  public void FinishArrival(){
   introductions|=1<<district;

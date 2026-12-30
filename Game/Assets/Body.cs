@@ -72,7 +72,16 @@ public partial class Floodline{
   if(rig=="Rook"&&id==0&&HelmStyle>0){
    DistrictSprite(HelmStyle,0,new Rect(-22,-23,44,45),shade);return;
   }
+  if(rig=="Warden"&&(r.CoreBoss||r.Hall&&r.Captain)&&(id==0||id==1)){
+   float width=w*(id==0?1.19f:r.CoreBoss?1.51f:1.12f);
+   Pic("Boss49",-width/2,-h*.55f,width,h*1.1f,2,2,(r.CoreBoss?2:0)+id,false,new Color(shade,shade,shade));
+   return;
+  }
   if(rig=="Warden"&&r.district>0&&(id==0||id==1)){
+   if(id==1&&(r.Collaborator||r.Sentinel)){
+    Pic("Boss49",-w*.56f,-h*.54f,w*1.12f,h*1.08f,2,2,r.Sentinel?3:1,false,new Color(shade,shade,shade));
+    return;
+   }
    DistrictSprite(r.district,id,new Rect(-w*.57f,-h*.53f,w*1.14f,h*1.06f),shade);return;
   }
   Color tint=rig!="Warden"?Color.white:r.district switch{
@@ -96,7 +105,7 @@ public partial class Floodline{
   bool falling=enemy&&r.state==State.Down;
   float drop=falling?SmoothStep(0,1,r.P):!enemy&&(r.hp<=0||r.injured)?1:0;
   float z=enemy?r.y:0;
-  float scale=enemy?(r.Captain?1.13f:1.06f):1;
+  float scale=enemy?(r.CoreBoss?1.44f:r.Captain?1.13f:1.06f):1;
   root=old*Matrix4x4.TRS(new Vector3(px,Ground-z),Quaternion.Euler(0,0,-sign*drop*84),new Vector3(sign*scale,scale,1));
   float stride=enemy?r.enemyStride:r.stride;
   float pace=enemy?r.enemyPace:r.pace;

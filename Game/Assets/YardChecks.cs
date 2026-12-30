@@ -27,7 +27,7 @@ public partial class Floodline {
   ResetRun();Reload();
   for(int z=0;z<6;z++){
    r.district=z;StartArrival();bool first=actTime==0;
-   Assert("episode-audio-"+z,Mathf.Abs(clips["EpisodeVoice"+z].length-(z==0?60:20))<.1f);
+   Assert("episode-audio-"+z,Mathf.Abs(clips["EpisodeVoice"+z].length-(z==0?90:40))<.1f);
    if(show){
     PlayEpisode();
     float deadline=Time.realtimeSinceStartup+5;
@@ -44,12 +44,24 @@ public partial class Floodline {
     actTime=1.3f;yield return Shot(1900+z);
     actTime=z==0?43:8;yield return Shot(1910+z);
    }
-   AdvanceArrival(z==0?60:20,z%2==1);
+   AdvanceArrival(z==0?90:40,z%2==1);
    if(z==0)Assert("story-end",!prologue&&actTime<0);
    Reload();r.district=z;StartArrival();
    Assert("intro-"+z,first&&actTime<0&&!r.FirstArrival);
   }
-  r.ResetProgress();Reload();Assert("intro-reset",r.FirstArrival);
+  Reload();r.district=1;r.plant=true;r.index=0;
+  Assert("collector",r.Collaborator&&!r.Sentinel);
+  r.district=5;Assert("sentinel",r.Sentinel&&!r.Collaborator);
+  r.index=2;Assert("core-form",!r.Sentinel&&r.CoreBoss&&r.MaxLife==510);
+  r.district=1;r.plant=true;r.index=2;r.state=Raid.State.Down;r.t=0;Steps(1);
+  Reload();Assert("traitor-memory",r.TraitorDown&&clips["Bypass49"].length==40);
+  for(int z=4;z<=5;z++){
+   ResetRun();r.district=z;r.plant=true;r.index=2;r.state=Raid.State.Down;r.t=0;Steps(1);
+   Assert("victory-gate-"+z,r.victoryPending==(z==5));
+  }
+  travelMode=0;StartEnding();Assert("ending-start",ending&&!r.victoryPending&&clips["EpisodeVoice6"].length==60&&clips["Coda50"].length==120);
+  AdvanceArrival(60,false);Assert("credits",ending);AdvanceArrival(60,false);Assert("ending-end",!ending&&actTime<0);
+  Reload();r.ResetProgress();Reload();Assert("intro-reset",r.FirstArrival&&!r.TraitorDown);
   for(int step=0;step<=4;step++){
    if(step>0)PlayerPrefs.SetInt(prefix+"facility."+new[]{10,17,22,32}[step-1],-1);
    Reload();int bonus=new[]{0,15,25,45,60}[step];

@@ -34,6 +34,8 @@ public sealed partial class Raid {
  bool follow;
  int chain,sequence;
  public int chainLeft=>chain;
+ public bool Collaborator=>!Captain&&!hunter&&!sideRoom&&!outdoor&&(district==1||district==3&&index==1);
+ public bool Sentinel=>!Captain&&!hunter&&!sideRoom&&!outdoor&&district==5;
  public bool RepairActive=>Deep&&district==3&&Captain&&!signalOff&&
    (watchers==null||System.Array.Exists(watchers,e=>e.drone&&e.hp>0));
  public bool bossBrace=>Captain&&state==State.Wind&&!charging&&t>Timing+.15f&&sequence%3==1&&chain>0;
@@ -64,6 +66,13 @@ public sealed partial class Raid {
     chain=2;wind=.68f;slam=false;feint=false;
    }
   }
+  if(CoreBoss&&life<MaxLife*.68f){
+   int phase=sequence%4;
+   charging=phase==0;slam=phase==2;lunge=phase==1;
+   chain=phase==3?(life<MaxLife*.32f?3:2):phase==1?1:0;
+   feint=false;backstep=lunge?.25f:0;wind=slam?1.18f:lunge?.79f:.72f;
+   if(lunge)Sound("air",.55f);
+  }
   follow=chain>0;
   if(charging){
    wind=1.08f;feint=false;backstep=.31f;Sound("air",.54f);
@@ -73,8 +82,9 @@ public sealed partial class Raid {
   if(!Wave)return;
   if(!Live||!Captain){waveDir=0;return;}
   float before=(x-waveX)*waveDir;
-  waveX+=waveDir*520*d;
-  if(before>18+520*d&&waveX>0&&waveX<2660)return;
+  float speed=CoreBoss&&life<MaxLife*.32f?665:520;
+  waveX+=waveDir*speed*d;
+  if(before>18+speed*d&&waveX>0&&waveX<2660)return;
   waveDir=0;
   if(before< -45||step>.055f||waveX<0||waveX>2660)return;
   if(guard>0&&exposed<=0){
@@ -120,7 +130,10 @@ public sealed partial class Raid {
   if((state==State.Chase||state==State.Patrol)&&Floor(previous*2)!=Floor(enemyStride*2))
    Sound((int)Floor(enemyStride*2)%2==0?"foeStep":"foeLeaf",Lerp(.35f,.68f,InverseLerp(610,115,Range)));
  }
+ public bool victoryPending;
  void Advance(bool quiet){
+  if(!quiet&&!sideRoom&&Hall&&Captain)RecordTraitor();
+  if(!quiet&&!sideRoom&&district==5&&Deep&&Captain)victoryPending=true;
   if(sideRoom){
    kills++;guardDown=true;hunter=false;chain=0;follow=false;flinch=y=0;
    caches.Add(new Cache(foe,true,15,Finds[district,0]));To(State.Clear,0);return;
@@ -158,6 +171,13 @@ public sealed partial class Raid {
    case 3:follow=false;feint=false;wind=1.13f;break;
    case 4:wind=feint?1.04f:.63f;break;
    case 5:follow=!fast;wind=feint?1.08f:.72f;break;
+  }
+  if(!fast&&Collaborator){
+   // Collection officers feint before stepping in. The red uniform also appears in the foundry.
+   feint=turn%2==0;lunge=feint;wind=feint?1.16f:.87f;follow=false;
+  }else if(!fast&&Sentinel){
+   // A patrol previews the core's delayed heavy strike without its full combo.
+   slam=turn%3==0;feint=false;follow=!slam;wind=slam?1.13f:.78f;
   }
   BossPlan(fast,ref wind);
   if(Captain&&fast&&chain==0&&life<MaxLife*.55f){
@@ -310,7 +330,7 @@ public sealed partial class Raid {
     if(t<=0){y=0;Sound("ground",.45f);if(Range<177)Prepare();else To(State.Chase,0);}break;
    case State.Chase:
     enemyFace=x<foe?-1:1;
-    if(Range>131)foe=MoveTowards(foe,x,(district==3?236:district==4?375:302)*d);else Prepare();break;
+    if(Range>131)foe=MoveTowards(foe,x,(Sentinel?345:Collaborator?282:district==3?236:district==4?375:302)*d);else Prepare();break;
    case State.Wind:
     if(backstep>0){
      foe=Clamp(foe-enemyFace*Min(d,backstep)*440,85,Exit-60);backstep-=d;

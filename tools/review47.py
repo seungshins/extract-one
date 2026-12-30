@@ -22,5 +22,5 @@ for key,pattern in [('cuts','../Game/Assets/StreamingAssets/Act{}.mp4'),('voices
  f=p/(key+'47.txt')
  f.write_text(''.join("file '"+pattern.format(j+int(key=='cuts'))+"'\n" for j in range(6)))
  args.extend(['-f','concat','-safe','0','-i',f])
-run(*args,'-vf',"drawbox=x=0:y=0:w=iw:h=50:color=black:t=fill,drawbox=x=0:y=619:w=iw:h=101:color=black:t=fill,subtitles=.deps/scene47.srt:force_style='FontName=Malgun Gothic,Fontsize=14,Outline=0,MarginV=8'",'-c:v','libx264','-preset','veryfast','-crf','17','-c:a','aac','-b:a','192k','-movflags','+faststart',p/'ExtractOne-Story47.mp4')
-run('-ss','66','-i',p/'ExtractOne-Story47.mp4','-frames:v','1',p/'shot47.jpg')
+run(*args,'-vf',"drawbox=x=0:y=0:w=iw:h=50:color=black:t=fill,drawbox=x=0:y=619:w=iw:h=101:color=black:t=fill,subtitles=.deps/scene47.srt:force_style='FontName=Malgun Gothic,Fontsize=14,Outline=0,MarginV=8'",'-c:v','libx264','-preset','veryfast','-crf','17','-c:a','aac','-b:a','192k','-movflags','+faststart',p/'ExtractOne-Story48.mp4')
+run('-ss','66','-i',p/'ExtractOne-Story48.mp4','-frames:v','1',p/'shot47.jpg')

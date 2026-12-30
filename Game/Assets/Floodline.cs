@@ -31,10 +31,11 @@ public partial class Floodline:MonoBehaviour {
  Raid r;bool muted,paused,qa,show,inventory;
  float fx,fxX,shake,flash,duck;string effect;
  void Awake(){
+  if(Application.isBatchMode)AudioListener.pause=true;
   if(System.Array.IndexOf(System.Environment.GetCommandLineArgs(),"-raidQA")<0)RestoreDisplay();
  }
  void Start(){
-  Application.runInBackground=true;Application.targetFrameRate=120;QualitySettings.vSyncCount=0;
+  Application.runInBackground=true;Application.targetFrameRate=Application.isBatchMode?30:120;QualitySettings.vSyncCount=0;
   var camera=new GameObject("Field").AddComponent<Camera>();camera.clearFlags=CameraClearFlags.SolidColor;camera.backgroundColor=Color.black;
   font=Resources.Load<Font>("NanumGothic-Bold");
   if(!font||!font.HasCharacter('한')){
@@ -75,7 +76,7 @@ public partial class Floodline:MonoBehaviour {
  void ResetRun(){
   r=new Raid(qa?0:Random.Range(0,600),qa);r.Load(!qa);broadcast.Stop();r.taunt=Speak;r.cue=Sound;r.effect=Impact;r.damaged=DismissInventory;
   if(movie)movie.Stop();if(narration)narration.Stop();
-  prologue=false;actTime=-1;forkOpen=false;contract=0;journey=0;passage=0;
+  ending=prologue=false;actTime=-1;forkOpen=false;contract=0;journey=0;passage=0;
   unarmedTip=arrivalTag=0;suggestLayout=false;placing=placed=0;room=-1;home=!qa;arrival=0;walkTo=-1;position=new V(640,459);
   paused=false;OpenBag(false);fx=shake=flash=duck=0;
  }
@@ -247,12 +248,14 @@ public partial class Floodline:MonoBehaviour {
   r.district==5?"CoreHum":r.district==0&&!r.plant?"forest_dawn":"RailAir";
  void Update(){
   if(qa)return;
+  if(r.victoryPending&&!paused&&!inventory&&!home)StartEnding();
   hush-=Time.unscaledDeltaTime;
   bool engaged=!home&&(r.outdoor?r.shine>0||r.salvo>0||r.shots.Count>0:r.Enemy);
   float music=Level(1)*(displayMenu?.42f:paused?.12f:hush>0||duck>0?.10f:engaged?.29f:inventory?.26f:home?.46f:.39f);
-  var track=clips[home?"AfterRain":prologue?"Overture":"Battle"+r.district];
+  var track=clips[ending?"Coda50":home?"AfterRain":prologue?"Overture":"Battle"+r.district];
   if(broadcast.isPlaying)music*=.45f;
   if(actTime>=0){narration.volume=.95f*Level(4);music=Level(1)*(Level(4)>0?.24f:.49f);}
+  if(ending)music=Level(1)*(actTime<60?.39f:.64f);
   if(score.clip!=track){
    score.volume=MoveTowards(score.volume,0,Time.unscaledDeltaTime*2);
    if(score.volume<=0){score.clip=track;score.Play();}

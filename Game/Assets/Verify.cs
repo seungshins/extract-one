@@ -51,7 +51,8 @@ public partial class Floodline{
   Check("video-restore",restored.full&&restored.size==new Vector2Int(2560,1440)&&restored.scale==85);
   foreach(string key in new[]{"w","h","full","ui"})PlayerPrefs.DeleteKey(videoKey+key);
   PlayerPrefs.Save();
-  if(!show){
+  if(Application.isBatchMode)Check("silent-batch",AudioListener.pause);
+  else if(!show){
    ApplyScreen(fresh.size,false);
    yield return new WaitForSecondsRealtime(.8f);
    var work=Screen.mainWindowDisplayInfo.workArea;

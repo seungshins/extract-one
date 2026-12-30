@@ -89,3 +89,26 @@ Original scene, facility, annex, key and crescent illustrations via OpenAI Image
 ## 047
 
 한국어 합성 음성 4역. 원본 청취 후 2068년, 서윤의 퇴근길, AI의 복직 제안을 재녹음했다. 최종 WAV에서 첫 연도와 마지막 질문, 기술자의 두 문장, 방수문 거부를 확인했다. 설명 구간의 균일한 운율과 마지막 낮은 대사의 기기별 가독성은 추가 청취 대상이다. 생성 시드 및 세부 모델은 미제공. tools/dialogue47.py 및 tools/command47.py로 편집한다.
+
+
+## 048–050 · 대사와 악곡 검수
+
+048–050 | OpenAI Sound. Original synthetic performances using four approved private voices.
+Intro48 6b352be724f6b0218a26af4efbd45648
+Loss48 6b352c72a73da3499efd3b92d6f4240c
+Tech48 6b352c7f079e4ba44b45ba713c9d6643
+Ticket48 6b352d3ea825e2bc91a3396bd88a594f
+Story49 6b352e2b82174654afb6f5bee3581b55
+Code49 6b352e9396c1493c698f6e4ffbef2e33
+City49 6b352ed600b1b0b41b672b6a9d9c3cd5
+Office49 6b352fac99d7c892aacd007d0d2a896a
+Director49 6b353013135d7ce7a3ac1aef92f3d30e
+Cry49 6b353028a04ca97f0cc3fc9cf3dd8bf2
+Win49 6b353062a7fcb768bcc3145aa7a73389
+Choice50 6b35314baa159fcc65f91fe8751f85d7
+Original epilogue and credits music via OpenAI Sound
+Requiem50 6b353120f3c26a259ddb5e4e813c3780
+Credits50 6b35313822c733d2c5204200f0c6e806
+Scene panels, performance frames and boss modules by OpenAI ImageGen.
+
+원본 WAV와 서명 DAT는 비공개 .deps에 유지한다. 별도 모델 버전과 시드 미제공. 프로젝트용 신규 합성물이며 외부 음원이나 악보를 쓰지 않았다. 도구의 별도 오픈소스 라이선스는 확인되지 않았다. dialogue47.py에서 근접 저역과 자음 대역을 누르고 초기 반사를 소량 섞었다. 서윤은 047의 첫 연기를 유지하고 -3 dB 조정했다. 연도, 박수 끝말, 징수청 발음과 외침을 재청취했다. Choice50 앞의 잘못 생성된 음절을 잘라냈다. 기계 안내음은 변조와 지연, 크레딧은 별도 60초 곡으로 구성했다. 무음 자동 검사는 기기별 청음을 대체하지 않는다.

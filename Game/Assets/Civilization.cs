@@ -48,7 +48,7 @@ public sealed partial class Raid {
  };
  public static readonly string[] Areas={"침수림","구도심","환승선","자동 공단","상층","중심부"};
  public static readonly string[] Missions={"인증 칩 반출","정차 신호 정렬","선로 차단 해제","전력핵 회수","선착장 인증","송전선 점검"};
- public static readonly string[] Chiefs={"랜달","징수관 미라","선로장 제드","직장장 칼렌","감찰관 이오","집행체 V-09"};
+ public static readonly string[] Chiefs={"랜달","징수관 강태욱","선로장 제드","직장장 칼렌","감찰관 이오","집합지성 아르카"};
  public static readonly string[,] Rooms={
   {"숲길","침수 둑","수문","수문"},{"시장 골목","주거동","환승 광장","신호탑"},
   {"대합실","폐승강장","정비선","화물선로"},{"용접동","조립선","제련실","동력로"},

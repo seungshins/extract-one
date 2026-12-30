@@ -16,7 +16,7 @@ public partial class Floodline {
   if(planning)SelectZone(r.DepartureZone);
  }
  static readonly Vector2[] landmarks={new(155,502),new(260,359),new(206,210),new(469,423),new(687,331),new(617,170)};
- static readonly string[] tactics={"검끝이 빛날 때 패링","후퇴 후 검기 발사","빠른 3연격을 끊으세요","강타는 회피하거나 패링","후퇴 직후 돌진에 주의","검기와 연격을 번갈아 사용"};
+ static readonly string[] tactics={"검끝이 빛날 때 패링","후퇴 후 검기 발사","빠른 3연격을 끊으세요","강타는 회피하거나 패링","후퇴 직후 돌진에 주의","검기 · 돌진 · 강타 · 최대 4연격"};
  void Badge(int status,float x,float y,float size){
   GUI.DrawTextureWithTexCoords(new Rect(x,y,size,size),art["PlantBadges"],new Rect(.25f*status+.008f,.15f,.234f,.70f));
  }
