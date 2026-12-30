@@ -15,3 +15,4 @@ v0.5의 출력은 Build-v05이며 008.md의 화면 전환 검사와 06-inventory
 013 출력은 Build-v10이다. 인벤토리는 06-inventory.md의 013 및 013.md를 우선한다.
 
 014는 Build-v11, Mac-v11이다. docs/qa/014.md와 06-inventory의 v0.11을 우선한다.
+015는 Build-v11p1 및 Mac-v11p1을 사용한다. 로컬 테스트는 EXE를 먼저 안내하고 배포용 설치 파일도 제공한다.

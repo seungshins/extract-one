@@ -4,6 +4,7 @@ using Z=Loadout.Zone;
 public partial class Floodline{
  IEnumerator GradeChecks(){
   void Assert(string name,bool ok)=>Debug.Log($"CHECK {name} "+(ok?"PASS":"FAIL"));
+  Assert("embedded-korean",font==Resources.Load<Font>("NanumGothic-Bold")&&font.HasCharacter('폐')&&font.HasCharacter('역')&&font.HasCharacter('힣'));
   int[] blades={12,20,11,21,22},armor={10,23,9,24,25};
   int dmg=0,def=-1,counter=0;
   for(int i=0;i<5;i++){

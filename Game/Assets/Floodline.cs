@@ -34,7 +34,11 @@ public partial class Floodline:MonoBehaviour {
  void Start(){
   Application.runInBackground=true;Application.targetFrameRate=120;QualitySettings.vSyncCount=0;
   var camera=new GameObject("Field").AddComponent<Camera>();camera.clearFlags=CameraClearFlags.SolidColor;camera.backgroundColor=Color.black;
-  font=Font.CreateDynamicFontFromOSFont(new[]{"Malgun Gothic","맑은 고딕","Apple SD Gothic Neo","AppleGothic","Arial"},28);
+  font=Resources.Load<Font>("NanumGothic-Bold");
+  if(!font||!font.HasCharacter('한')){
+   Debug.LogError("Korean UI font missing");
+   font=Font.CreateDynamicFontFromOSFont(new[]{"Apple SD Gothic Neo","Malgun Gothic","Arial"},28);
+  }
   foreach(var a in Resources.LoadAll<Texture2D>(""))art[a.name]=a;
   foreach(var a in Resources.LoadAll<AudioClip>(""))clips[a.name]=a;
   for(int i=0;i<voices.Length;i++)voices[i]=gameObject.AddComponent<AudioSource>();
@@ -113,7 +117,7 @@ public partial class Floodline:MonoBehaviour {
  }
  void Box(float a,float b,float w,float h,Color c){GUI.color=c;GUI.DrawTexture(new Rect(a,b,w,h),Texture2D.whiteTexture);GUI.color=Color.white;}
  void Label(float a,float b,float w,string s,int size,Color c,TextAnchor align=TextAnchor.MiddleCenter){
-  var style=new GUIStyle{font=font,fontSize=size,alignment=align,fontStyle=FontStyle.Bold};style.normal.textColor=c;
+  var style=new GUIStyle{font=font,fontSize=size,alignment=align,fontStyle=FontStyle.Normal};style.normal.textColor=c;
   GUI.Label(new Rect(a,b,w,size+15),s,style);
  }
  void Pic(string name,float a,float b,float w,float h,int cols=1,int rows=1,int frame=0,bool flip=false,Color? tint=null){

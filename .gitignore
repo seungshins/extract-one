@@ -21,3 +21,6 @@ Build-v11/
 Mac-v11/
 /*.msi
 /*.wixpdb
+
+Build-v11p1/
+Mac-v11p1/
