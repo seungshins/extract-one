@@ -143,12 +143,13 @@ public partial class Floodline{
    Box(x0,Ground-6,w,5,new Color(1,.52f,.2f,.25f));
    Box(x0+(r.enemyFace<0?w*(1-r.P):0),Ground-6,w*r.P,4,r.slam?amber:jade);
   }
-  if(r.charging||r.Wave){
-   float side=r.charging?r.enemyFace:r.waveDir;
+  if(r.charging||r.Wave||r.Rebound){
+   float side=r.Rebound?Sign(r.foe-r.waveX):r.charging?r.enemyFace:r.waveDir;
    float center=(r.charging?r.foe+side*48:r.waveX)-r.cam;
    float h=r.charging?36+110*r.P:150+4*Sin(r.time*36);
    float w=h*1.5f;
-   Pic("SolarCrescent",center-w*(side>0?.86f:.14f),Ground-96-h*.5f,w,h,1,1,0,side<0);
+   if(r.Rebound)LightPool(new Vector2(center,Ground-96),134,108,new Color(.23f,.91f,1,.61f));
+   Pic("SolarCrescent",center-w*(side>0?.86f:.14f),Ground-96-h*.5f,w,h,1,1,0,side<0,r.Rebound?new Color(.52f,1.6f,2,1):Color.white);
   }
   if(!inventory)foreach(var c in r.caches){
    if(!c.Accessible)continue;

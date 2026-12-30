@@ -239,8 +239,15 @@ public partial class Floodline{
   for(int i=0;i<100&&!r.Wave;i++)Step();
   Check("chief-wave",r.Wave&&r.Range>190);
   for(int i=0;i<60&&r.Wave&&Mathf.Abs(r.waveX-r.x)>92;i++)Step();
-  k.press=true;Step();k=default;Step(14);
-  Check("chief-reflect",r.parries==1&&r.life<r.MaxLife&&r.state==State.Open);
+  float priorLife=r.life;
+  k.press=true;Step();k=default;
+  for(int i=0;i<20&&!r.Rebound;i++)Step();
+  Check("chief-return",r.Rebound&&r.parries==1&&r.life==priorLife);
+  float remaining=Mathf.Abs(r.waveX-r.foe);bool closing=true;
+  for(int i=0;i<64&&r.Rebound;i++){
+   Step();float now=Mathf.Abs(r.waveX-r.foe);closing&=now<=remaining+.01f;remaining=now;
+  }
+  Check("chief-reflect",closing&&!r.Rebound&&remaining<=18&&r.parries==1&&r.life==priorLife-32&&r.state==State.Open);
   r.life=80;r.state=State.Chase;r.foe=r.x+120;r.freeze=0;Step();
   Check("chief-triple",r.chainLeft==2);
   r.state=State.Clear;r.index=3;r.x=2490;Step(240);

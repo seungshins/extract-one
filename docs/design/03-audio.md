@@ -118,3 +118,5 @@ Scene panels, performance frames and boss modules by OpenAI ImageGen.
 053 · 기존 승인된 주인공 배역의 Sound 재녹음. ACT 2 audiogen_6b3539ccfc473ec7255ac5f8c21e041f, ACT 5 audiogen_6b353aaa39a3081a1837c3532fa80b90, ACT 6 audiogen_6b353b48b36d5ac5e0f0bc42094ebd92 및 audiogen_6b353ee07742792b5ac94c3e4ffef95e, ACT 3 및 결말 audiogen_6b353d2b4f326eac12b18899e8614638, 마지막 두 줄 audiogen_6b353fe3ca1bcc49b664dba6e83ad9a5. 중앙 AI는 고정 주파수 보코더로 처리한다. 코어의 고장 안내는 Windows Heami Desktop의 합성음으로 전환해 반복을 끊는다. 마지막 금속 신호는 감쇠하는 부분음 세 번이다. 음악은 대사에 맞춰 일부 구간 6dB 감쇠한다.
 
 056 · tools/space57.py, NumPy 48 kHz mono PCM16, seed 5701. 상층은 RailAir 가속 대신 저역 돌풍과 고역 바람을 분리한 SkyWind. 발전소·의료동·제작소·통신소·물류동은 각각 Dynamo, Clinic, Lathe, Relay, Hoist. 연구동은 기존 CoreHum. 포격은 yardHunt 대신 저역 충격과 잔해를 시간차로 섞은 SalvoBoom. 효과음 및 환경음 버스 유지. 직접 합성, 실기 청음 보류.
+
+058–059 · NearMiss는 통과 시 하강하는 공기음, WaveThrow와 WaveBreak는 장풍 발사와 반사 명중음이다. StoneChip과 TimberChip은 서로 다른 대역의 감쇠 잡음이다. tools/space57.py, 48 kHz 16-bit, 동일 시드 5701. 최대 절댓값은 각 0.798, 0.920, 0.839, 0.711, 0.776. 실제 사용자 출력 장치 검수 전이다.

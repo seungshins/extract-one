@@ -42,6 +42,7 @@ public sealed partial class Raid {
  public bool charging,slam,lunge;
  public float waveX,waveDir,backstep;
  public bool Wave=>waveDir!=0;
+ public bool Rebound{get;private set;}
  void BossPlan(bool fast,ref float wind){
   if(!Captain)return;
   slam=lunge=false;
@@ -79,6 +80,15 @@ public sealed partial class Raid {
   }
  }
  void MoveWave(float d){
+  if(Rebound){
+   if(!Live||!Captain){Rebound=false;return;}
+   waveX=MoveTowards(waveX,foe,1250*d);
+   if(Abs(waveX-foe)>18)return;
+   Rebound=false;life-=32;Sound("WaveBreak",.66f);FX("riposte",foe,.048f);
+   if(life<=0){To(State.Down,.56f);Sound("collapse",.54f);}
+   else To(State.Open,1.45f);
+   return;
+  }
   if(!Wave)return;
   if(!Live||!Captain){waveDir=0;return;}
   float before=(x-waveX)*waveDir;
@@ -90,8 +100,8 @@ public sealed partial class Raid {
   if(guard>0&&exposed<=0){
    parries++;guard=lockout=0;delay=.72f;
    Sound("parry_ting",.77f);FX("parry",x,.07f);
-   life-=32;
-   if(life<=0){To(State.Down,.56f);Sound("collapse",.54f);}else To(State.Open,1.45f);
+   Rebound=true;waveX=x;follow=false;chain=0;
+   To(State.Rest,.25f+Range/1250);
   }else if(blocking&&energy>=18){
    energy-=18;blocks++;Sound("guardWood",.58f);FX("block",x,.04f);
   }else{
@@ -147,7 +157,7 @@ public sealed partial class Raid {
  int NextPattern=>!Captain&&roll>0?Encounter%3:district>0?(index==2?2:(district+index+route)%3):
   plant?(index==0?1:index==1?0:2):index==0?0:1+(index-1+route)%2;
  void Trigger(){
-  sequence=chain=0;charging=slam=lunge=false;waveDir=backstep=0;pattern=NextPattern;
+  sequence=chain=0;charging=slam=lunge=false;waveDir=backstep=0;Rebound=false;pattern=NextPattern;
   foe=C+(pattern==0?335:pattern==1?185:15);enemyFace=-1;
   life=plant&&index==0&&signalOff?60:MaxLife;
   if(active!=null&&pattern!=0){
@@ -188,7 +198,7 @@ public sealed partial class Raid {
  void Strike(){
   if(charging){
    charging=false;waveDir=enemyFace;waveX=foe+enemyFace*45;
-   Sound("air",.82f);To(State.Rest,1.24f);return;
+   Sound("WaveThrow",.73f);To(State.Rest,1.24f);return;
   }
   To(State.Rest,follow?(Deep&&district==2?.18f:.26f):slam?1.65f:district==3?1.22f:.89f);
   if(Range>(slam?196:district==3?177:158)||step>.055f||(x-foe)*enemyFace<0){Sound("sword_swing",.42f);return;}
@@ -223,7 +233,7 @@ public sealed partial class Raid {
   if(!critical)normalHits++;
   flinch=.2f;Sound("cutBody",.77f);if(weapon>=0)Sound(critical?"mace_hit":"sword_clash",critical?.59f:.22f);
   FX(weapon<0?"block":critical?"riposte":"cut",foe,critical?.092f:.041f);
-  if(life<=0){waveDir=0;charging=false;y=0;To(State.Down,.56f);Sound("collapse",.54f);follow=false;}
+  if(life<=0){waveDir=0;Rebound=charging=false;y=0;To(State.Down,.56f);Sound("collapse",.54f);follow=false;}
   else if(Captain&&state!=State.Wind&&state!=State.Ambush){
    follow=false;guard=0;
    if(critical||state==State.Rest){Prepare();if(!charging){backstep=.24f;lunge=true;}}

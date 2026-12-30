@@ -188,10 +188,17 @@ public partial class Floodline {
   if(r.blast>0)Pic("Detonation",r.strike.x-155,r.strike.y-247,310,310,4,4,Clamp((int)((1-r.blast/.45f)*16),0,15));
   foreach(var c in r.contacts){
    V at=c.at+up;
-   float size=c.wall?102:84;
+   bool hard=c.kind!=Raid.SurfaceKind.Body;
+   bool metal=c.kind==Raid.SurfaceKind.Metal;
+   float size=metal?112:hard?96:84;
+   var shade=c.kind switch{
+    Raid.SurfaceKind.Metal=>new Color(.85f,1.18f,1.75f),
+    Raid.SurfaceKind.Timber=>new Color(1.12f,.78f,.44f),
+    Raid.SurfaceKind.Stone=>new Color(.8f,.84f,.91f),
+    _=>Color.white};
    float hot=Clamp01(1-c.age/.085f);
-   if(hot>0)LightPool(at,85*hot,54*hot,c.wall?new Color(1,.67f,.23f,.55f*hot):new Color(1,.23f,.05f,.38f*hot));
-   Pic("ContactFX",at.x-size*.5f,at.y-size*.8f,size,size,4,4,(c.wall?0:8)+Min(7,(int)(c.age*25)));
+   if(hot>0)LightPool(at,85*hot,54*hot,hard?new Color(1,.67f,.23f,.55f*hot):new Color(1,.23f,.05f,.38f*hot));
+   Pic("ContactFX",at.x-size*.5f,at.y-size*.8f,size,size,4,4,(hard?0:8)+Min(7,(int)(c.age*25)),false,shade);
   }
   if(r.cd>0&&r.GunId>=0&&Arsenal.Model(r.GunId)<4){
    float elapsed=r.ShotCycle(r.GunId)-r.cd;

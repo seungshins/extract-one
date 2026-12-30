@@ -8,38 +8,58 @@ public partial class Floodline {
   void Assert(string name,bool ok)=>Debug.Log("CHECK yard-"+name+(ok?" PASS":" FAIL"));
   void Steps(int n,Raid.Keys k=default){for(int i=0;i<n;i++)r.Tick(1f/60,k);}
   void Reload(){r=new Raid(2);r.Load(true,prefix);}
-  ResetRun();r.EnterYard();r.watchers=System.Array.Empty<Raid.Watch>();r.energy=100;
-  Steps(1,new Raid.Keys{evade=true,dir=1});Steps(36);
-  Assert("dash-recovery-delay",Mathf.Approximately(r.energy,80));
-  Steps(6);Assert("dash-resume",r.energy>80&&r.energy<81);
-  // Simulate the first encounter without rendering or touching user saves.
-  for(int zone=0;zone<6;zone++){
-   var openings=new System.Collections.Generic.HashSet<V>();
-   int exposed=0,evaded=0, stationary=0, contacts=0;
-   bool safe=true;
-   for(int seed=0;seed<100;seed++){
-    var probe=new Raid(seed*6){district=zone};probe.EnterYard();
-    openings.Add(probe.watchers[0].pos);
-    foreach(var e in probe.watchers)safe&=probe.ClearSpot(e.pos)&&V.Distance(probe.foot,e.pos)>350;
-    if(seed%10!=0)continue;
-    for(int mode=0;mode<2;mode++){
-     var run=new Raid(seed*6){district=zone};run.EnterYard();
-     bool engaged=false;
-     for(int frame=0;frame<540&&run.hp>0;frame++){
-      float lane=zone==5?494:zone==1?496:465;
-      if(run.foot.x>=646&&run.foot.x<965)lane=zone==5?492:554;
-      float dy=lane-run.foot.y;
-      var k=new Raid.Keys{dir=engaged?0:1,vertical=engaged?mode:Mathf.Abs(dy)<5?0:Mathf.Sign(dy),run=true};
-      run.Tick(1f/60,k);
-      if(!engaged&&run.shots.Count>0){engaged=true;contacts++;}
-     }
-     if(mode==0){if(run.hp<100)exposed++;if(run.hp<=0)stationary++;}
-     else if(run.hp<100)evaded++;
-    }
+  void ReviewPatrol(){
+   ResetRun();r.EnterYard();r.watchers=System.Array.Empty<Raid.Watch>();r.energy=100;
+   Steps(1,new Raid.Keys{evade=true,dir=1});Steps(36);
+   Assert("dash-recovery-delay",Mathf.Approximately(r.energy,80));
+   Steps(6);Assert("dash-resume",r.energy>80&&r.energy<81);
+   for(int test=0;test<5;test++){
+    ResetRun();r.EnterYard();r.watchers=System.Array.Empty<Raid.Watch>();r.foot=new V(215,461);
+    int passes=0;float pan=0;
+    r.cue=(id,v)=>{if(id=="NearMiss"){pan=r.enemyPan;passes++;}};
+    V dir=test==3?V.left:V.right;
+    V projectileStart=r.foot-dir*90+V.up*(test==1?0:test==2?87:40);
+    r.shots.Add(new Raid.Shot(projectileStart,dir,1,20,300,true));
+    if(test==4)r.shots.Add(new Raid.Shot(projectileStart,dir,1,20,300,true));
+    Steps(16);
+    Assert("flyby-"+test,clips.ContainsKey("NearMiss")&&(test==1?r.hp<100&&passes==0:
+     r.hp==100&&(test==2?passes==0:passes==1&&pan*dir.x>0)));
    }
-   Debug.Log($"REVIEW sector={zone+1} openings={openings.Count} contacts={contacts}/20 idleHits={exposed}/10 idleDeaths={stationary}/10 southHits={evaded}/10");
-   Assert("placements-"+zone,safe&&openings.Count>=80&&contacts>0);
+   ResetRun();r.EnterYard();r.watchers=new[]{new Raid.Watch(285,460){drone=true}};
+   r.shots.Add(new Raid.Shot(r.foot,V.right,1,20,400));
+   Steps(10);
+   Assert("machine-hit",r.contacts.Count==1&&r.contacts[0].kind==Raid.SurfaceKind.Metal&&r.watchers[0].hp<92);
+   Assert("surface-audio",clips.ContainsKey("StoneChip")&&clips.ContainsKey("TimberChip")&&r.SurfaceAt(0)==Raid.SurfaceKind.Stone&&r.SurfaceAt(1)==Raid.SurfaceKind.Metal);
+   // Simulate the first encounter without rendering or touching user saves.
+   for(int zone=0;zone<6;zone++){
+    var openings=new System.Collections.Generic.HashSet<V>();
+    int exposed=0,evaded=0, stationary=0, contacts=0;
+    bool safe=true;
+    for(int seed=0;seed<100;seed++){
+     var probe=new Raid(seed*6){district=zone};probe.EnterYard();
+     openings.Add(probe.watchers[0].pos);
+     foreach(var e in probe.watchers)safe&=probe.ClearSpot(e.pos)&&V.Distance(probe.foot,e.pos)>350;
+     if(seed%10!=0)continue;
+     for(int mode=0;mode<2;mode++){
+      var run=new Raid(seed*6){district=zone};run.EnterYard();
+      bool engaged=false;
+      for(int frame=0;frame<540&&run.hp>0;frame++){
+       float lane=zone==5?494:zone==1?496:465;
+       if(run.foot.x>=646&&run.foot.x<965)lane=zone==5?492:554;
+       float dy=lane-run.foot.y;
+       var k=new Raid.Keys{dir=engaged?0:1,vertical=engaged?mode:Mathf.Abs(dy)<5?0:Mathf.Sign(dy),run=true};
+       run.Tick(1f/60,k);
+       if(!engaged&&run.shots.Count>0){engaged=true;contacts++;}
+      }
+      if(mode==0){if(run.hp<100)exposed++;if(run.hp<=0)stationary++;}
+      else if(run.hp<100)evaded++;
+     }
+    }
+    Debug.Log($"REVIEW sector={zone+1} openings={openings.Count} contacts={contacts}/20 idleHits={exposed}/10 idleDeaths={stationary}/10 southHits={evaded}/10");
+    Assert("placements-"+zone,safe&&openings.Count>=80&&contacts>0);
+   }
   }
+  ReviewPatrol();
   ResetRun();Reload();
   for(int z=0;z<6;z++){
    ResetRun();home=false;r.district=z;r.state=Raid.State.Clear;r.index=3;r.x=Raid.AnnexX;
@@ -151,7 +171,7 @@ public partial class Floodline {
   if(show){
    r.plant=true;yield return Shot(1870);r.plant=false;r.EnterYard();
    r.entry=0;r.foot=new V(950,550);r.strike=r.foot+V.right*180;r.blast=.27f;
-   r.contacts.Add((r.foot-V.right*160,true,.09f));yield return Shot(1871);
+   r.contacts.Add((r.foot-V.right*160,Raid.SurfaceKind.Stone,.09f));yield return Shot(1871);
   }
   for(int mode=0;mode<3;mode++){
    ResetRun();r.BeginRaid();r.EnterYard();r.entry=0;r.foot=Raid.plantDoor-V.right*34;

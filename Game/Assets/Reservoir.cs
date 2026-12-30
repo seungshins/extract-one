@@ -183,7 +183,7 @@ public sealed partial class Raid {
   }
  }
  public void EnterYard(){
-  YardLayout();shots.Clear();contacts.Clear();lockTime=salvo=blast=heat=0;signalOff=venting=false;
+  passDelay=0;YardLayout();shots.Clear();contacts.Clear();lockTime=salvo=blast=heat=0;signalOff=venting=false;
   outdoor=true;deployed=true;entry=.55f;foot=new V(145,460);aim=V.right;velocity=evac=crossing=buffer=swing=guard=step=0;
   caches.Clear();sites.Clear();Cancel();watchers=new[]{new Watch(683,339),new Watch(1150,548),new Watch(1620,416),new Watch(2410,423),new Watch(3180,482),new Watch(4050,385),new Watch(4650,535),new Watch(5330,478)};
   if(district>0){
@@ -252,7 +252,9 @@ public sealed partial class Raid {
   if(!b.Contains(point))return false;
   return coverArt[sprite.name].GetPixelBilinear(u.x+u.width*(point.x-b.x)/b.width,1-u.y-u.height*(point.y-b.y)/b.height).a>=.52f;
  }
- public float RayStop(V start,V dir,float max){
+ public float RayStop(V start,V dir,float max)=>RayStop(start,dir,max,out _);
+ float RayStop(V start,V dir,float max,out int cover){
+  cover=-1;
   for(int i=0;i<walls.Length;i++){
    Rect b=walls[i];
    float dx=Abs(dir.x)<.0001f?.0001f:dir.x,dy=Abs(dir.y)<.0001f?.0001f:dir.y;
@@ -260,14 +262,14 @@ public sealed partial class Raid {
    float a=Max(Min(x1,x2),Min(y1,y2)),end=Min(Max(x1,x2),Max(y1,y2));
    a=Max(0,a);if(end<a||a>=max)continue;
    for(float d=a;d<=end&&d<max;d+=.75f){
-    if(SolidPixel(i,start+dir*d-V.up*SightHeight)){max=d;break;}
+    if(SolidPixel(i,start+dir*d-V.up*SightHeight)){max=d;cover=i;break;}
    }
   }return max;
  }
  public sealed class Shot {
   public V p,dir;
   public int model,damage;
-  public bool hostile;
+  public bool hostile,passed;
   public Watch pierced;
   public float left,flown;
   public Shot(V from,V direction,int kind,int power,float reach,bool enemy=false){
@@ -276,10 +278,19 @@ public sealed partial class Raid {
  }
  public readonly List<Shot> shots=new();
  public float impactTime,heat;
- public readonly List<(V at,bool wall,float age)> contacts=new();
- void Contact(V at,bool wall){
+ float passDelay;
+ public enum SurfaceKind { Body,Metal,Stone,Timber }
+ public SurfaceKind SurfaceAt(int i){
+  bool building=i>=8&&i<12||i>=18&&i<=21||i>=28;
+  if(district==0&&!building)return i%3==1?SurfaceKind.Metal:SurfaceKind.Stone;
+  if(district==1&&!building)return SurfaceKind.Timber;
+  if(district==4)return building?SurfaceKind.Timber:SurfaceKind.Stone;
+  return SurfaceKind.Metal;
+ }
+ public readonly List<(V at,SurfaceKind kind,float age)> contacts=new();
+ void Contact(V at,SurfaceKind kind){
   if(contacts.Count>=24)contacts.RemoveAt(0);
-  contacts.Add((at,wall,0));
+  contacts.Add((at,kind,0));
  }
  public bool venting;
  void Shoot(bool focus){
@@ -299,14 +310,14 @@ public sealed partial class Raid {
   Sound(Arsenal.Model(id) switch{-1=>"air",5=>"air",0=>"yardCrack",2=>"yardSide",3=>"yardHunt",4=>"yardPulse",_=>"yardBurst"},.8f);
  }
  void Fly(float dt){
-  impactTime-=dt;
+  impactTime-=dt;passDelay-=dt;
   for(int i=contacts.Count-1;i>=0;i--){
    var c=contacts[i];c.age+=dt;
    if(c.age>=.32f)contacts.RemoveAt(i);else contacts[i]=c;
   }
   for(int i=shots.Count-1;i>=0;i--){
    var s=shots[i];float travel=Min(s.left,dt*(s.hostile?860:s.model<0?650:s.model==5?910:s.model==4?1590:1000));
-   float dist=RayStop(s.p,s.dir,travel);
+   float dist=RayStop(s.p,s.dir,travel,out int coverId);
    bool wall=dist<travel;
    // Intersect the entire swept segment, including point-blank hits.
    bool Hit(V point,float radius){
@@ -344,10 +355,25 @@ public sealed partial class Raid {
     if(struck)target=e;
    }
    bool player=s.hostile&&step<=0&&Hit(foot,22);
+   // Trigger once at the closest point on the actual flight segment, before any wall.
+   if(s.hostile&&!player&&!s.passed){
+    float along=V.Dot(foot-s.p,s.dir);
+    if(along>=0&&along<=dist){
+     s.passed=true;
+     float gap=V.Distance(foot,s.p+s.dir*along);
+     if(gap<68&&passDelay<=0){
+      enemyPan=s.dir.x*.64f;
+      Sound("NearMiss",Lerp(.53f,.16f,gap/68));
+      passDelay=.23f;
+     }
+    }
+   }
    s.p+=s.dir*dist;s.left-=dist;s.flown+=dist;
    if(target==null&&!player&&!wall&&s.left>.01f)continue;
    shots.RemoveAt(i);
-   if(player||target!=null||wall)Contact(s.p,target==null&&!player);
+   bool machine=target!=null&&(target.drone||target==command);
+   var surface=machine?SurfaceKind.Metal:player||target!=null?SurfaceKind.Body:SurfaceAt(coverId);
+   if(player||target!=null||wall)Contact(s.p,surface);
    if(player){
     hp-=Max(6,s.damage-protection*.6f);hit=.18f;Cancel();damaged?.Invoke();Sound("cutBody",.6f);
     foot=Slide(foot,s.dir*8);
@@ -361,14 +387,14 @@ public sealed partial class Raid {
     target.hurt=.16f;target.push=s.dir;target.alert=4;target.last=foot;
     if(target!=command)target.pos=Slide(target.pos,s.dir*Min(18,s.damage*.24f));
     if((s.damage>=70&&target!=command)||target.hp<=0){target.down=.72f;target.warn=0;}
-    trace=s.p;impactTime=.12f;markHit=.16f;blockedShot=false;SpatialCue("yardHit",s.p,.7f);
+    trace=s.p;impactTime=.12f;markHit=.16f;blockedShot=false;SpatialCue(machine?"yardPing":"yardHit",s.p,machine?.72f:.7f);
     if(target.hp<=0){
      kills++;marks++;
      int drop=marks==2?(district>0&&roll%3==0?Arsenal.Salvaged(district>=4?4:1):Arsenal.Gun(1)):1;
      Scatter(target.pos,target.drone?Arsenal.Serum:61+(roll+marks)%6,drop,true);SpatialCue("collapse",target.pos,.4f);
     }
    }else if(wall){
-    trace=s.p;blockedShot=true;impactTime=.1f;SpatialCue("yardPing",s.p,.44f);
+    trace=s.p;blockedShot=true;impactTime=.1f;SpatialCue(surface==SurfaceKind.Stone?"StoneChip":surface==SurfaceKind.Timber?"TimberChip":"yardPing",s.p,.44f);
    }
   }
  }

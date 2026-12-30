@@ -90,7 +90,7 @@ public partial class Floodline:MonoBehaviour {
   var v=voices[voice++%voices.Length];v.pitch=Random.Range(.94f,1.06f);
   bool step=id=="foeStep"||id=="foeLeaf";
   bool threat=step||id=="raiderCall"||id=="twig"||id=="sword_draw"||id=="bush_rustle"||id=="chime";
-  bool positional=r.outdoor&&(step||id=="aimLatch"||id=="yardEnemy"||id=="yardHit"||id=="yardPing"||id=="collapse"||id=="SalvoBoom");
+  bool positional=r.outdoor&&(step||id=="NearMiss"||id=="aimLatch"||id=="yardEnemy"||id=="yardHit"||id=="yardPing"||id=="StoneChip"||id=="TimberChip"||id=="collapse"||id=="SalvoBoom");
   v.panStereo=positional?r.enemyPan:threat?Direction(r.foe-r.x):0;
   if(id=="aimLatch"){id="forgeClick";v.pitch=1.18f;hush=Max(hush,.55f);}
   if(id=="salvoAlarm"||id=="SalvoBoom")v.pitch=1;

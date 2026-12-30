@@ -45,3 +45,21 @@ rumble+=np.sin(2*np.pi*(39*t-4*np.exp(-t*28)))*decay(0,7)
 for hit in (.13,.21,.36,.46,.61):
     rumble+=.13*noise(460,3680)*decay(hit,23)
 save('SalvoBoom',np.tanh(1.3*rumble)*np.minimum(1,(2-t)*5),.146)
+
+# Air pressure passing the listener with a brief downward spectral sweep.
+t=np.arange(sr//4)/sr
+envelope=np.exp(-((t-.078)/.043)**2)*np.minimum(1,t*200)
+whip=noise(720,2460)*.55+noise(165,520)*.4
+whip+=np.sin(2*np.pi*(490*t-39*np.exp(-t*26)))*.49
+save('NearMiss',envelope*whip,.133)
+
+t=np.arange(sr)/sr
+sweep=np.sin(2*np.pi*(110*t-13*np.exp(-t*20)))
+save('WaveThrow',(.64*sweep+.33*noise(150,600))*decay(.01,6)+.14*noise(1800,4400)*decay(0,9),.155)
+crack=noise(1100,5700)*decay(0,21)+noise(100,310)*decay(.004,10)
+shards=sum(noise(2000,6800)*decay(dt,71) for dt in (.07,.102,.19,.23))
+save('WaveBreak',np.tanh(crack+.3*shards)*np.minimum(1,(1-t)*10),.164)
+
+t=np.arange(sr//2)/sr
+save('StoneChip',np.tanh(noise(900,5400)*decay(0,44)+noise(285,810)*decay(.004,22)+.52*noise(2000,8000)*decay(.061,59)),.137)
+save('TimberChip',np.tanh(noise(155,390)*decay(0,22)+.51*noise(1150,2900)*decay(.006,57)+.39*noise(440,950)*decay(.039,37)),.137)

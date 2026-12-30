@@ -47,6 +47,40 @@ public partial class Floodline{
    Must(game.Completed(z),"mission");
   }
   try{
+   Reload();
+   // Counterfactual sale values, without granting success or modifying the campaign save.
+   for(int z=0;z<6;z++){
+    const int trials=600;
+    var values=new int[trials];var first=new int[trials];
+    int bags=0,helmets=0,starter=0;
+    for(int seed=0;seed<trials;seed++){
+     var sim=new Raid(seed){district=z};sim.Load(false);
+     bool bag=false,helm=false;
+     for(int n=0;n<3;n++){
+      var cache=sim.caches[n];sim.active=cache;cache.opened=true;
+      for(int j=0;j<cache.items.Length;j++){
+       int item=cache.items[j];if(item<0)continue;
+       bag|=Loadout.Book[item].slot==Loadout.Zone.Back;
+       helm|=Loadout.Book[item].slot==Loadout.Zone.Head;
+       sim.Pick(j);
+      }
+      sim.Cancel();if(n==0)first[seed]=sim.cash;
+     }
+     if(bag)bags++;if(helm)helmets++;
+     if(sim.gear.Count(0)>=2&&sim.gear.Count(2)>=1)starter++;
+     values[seed]=sim.cash;
+     // Unload the pack before attempting to remove its carrier.
+     var carrier=sim.gear.At(Loadout.Zone.Back);
+     foreach(var item in sim.gear.items.ToArray())if(item!=carrier)Must(sim.ReturnToCamp(item),"trial stash "+item.id);
+     if(carrier!=null)Must(sim.ReturnToCamp(carrier),"trial pack");
+     Must(sim.total==values[seed],"trial appraisal");
+     for(int j=0;j<sim.stash.Length;j++)if(sim.Stocked(j))Must(sim.Sell(j,sim.stash[j]),"trial resale");
+     Must(sim.total==0&&sim.dollars==values[seed],"trial proceeds");
+    }
+    Array.Sort(first);Array.Sort(values);
+    Debug.Log($"ECON act={z+1} bags={bags} helmets={helmets} first={first[300]} p10={values[60]} median={values[300]} p90={values[540]} power={starter}");
+    Debug.Log($"CHECK economy-{z} PASS");
+   }
    Reload();Must(!game.Choose(1)&&!game.Invest(6)&&!game.Construct(6),"locked");
    Collect(0);
    Must(game.Deliver(0)&&game.Deliver(0)&&game.Deliver(2)&&game.RestorePower(),"power");
