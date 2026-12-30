@@ -1,6 +1,8 @@
 using UnityEngine;
 public partial class Floodline {
- bool planning,routeMenu;
+ bool planning,routeMenu,confirmUnarmed;
+ Rect CheckKit=>new Rect(826,554,186,62);
+ Rect GoBare=>new Rect(1024,554,192,62);
  void SelectZone(int z){
   planZone=z;planId=z*6+1;
   for(int priority=0;priority<2;priority++)for(int i=z*6+1;i<=z*6+6;i++){
@@ -22,6 +24,11 @@ public partial class Floodline {
   Caption(827,393,390,"공격 "+r.damage+"    방어 "+r.protection+"    가방 "+r.slots+" / "+r.gear.Capacity,17,paper);
   Caption(827,435,390,"구급 키트 "+r.gear.Count(14)+"    붕대 "+r.gear.Count(15)+"    수통 "+r.gear.Count(13),17,paper);
   bool open=r.Unlocked(z);
+  if(open&&confirmUnarmed&&r.WarnUnarmed){
+   Caption(827,489,394,"창고에 무기가 있습니다. 맨손으로 나갈까요?",16,gold);
+   Control(CheckKit,"장비 확인",1,true,18);
+   Control(GoBare,"맨손 출격",0,true,18);return;
+  }
   Caption(827,489,394,open?"반출에 실패하면 휴대품을 잃습니다.":Raid.Plans[z*6].name+" 건설 필요",16,open?silver:gold);
   Control(Dispatch,open?Raid.Areas[z]+" 출격":"공방에서 해금 조건 보기",1,r.AtCamp&&!results,19);
  }
@@ -40,11 +47,16 @@ public partial class Floodline {
  Rect BuildButton=>new Rect(1016,578,196,48);
  void PlanClick(){
   for(int z=0;z<6;z++)if(ZoneButton(z).Contains(mouse)){
-   SelectZone(z);firstPlan=Mathf.Min(32,6*z+1);alertUntil=0;return;
+   confirmUnarmed=false;SelectZone(z);firstPlan=Mathf.Min(32,6*z+1);alertUntil=0;return;
   }
   if(routeMenu){
    if(!Dispatch.Contains(mouse)||!r.AtCamp||results)return;
    if(!r.Unlocked(planZone)){routeMenu=false;planId=planZone*6;planZone--;RevealPlan();return;}
+   if(r.WarnUnarmed){
+    if(!confirmUnarmed){confirmUnarmed=true;return;}
+    if(CheckKit.Contains(mouse)){OpenBag(true);return;}
+    if(!GoBare.Contains(mouse))return;
+   }
    if(r.Choose(planZone)){r.BeginRaid();home=false;r.pace=r.stride=0;r.face=1;OpenBag(false);}else Notice("바닥 물품을 회수하고 진행 중인 동작을 마치세요.");
    return;
   }

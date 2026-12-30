@@ -166,7 +166,9 @@ public partial class Floodline{
   Drag(dest,drop);
   Assert("deposit-inner",inner.Find(1)==null&&corpse.items[0]==1&&corpse.turned[0]);
   Drag(ItemRect(g.Find(15)).center,drop);
-  Assert("occupied-reject",g.Count(15)==1);
+  Assert("corpse-exchange",g.Count(15)==0&&corpse.items[0]==15&&g.Count(1)==1);
+  Drag(ItemRect(g.Find(1)).position+new V(8,8),drop);
+  Assert("corpse-exchange-back",g.Count(15)==1&&corpse.items[0]==1&&g.Count(1)==0);
   Drag(ItemRect(g.Find(15)).center,SourceGrid.position+new V(33,33));
   Assert("corpse-issued",corpse.Stored&&corpse.free[1]&&g.Count(15)==0);
   OpenBag(false);r.Tick(.016f,new Raid.Keys{search=true,target=corpse});OpenBag(true);

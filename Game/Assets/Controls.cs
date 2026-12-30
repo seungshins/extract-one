@@ -76,6 +76,7 @@ public partial class Floodline {
    return true;
   }
   if(Input.GetKeyDown(K.Escape)||Down(17)){
+   if(splitMax>0){Unselect();return true;}
    if(inventory&&!paused){if(Inside!=null){innerBag=null;Unselect();return true;}DismissInventory();return true;}
    paused=!paused;return true;
   }

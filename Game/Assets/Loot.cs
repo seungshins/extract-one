@@ -18,9 +18,9 @@ public sealed partial class Raid {
   }
   public bool Empty=>System.Array.TrueForAll(items,id=>id<0);
   public bool Accessible=>!ground||!Empty;
-  public bool Fits(RectInt box){
+  public bool Fits(RectInt box,int ignore=-1){
    if(box.x<0||box.y<0||box.xMax>5||box.yMax>3)return false;
-   for(int i=0;i<items.Length;i++)if(items[i]>=0&&cells[i].Overlaps(box))return false;
+   for(int i=0;i<items.Length;i++)if(i!=ignore&&items[i]>=0&&cells[i].Overlaps(box))return false;
    return true;
   }
   public bool Put(int id,int x,int y,bool rotate,bool starter,bool exact=false,bool preview=false,bool deposited=false){

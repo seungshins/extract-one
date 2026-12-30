@@ -8,13 +8,13 @@ public partial class Floodline{
   var s=B.Book[id];int n=index%PageSize;
   return new Rect(VaultGrid.x+n%Cols*48,VaultGrid.y+n/Cols*48,s.w*48,s.h*48);
  }
- bool FitsStock(int id,int index){
+ bool FitsStock(int id,int index,int ignore=-1){
   if(index<0||index>=PageSize*B.Book.Length)return false;
   var s=B.Book[id];int n=index%PageSize;
   if(n%Cols+s.w>Cols||n/Cols+s.h>Rows)return false;
   var b=StockRect(id,index);
   for(int j=0;j<bankRects.Length;j++)
-   if(j!=id&&bankRects[j].width>0&&bankPages[j]==index/PageSize&&bankRects[j].Overlaps(b))return false;
+   if(j!=id&&j!=ignore&&bankRects[j].width>0&&bankPages[j]==index/PageSize&&bankRects[j].Overlaps(b))return false;
   return true;
  }
  void LayoutVault(){
@@ -38,7 +38,18 @@ public partial class Floodline{
   int y=Clamp(FloorToInt(p.y)-Clamp((int)offset.y,0,spec.h-1),0,Rows-spec.h);
   return stashPage*PageSize+y*Cols+x;
  }
+ int StockUnder(){
+  for(int i=0;i<bankRects.Length;i++)if(bankRects[i].Contains(mouse))return i;
+  return -1;
+ }
  bool MoveStock(int id,int index,bool preview){
+  int other=StockUnder();
+  if(other>=0&&other!=id){
+   int origin=r.cells[id]-1;
+   if(!FitsStock(id,index,other)||!FitsStock(other,origin,id)||StockRect(id,index).Overlaps(StockRect(other,origin)))return false;
+   if(!preview){r.cells[id]=index+1;r.cells[other]=origin+1;LayoutVault();r.SaveHome();}
+   return true;
+  }
   if(!r.Stocked(id)||!FitsStock(id,index))return false;
   if(!preview){r.cells[id]=index+1;LayoutVault();r.SaveHome();}
   return true;

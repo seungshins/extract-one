@@ -114,12 +114,12 @@ public partial class Floodline {
  string alert="";
  void Notice(string text){alert=text;alertUntil=Time.unscaledTime+1.9f;}
  void Unselect(){
-  salePending=false;amount=1;confirm=-1;selectedItem=grab=null;chosenBank=chosenLoot=-1;floating=dragging=false;
+  splitMax=0;splitBag=null;salePending=false;amount=1;confirm=-1;selectedItem=grab=null;chosenBank=chosenLoot=-1;floating=dragging=false;
  }
  void OpenBag(bool on){
   if(!on&&r.active!=null)r.Cancel();
   if(on&&r.hit>0&&!results)return;
-  routeMenu=trading=false;lastTap=null;innerBag=null;inventory=on;depot=planning=false;stashPage=0;Unselect();alertUntil=0;
+  confirmUnarmed=false;quickGear=null;lastExternal=-1;routeMenu=trading=false;lastTap=null;innerBag=null;inventory=on;depot=planning=false;stashPage=0;Unselect();alertUntil=0;
  }
  Thing innerBag;
  Loadout Inside=>innerBag!=null&&innerBag.zone<Z.Weapon&&r.gear.items.Contains(innerBag)?innerBag.inner:null;
@@ -278,7 +278,7 @@ public partial class Floodline {
     Caption(882,364,328,"물품 확인 중",15,amber);
     Caption(1080,364,132,r.left.ToString("0.0")+"초",15,silver,TextAnchor.MiddleRight);
     Bar(882,395,330,5,1-r.left/r.wait,amber);
-   }else Caption(882,365,336,"클릭 획득   ·   빈칸에 끌어 놓기",15,silver);
+   }else Caption(882,365,336,"클릭 획득  ·  두 번 장착  ·  끌어서 교환",15,silver);
   }else{
    Caption(882,119,211,"폐역 창고",19,ivory);Caption(1060,119,162,"$ "+r.total.ToString("N0"),18,amber,TextAnchor.MiddleRight);
    ArrangeStash();int slot=0;
@@ -352,6 +352,7 @@ public partial class Floodline {
   ButtonSkin(CloseRect,"×");
   if(Selling){DrawEquipment();Vault();if(Inside!=null)DrawInner();}
   else if(planning)DrawPlans();else if(depot)DrawStation();else {DrawEquipment();if(Wide)Vault();else DrawRight();if(Inside!=null)DrawInner();}
+  if(splitMax>0){DrawSplit();return;}
   if(dragging&&grab!=null)DrawDrag();
   if(!depot&&!results&&r.Live&&alertUntil<=Time.unscaledTime){
    Caption(48,667,420,"Esc  닫기      "+(r.weapon<0?"맨손      ":Key(6)+"  방어      ")+Key(8)+"  회피",16,ivory);
@@ -363,7 +364,7 @@ public partial class Floodline {
   else{
    if(depot||!r.Live||results)Caption(48,667,388,r.bleed?"출혈 중":r.Live?"교전 중":r.AtCamp?"폐역 입구":r.Sector,16,r.Live||r.bleed?red:jade);
    if(Selling)Caption(340,666,600,"물품을 판매대로 끌거나 클릭해 선택   ·   우클릭으로 취소",15,silver,TextAnchor.MiddleCenter);
-   if(!depot)Caption(473,667,360,floating?"좌클릭  놓기    ·    우클릭  취소":Key(18)+" / "+Key(19)+"  회전    ·    더블클릭  열기 / 사용",15,silver,TextAnchor.MiddleCenter);
+   if(!depot)Caption(473,667,360,Wide?"Shift + 드래그  수량 선택   ·   두 번 장착":floating?"좌클릭  놓기    ·    우클릭  취소":Key(18)+" / "+Key(19)+"  회전    ·    더블클릭  열기 / 사용",15,silver,TextAnchor.MiddleCenter);
    Caption(883,667,340,Key(13)+"  가방 닫기",15,silver,TextAnchor.MiddleRight);
   }
  }

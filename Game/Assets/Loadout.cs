@@ -80,10 +80,30 @@ public sealed class Loadout {
    if(!preview){stack.qty+=a.qty;items.Remove(a);}
    return true;
   }
+  if(stack!=null&&stack!=a&&(z<Zone.Weapon||target!=this)){
+   var sa=new Slot(a);var sb=new Slot(stack);
+   int i=items.IndexOf(a),j=target.items.IndexOf(stack);
+   items[i]=stack;target.items[j]=a;
+   Place(stack,a.zone,a.x,a.y,stack.turned);
+   Place(a,z,x,y,flip);
+   bool ok=Valid()&&(target==this||target.Valid());
+   if(preview||!ok){items[i]=a;target.items[j]=stack;sa.Restore();sb.Restore();}
+   return ok;
+  }
   if(target==this)return Move(a,z,x,y,flip,preview);
   if(!items.Contains(a)||a.zone>=Zone.Weapon||z>=Zone.Weapon||!target.Fits(a,z,x,y,flip))return false;
   if(!preview){items.Remove(a);Place(a,z,x,y,flip);target.items.Add(a);}
   return true;
+ }
+ // Exchange with one external slot. Keep list order and identity during previews.
+ public bool Replace(Thing old,Thing next,Zone z,int x,int y,bool turn,bool preview){
+  int i=items.IndexOf(old);
+  if(i<0||old.Loaded)return false;
+  Place(next,z,x,y,turn);
+  items[i]=next;
+  bool ok=Valid();
+  if(!ok||preview)items[i]=old;
+  return ok;
  }
  public int Worn(Zone z)=>bagId!=0&&z==Zone.Back?bagId:At(z)?.id??-1;
  public int Width(Zone z)=>z==Zone.Pouch?4:z==Zone.Pocket?(bagId==0?4:0):z==Zone.Pack?(Worn(Zone.Back)==8?5:Worn(Zone.Back)==7?4:0):1;

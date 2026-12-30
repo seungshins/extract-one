@@ -36,7 +36,17 @@ public sealed partial class Raid{
   public bool issued,turn,reverse;
  }
  bool inField;
+ public bool hasDeparted;
+ public bool WarnUnarmed{
+  get{
+   if(!hasDeparted||weapon>=0)return false;
+   for(int id=0;id<stash.Length;id++)if(Stocked(id)&&B.Book[id].slot==B.Zone.Weapon)return true;
+   return false;
+  }
+ }
  public void BeginRaid(){
+  hasDeparted=true;
+  if(save)PlayerPrefs.SetInt(bankKey+"departed",1);
   inField=deployed=true;
   if(save){PlayerPrefs.DeleteKey(bankKey+"kit");PlayerPrefs.Save();}
  }
