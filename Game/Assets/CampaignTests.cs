@@ -43,7 +43,7 @@ public partial class Floodline{
    }
    Walk(2310);
    if(game.CanCheck){Tick(new Raid.Keys{search=true});Wait(110);}
-   Walk(2500);Wait(215);Must(game.won,"extract");Reload();
+   Walk(2500);game.ChooseRoad(3);Wait(215);Must(game.won,"extract");Reload();
    Must(game.Completed(z),"mission");
   }
   try{
@@ -122,7 +122,7 @@ public partial class Floodline{
      }
      Walk(2500);
      if(leg==0){
-      for(int j=0;j<55&&!game.plant;j++)Tick(new Raid.Keys{enter=true,run=true});
+      game.ChooseRoad(2);
       Must(game.Deep&&!game.won&&game.index==0&&!game.WestOpen,"late transition");
      }
     }

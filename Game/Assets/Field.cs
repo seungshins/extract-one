@@ -44,13 +44,27 @@ public partial class Floodline{
   GUI.color=Color.white;
  }
  bool combatSheet;
- bool gaitSheet;
+ bool suitSheet,gaitSheet;
  void OnGUI(){
   if(Event.current.type!=EventType.Repaint||font==null)return;
   float scale=Min(Screen.width/1280f,Screen.height/720f);
   var origin=new Vector3((Screen.width-1280*scale)/2,(Screen.height-720*scale)/2);
   var basis=Matrix4x4.TRS(origin,Quaternion.identity,Vector3.one*scale);
   GUI.matrix=basis*Matrix4x4.Translate(new Vector3(Sin(r.time*194)*shake,Cos(r.time*133)*shake*.48f));
+  if(suitSheet){
+   Box(0,0,1280,720,new Color(.12f,.15f,.16f));
+   int[] suits={10,9,23,25,24};
+   for(int i=0;i<5;i++){
+    r.gear.items.Clear();
+    r.gear.Receive(54+i,false,Loadout.Zone.Head);
+    r.gear.Receive(suits[i],false,Loadout.Zone.Armor);
+    PreviewSuit(new Vector2(128+i*256,404),2);
+    r.gear.At(Loadout.Zone.Armor).id=suits[(i+2)%5];
+    GUI.matrix=basis*Matrix4x4.Translate(new Vector3(112+i*256-r.x,655-Ground));
+    Actor(false);GUI.matrix=basis;
+   }
+   GUI.matrix=Matrix4x4.identity;return;
+  }
   if(combatSheet){
    Box(0,0,1280,720,new Color(.44f,.49f,.48f));
    for(int j=0;j<3;j++){
@@ -82,6 +96,11 @@ public partial class Floodline{
    GUI.matrix=Matrix4x4.identity;return;
   }
   if(r.won){DepartureFilm(basis);GUI.matrix=Matrix4x4.identity;return;}
+  if(journey>0){
+   GUI.matrix=basis;
+   ApproachFilm();
+   GUI.matrix=Matrix4x4.identity;return;
+  }
   float span=WorldSpan;
   if(r.outdoor){
    YardView(basis);GUI.matrix=Matrix4x4.identity;
@@ -121,8 +140,13 @@ public partial class Floodline{
   for(int i=0;i<3;i++)if(Abs(r.x-r.cover[i])<78&&r.crouch>.23f)Cover(i,r.cover[i]-r.cam);
   if(r.Enemy){
    Actor(true);
+   if(r.RepairActive&&r.Live){
+    float tech=r.foe-r.cam+109;
+    Pic("SentryDrone",tech-41,Ground-285+5*Sin(r.time*4),82,69,1,1,0,true);
+    if(r.state!=State.Open&&r.state!=State.Rest)Streak(new Vector2(tech-19,Ground-240),new Vector2(tech-103,Ground-126),2,jade);
+   }
    if(r.state==State.Ambush&&r.pattern==2&&r.P<.38f)Cover(r.index,r.C-r.cam);
-   if(r.Live&&(r.Captain||r.life<90&&r.state!=State.Wind)){Box(r.foe-r.cam-36,Ground-220-r.y,72,5,ink);Box(r.foe-r.cam-36,Ground-220-r.y,72*r.life/r.MaxLife,5,red);if(r.Captain)Text(r.foe-r.cam-100,Ground-250-r.y,200,r.plant?Raid.Chiefs[r.district]:r.district==1?"광장 경비대장":Raid.Areas[r.district]+" 경비대장",15,gold);}
+   if(r.Live&&(r.Captain||r.life<r.MaxLife)){FoeMeter(r.foe-r.cam,Ground-220-r.y,r.life/r.MaxLife,r.Captain);if(r.Captain)Text(r.foe-r.cam-100,Ground-262-r.y,200,r.plant?Raid.Chiefs[r.district]:r.district==1?"광장 경비대장":Raid.Areas[r.district]+" 경비대장",15,gold);}
   }
   if(r.Live&&r.state==State.Wind&&(r.slam||r.lunge)){
    float w=r.slam?196:Mathf.Min(340,r.Range+48);
@@ -166,6 +190,7 @@ public partial class Floodline{
   GUI.matrix=basis;
   if(flash>0)Box(0,0,1280,720,new Color(.87f,.04f,0,flash*.7f));
   GUI.matrix=basis*Matrix4x4.TRS(new Vector3(640,360)*(1-uiScale),Quaternion.identity,Vector3.one*uiScale);
+  if(forkOpen){GUI.matrix=basis;RoutePanel();GUI.matrix=Matrix4x4.identity;return;}
   Hud();
   if(broadcast.isPlaying&&!paused&&!askLeave){
    float sy=inventory?662:607;

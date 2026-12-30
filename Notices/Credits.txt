@@ -38,3 +38,11 @@ ArrowFlight = hr7-strategy-ancient-siege-battlefield-gear / hr7-asb-s01-arrow-fl
 FieldBow = style-bauhaus-icons / bau-i-item-bow
 PlasmaFlight = wave27-2d-vfx-beams-lasers-projectiles / plasma-comet-bolt (first frame)
 YardProps and YardTiles generated with OpenAI image generation. Copper projectile drawn procedurally.
+
+0.16.0 OpenVFX / OpenAssets CC0 https://openvfx.ai/assets/
+IvoryBow = rpg-equipment-icons/wpn-ivory-crossbow
+SentryDrone = bestiary-droid-mech-alien-sprites/w7-cbg-drone-sec
+Serum = world-alienbio-sprites/bio-px-vial
+salvoAlarm = common-game-action-sci-fi-sfx/alarm-trigger-klaxon-01
+Approach, TransferTrain, FoeFrames, ForkCards generated with OpenAI image generation.
+SuitTrim generated with OpenAI image generation from the project DistrictKit art.

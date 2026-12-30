@@ -48,7 +48,8 @@ public partial class Floodline {
   Emblem(9,821,115,51);Caption(883,121,330,"ACT "+(z+1)+"    "+Raid.Areas[z],24,ivory);
   Caption(826,166,390,Raid.Rooms[z,0]+"   →   "+Raid.Rooms[z,1]+"   →   "+Raid.Rooms[z,2],15,silver);
   Box(826,207,390,1,seam);
-  Caption(826,218,390,"주요 반출품",15,silver);
+  bool repeat=(r.jobs&(1<<z))!=0;
+  Caption(826,218,390,"심부 토벌 후 반출   "+(repeat?"재의뢰  $"+(60+z*15):"첫 의뢰  $"+(150+z*35)+" + 2 토큰"),15,gold);
   for(int i=0;i<6;i++){
    int item=z>0&&i>=4?(i==4?27:32)+z:Raid.Finds[z,i];
    Rect b=new Rect(826+i*66,258,57,53);Surface(b,3,4);Item(item,b.x+4,b.y+2,49);
@@ -64,7 +65,7 @@ public partial class Floodline {
    Control(CheckKit,"장비 확인",1,true,18);
    Control(GoBare,"맨손 출격",0,true,18);return;
   }
-  Caption(827,489,394,open?"동쪽  "+Key(10)+" 길게 → "+Raid.YardNames[z]+" (쿼터뷰)":Raid.Plans[z*6].name+" 건설 필요",16,open?silver:gold);
+  Caption(827,489,394,open?"야외  ·  2기 처치 후 중계기에서 구조 요청":Raid.Plans[z*6].name+" 건설 필요",16,open?silver:gold);
   Control(Dispatch,open?Raid.Areas[z]+" 출격":"공방에서 해금 조건 보기",1,r.AtCamp&&!results,19);
  }
  int planZone,planId;
@@ -161,7 +162,20 @@ public partial class Floodline {
  Rect Dispatch=>new Rect(826,554,390,62);
  Rect Donate=>new Rect(826,578,178,48);
  Rect BuildButton=>new Rect(1016,578,196,48);
+ Rect Circuit(int i)=>new Rect(826+i*130,480,123,48);
  void PlanClick(){
+  if(!routeMenu&&planId==3&&r.Built(3)){
+   for(int i=0;i<3;i++)if(Circuit(i).Contains(mouse)){
+    if(!r.FitBlade(i))Notice("장착한 칼과 창고 재료를 확인하세요.");
+    return;
+   }
+  }
+  if(!routeMenu&&r.Built(planId)&&(planId==14||planId==15||planId==20)){
+   for(int i=0;i<(planId==15?2:3);i++)if(Circuit(i).Contains(mouse)){
+    if(!r.Configure(planId,i))Notice(planId==14?"숙련도 5 필요":planId==15&&i==1?"환금할 코인이 없습니다.":"채굴기나 이식실에서 전력을 확보하세요.");
+    return;
+   }
+  }
   for(int z=0;z<6;z++)if(ZoneButton(z).Contains(mouse)){
    confirmUnarmed=false;SelectZone(z);alertUntil=0;return;
   }
@@ -244,6 +258,24 @@ public partial class Floodline {
   }
   if(id%6==0)Caption(826,334,390,Raid.Missions[z]+(r.Completed(z)?"    완료":z==0?"   ·   세 번째 가방":"   ·   동쪽 단말기 조사 후 반출"),15,r.Completed(z)?jade:gold);
   Box(826,384,385,1,seam);
+  if(built&&id==3){
+   int blade=r.gear.Worn(Loadout.Zone.Weapon);
+   if(blade>=0)Item(blade,827,391,59);
+   Caption(892,395,316,blade<0?"근접 무기를 장착하세요":Loadout.Book[blade].name,16,ivory);
+   Caption(827,444,390,"강화날  판스프링 "+r.stash[16]+"/1     손잡이  구리선 "+r.stash[0]+"/1",15,silver);
+   for(int i=0;i<3;i++)Control(Circuit(i),new[]{"분리","강화날","경량 손잡이"}[i],i==r.BladePart?2:0);
+   Caption(827,534,385,"강화날  공격 +7 / 회피 비용 +3     손잡이  −2 / −5",13,jade);
+   Plate(BuildButton,"건물 이동",home);return;
+  }
+  if(built&&(id==14||id==15||id==20)){
+   bool mine=id==15,train=id==14;
+   Emblem(mine?7:8,826,399,40);
+   Caption(877,393,332,train?"숙련 "+r.Skill+"단계   "+r.xp+" / 25": "전력 사용   "+r.DrawPower+" / "+r.Capacity,18,ivory);
+   Caption(827,439,385,train?"반출한 처치·잠입 5회당 위력 +2% 또는 근접 +2":mine?"채굴 전력 2   ·   "+r.coins+" 코인   ·   $"+r.coins*90:"전력 1   ·   패링 +0.025초 또는 원거리 +8%",14,jade);
+   string[] labels=mine?new[]{r.Mining?"채굴 중지":"채굴 시작","전량 환금"}:train?new[]{"해제","근접","사격"}:new[]{"탈착","반사 신경","탄도 보정"};
+   for(int i=0;i<labels.Length;i++)Control(Circuit(i),labels[i],!mine&&i==(train?r.training:r.implant)?2:0);
+   Plate(BuildButton,"건물 이동",home);return;
+  }
   Item(p.part,827,402,69);
   Caption(915,404,293,Loadout.Book[p.part].name+"   납품  "+r.paid[id]+" / "+p.count,18,ivory);
   int shortage=Mathf.Max(0,p.count-r.paid[id]-r.stash[p.part]);

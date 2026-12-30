@@ -23,7 +23,7 @@ public sealed partial class Raid {
   new("정차신호기","9|10|11",6,2,2,"환승선 출격"),
   new("정밀공방","12+9",5,3,2,"근접 공격력 +5"),
   new("훈련장","12",4,6,3,"반격 피해 +15"),
-  new("채굴기","12+8",6,1,2,"귀환 시 채굴 수익 $90"),
+  new("채굴기","12+8",6,1,2,"동쪽 반출 시 코인 1개"),
   new("외골격틀","12",6,4,1,"달리기 소모 감소"),
   new("교란실","12+10",6,3,2,"수색 시간 10% 단축"),
   new("화물선로","13|16|17",8,4,2,"자동 공단 출격"),
@@ -156,7 +156,7 @@ public sealed partial class Raid {
   if(!AtCamp||!CanEdit||!Ready(id))return false;
   var p=Plans[id];
   if(paid[id]<p.count||tokens<p.price||dollars<Labor(id)||id%6==0&&!Completed(id/6-1))return false;
-  dollars-=Labor(id);tokens-=p.price;made[id]=true;SaveBank();Sound("sword_clash",.28f);return true;
+  dollars-=Labor(id);tokens-=p.price;made[id]=true;if(id==15&&implant>0&&Capacity<3)minerOff=true;SaveBank();Sound("sword_clash",.28f);return true;
  }
  void Facilities(bool write){
   string key=bankKey+"missions";
@@ -224,18 +224,44 @@ public sealed partial class Raid {
   StockRoute();
  }
  public float ExitSeconds=>Built(35)?2:3;
- public float Timing=>Window+(Built(26)?.04f:0);
+ public int coins,implant,training,xp,jobs;
+ public bool minerOff,bounty;
+ public int Capacity=>(powered?1:0)+(Built(8)?1:0)+(Built(24)?1:0)+(Built(27)?1:0);
+ public bool Mining=>Built(15)&&!minerOff&&Capacity>=(implant>0?3:2);
+ public int DrawPower=>(Mining?2:0)+(implant>0?1:0);
+ public int Skill=>Mathf.Min(5,xp/5);
+ public bool Configure(int id,int option){
+  if(!AtCamp||!CanEdit||!Built(id)||option<0||option>2)return false;
+  if(id==15&&option==0){
+   if(!Mining&&DrawPower+2>Capacity)return false;
+   minerOff=Mining;
+  }else if(id==15&&option==1&&coins>0){
+   dollars+=90*coins;coins=0;
+  }else if(id==20){
+   if(option>0&&implant==0&&DrawPower>=Capacity)return false;
+   implant=option;
+  }else if(id==14&&Skill>0)training=option;
+  else return false;
+  SaveBank();return true;
+ }
+ public float Timing=>Window+(implant==1?.025f:0)+(Built(26)?.04f:0);
  public float Treatment=>Built(5)?1.5f:2;
  public float Healing=>Built(4)?4:5;
- public int ExtraDamage=>(Built(3)?4:0)+(Built(9)?4:0)+(Built(13)?5:0)+(Built(20)?7:0)+(Built(25)?8:0)+(Built(31)?10:0);
+ public int ExtraDamage=>(training==1?Skill*2:0)+(Built(3)?4:0)+(Built(9)?4:0)+(Built(13)?5:0)+(Built(20)?7:0)+(Built(25)?8:0)+(Built(31)?10:0);
  void Rewards(){
   bool deep=state==State.Clear&&x>=Exit-60;
   if(district==0&&gear.items.Exists(a=>a.id==5||a.inner?.Find(5)!=null))missions|=1;
   if(district>0&&inspected)missions|=1<<district;
+  xp=Mathf.Min(25,xp+Mathf.Min(5,kills+passes));
+  if(bounty){
+   bool first=(jobs&(1<<district))==0;
+   jobs|=1<<district;dollars+=first?150+district*35:60+district*15;
+   if(first)tokens+=2;
+  }
   if(!deep)return;
   bonus=(plant?DeepPay[district]:district>0?district+3:powered?2:0)+(Built(2)?1:0)+(Built(27)?2:0)+(Built(36)?5:0);
   tokens+=bonus;
   if(Built(7)){stash[6]++;total+=Loadout.Book[6].price;}
-  if(Built(15))dollars+=90;
+  if(Mining)coins++;
  }
 }

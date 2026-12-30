@@ -182,7 +182,7 @@ public partial class Floodline{
 
  float tapTime;
  Vector2 tapPoint;
- bool Usable(Thing a)=>a.id>=13&&a.id<=15;
+ bool Usable(Thing a)=>a.id>=13&&a.id<=15||a.id==Arsenal.Serum;
  void Consume(Thing a){
   if(r.Use(a,Nested(a)?Inside:r.gear))OpenBag(false);
   else Notice("지금은 이 물품을 사용할 필요가 없습니다.");
@@ -408,7 +408,7 @@ public partial class Floodline{
   if(grab==null||floating)return;
   if((mouse-downAt).sqrMagnitude>(grab.Info.slot==Z.Back?144:25))dragging=true;
   if(release){
-   if(!dragging&&home&&!trading&&grab.id>=Arsenal.Base&&chosenLoot<0&&
+   if(!dragging&&home&&!trading&&Arsenal.IsGun(grab.id)&&chosenLoot<0&&
       (chosenBank>=0?bankRects[chosenBank].Contains(mouse):Under(mouse)==grab)&&pendingGun<0){
     pendingGun=grab.id;pendingItem=chosenBank>=0?null:grab;pendingUntil=Time.unscaledTime+.38f;
    }else pendingGun=-1;

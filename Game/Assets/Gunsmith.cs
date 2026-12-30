@@ -31,12 +31,13 @@ public partial class Floodline{
   Rect uv=gun?(service?new Rect(.022f,.18f,.967f,.69f):new Rect(0,.046f,1,.89f)):fittings[id];
   if(model==2){asset="Sidearm";uv=new Rect(.973f,.05f,-.94f,.95f);}
   if(model==3){asset="Hunting";uv=new Rect(.02f,.038f,.96f,.385f);}
+  if(model==5){asset="IvoryBow";uv=new Rect(0,0,1,1);}
   if(model==0)uv=new Rect(0,.276f,1,.66f);
   var tex=art[asset];float ratio=tex.width*Abs(uv.width)/(tex.height*uv.height);
   float w=Min(turn?box.height:box.width,(turn?box.width:box.height)*ratio),h=w/ratio;
   if(model==0&&Arsenal.Mod(id,1)!=0){w*=.81f;h*=.81f;}
   var save=GUI.matrix;
-  GUI.matrix=save*Matrix4x4.TRS(box.center,Quaternion.Euler(0,0,(turn?90:0)+(reverse?180:0)),Vector3.one);
+  GUI.matrix=save*Matrix4x4.TRS(box.center,Quaternion.Euler(0,0,(turn?90:0)+(reverse?180:0)+(model==5?43:0)),Vector3.one);
   Rect dst=new Rect(-w/2,-h/2,w,h);
   Slice(asset,uv,new Rect(dst.x+1,dst.y+2,w,h),new Color(0,0,0,.84f*opacity));
   Slice(asset,uv,dst,model==4?new Color(.68f,1.57f,1.85f,opacity):new Color(1.3f,1.15f,.97f,opacity));
@@ -44,7 +45,7 @@ public partial class Floodline{
    Slice("Carbine",new Rect(.31f,.32f,.34f,.18f),new Rect(-.22f*w,-.32f*h,.47f*w,.4f*h),new Color(.87f,1.75f,2,opacity));
    Streak(new V(-w*.14f,-h*.15f),new V(w*.26f,-h*.15f),Max(1,w*.013f),new Color(.26f,1,1,opacity));
   }
-  if(gun){
+  if(gun&&model!=5){
    for(int i=0;i<3;i++){
     int n=Arsenal.Mod(id,i);if(n==0)continue;
     int j=i*2+n-1;
@@ -90,7 +91,7 @@ public partial class Floodline{
   }
   Caption(508,335,660,"폐역 창고    /    개조할 총기 선택",19,paper);
   shelf.Clear();
-  for(int j=Arsenal.Base;j<r.stash.Length;j++)if(r.Stocked(j))shelf.Add(j);
+  for(int j=Arsenal.Base;j<Arsenal.BladeStart;j++)if(r.Stocked(j))shelf.Add(j);
   shelfRow=Clamp(shelfRow,0,Max(0,(shelf.Count+2)/3-2));
   for(int j=shelfRow*3;j<Min(shelf.Count,shelfRow*3+6);j++){
    Rect tile=ShelfTile(j);int gun=shelf[j];

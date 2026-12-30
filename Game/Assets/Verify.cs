@@ -58,6 +58,7 @@ public partial class Floodline{
   Step(120);Check("cover",r.passes==1);
   k=new Raid.Keys{dir=1,run=true};bool air=false,wind=false,parry=false,stun=false;
   for(int i=0;i<1500&&!r.won&&r.hp>0;i++){
+   if(r.Gate&&!r.returning)r.ChooseRoad(3);
    k.dir=r.Live&&r.Range<135?0:1;k.run=true;
    k.press=k.block=r.state==State.Wind&&r.t<.133f&&r.guard<=0;
    k.attack=r.state==State.Open;
@@ -91,9 +92,9 @@ public partial class Floodline{
   ResetRun();r.x=450;k=new Raid.Keys();
   for(int i=0;i<300&&r.state!=State.Rest;i++){k.evade=r.state==State.Wind&&r.t<.12f;Step();}
   Check("evade",r.hp==100&&r.state==State.Rest&&r.energy<100);
-  ResetRun();r.index=3;r.state=State.Clear;r.x=2500;r.gear.Add(1);k=new Raid.Keys();Step(96);
+  ResetRun();r.index=3;r.state=State.Clear;r.x=2500;r.gear.Add(1);r.ChooseRoad(3);k=new Raid.Keys();Step(96);
   k.dir=-1;Step(29);Check("leave-exit",r.evac==0&&!r.won&&r.total==0);
-  k.dir=1;Step(300);Check("bank-once",r.won&&r.total==180&&r.stash[1]==1);
+  k.dir=1;Step(90);Check("reselect",!r.won&&r.ChooseRoad(3));Step(210);Check("bank-once",r.won&&r.total==180&&r.stash[1]==1);
   ResetRun();k=new Raid.Keys{dir=1,run=true};Step(22);
   if(show)yield return Shot(314);
   k.block=k.press=true;Step();Check("sprint-vulnerable",r.exposed>0&&!r.blocking&&r.guard<=0);
@@ -175,19 +176,23 @@ public partial class Floodline{
   }
   yield return InventoryTests();yield return StationTests();ResetRun();r.index=3;r.state=State.Clear;r.x=2500;r.cam=1390;
   k=new Raid.Keys{enter=true};Step(15);k.enter=false;Step();
-  Check("gate-release",r.Gate&&r.crossing==0&&r.evac>0);
-  if(show)yield return Shot(701);
-  r.bleed=true;r.hp=32;r.inspected=true;r.gear.Add(1);k.enter=k.run=true;Step(48);
+  Check("gate-release",r.Gate&&!r.returning&&r.evac==0);
+  if(show){
+   forkOpen=true;yield return Shot(701);forkOpen=false;
+   journey=1;passage=1.04f;yield return Shot(1820);
+   journey=2;yield return Shot(1821);journey=0;passage=0;
+  }
+  r.bleed=true;r.hp=32;r.inspected=true;r.gear.Add(1);r.ChooseRoad(2);Step(48);
   Check("plant-bleed",r.plant&&r.bleed&&r.hp<32&&r.cash==180&&!r.WestOpen&&r.stash[1]==0);
   r.hp=.001f;Step();
   Check("plant-loss",r.hp<=0&&r.lost==180&&!r.report&&r.tokens==0);
-  ResetRun();r.index=3;r.state=State.Clear;r.x=2500;Step(48);
+  ResetRun();r.index=3;r.state=State.Clear;r.x=2500;r.ChooseRoad(2);Step(48);
   if(show){
    k=new Raid.Keys{dir=1};Step(85);yield return Shot(702);
    r.x=1950;r.cam=1390;r.index=2;r.state=State.Waiting;k=default;Step(38);yield return Shot(703);
   }
   ResetRun();r.district=1;r.index=3;r.state=State.Clear;r.x=2495;r.inspected=true;r.gear.Add(5);
-  k=new Raid.Keys{enter=true,run=true};Step(50);k=default;
+  r.ChooseRoad(2);Step(50);k=default;
   Check("hall-transition",r.Hall&&r.inspected&&r.gear.Count(5)==1&&r.index==0&&r.caches.Count==3);
   r.index=2;r.state=State.Chase;r.x=1780;r.foe=1905;r.cam=1270;r.life=r.MaxLife;
   Step();Check("chief-brace",r.bossBrace&&r.chainLeft==1);

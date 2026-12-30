@@ -57,7 +57,7 @@ public partial class Floodline{
   Check("switch-cancel",!r.inspected&&r.inspection==0);
   r.Tick(.016f,new Raid.Keys{search=true});Step(108);
   Check("switch-no-credit-yet",r.inspected&&!r.report&&r.tokens==0);
-  r.x=2500;Step(220);
+  r.x=2500;r.ChooseRoad(3);Step(220);
   Check("switch-paid",r.won&&r.tokens==3&&r.tokenGain==3&&r.dollarGain==0&&r.report);
   ResetRun();r.state=Raid.State.Clear;r.index=3;r.inspected=true;r.hp=.01f;r.bleed=true;Step(2);
   Check("switch-loss",r.hp<=0&&!r.report&&r.tokens==0);

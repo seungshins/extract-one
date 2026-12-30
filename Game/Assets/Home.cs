@@ -241,6 +241,6 @@ public partial class Floodline{
   }
   if(arrivalTag>Time.unscaledTime&&arrivalLabel==null){Surface(new Rect(351,28,532,52),3);RewardIcons(365,35,1,returnTokens,returnDollars,returnValue);}
   else if(arrivalTag>Time.unscaledTime){Surface(new Rect(409,28,462,51),3);Emblem(9,419,30,45);Text(470,36,387,arrivalLabel,17,paper);}
-  Box(30,658,405,39,ink);Text(30,662,405,"WASD  이동    ·    시설 클릭    ·    "+Key(13)+"  가방",15,paper);
+
  }
 }

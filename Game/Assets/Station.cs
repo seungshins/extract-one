@@ -7,7 +7,7 @@ public sealed partial class Raid {
  public bool CanPower=>AtCamp&&CanEdit&&!powered&&report&&tokens>=3&&copper==2&&coil==1;
  public bool Need(int id)=>id==0?copper<2:id==2&&coil<1;
  public bool Stocked(int id)=>id>=0&&id<stash.Length&&stash[id]>0;
- static readonly string[] events={"dollars","tokens","copper","coil","report","generator","pouch","injured","rescued","loss","departed"};
+ static readonly string[] events={"dollars","tokens","copper","coil","report","generator","pouch","injured","rescued","loss","departed","coins","implant","training","xp","minerOff","jobs"};
  public static void EraseTest(string prefix){
   if(!prefix.StartsWith("qa.grid."))return;
   ClearSave(prefix);
@@ -28,6 +28,7 @@ public sealed partial class Raid {
   dollars=Read(events[0]);tokens=Read(events[1]);copper=Read(events[2]);coil=Read(events[3]);
   gear.pouchSize=Mathf.Clamp(Read("pouch"),4,8);
   injured=Read("injured")==1;rescued=Read("rescued");lost=Read("loss");
+  coins=Read("coins");implant=Read("implant");training=Read("training");xp=Read("xp");minerOff=Read("minerOff")==1;jobs=Read("jobs");
   lastDistrict=Read("lastDistrict");
   hasDeparted=Read("departed")!=0||rescued>0||lost>0||Read("missions")!=0;
   report=Read(events[4])==1;powered=Read(events[5])==1;ReadSites();
@@ -35,7 +36,7 @@ public sealed partial class Raid {
  void SaveBase(){
   Facilities(true);
   for(int g=0;g<6;g++)PlayerPrefs.SetInt(bankKey+"yard."+g,(int)yard[g].x*1000+(int)yard[g].y);
-  int[] values={dollars,tokens,copper,coil,report?1:0,powered?1:0,gear.pouchSize,injured?1:0,rescued,lost,hasDeparted?1:0};
+  int[] values={dollars,tokens,copper,coil,report?1:0,powered?1:0,gear.pouchSize,injured?1:0,rescued,lost,hasDeparted?1:0,coins,implant,training,xp,minerOff?1:0,jobs};
   for(int i=0;i<events.Length;i++)PlayerPrefs.SetInt(bankKey+events[i],values[i]);
  }
  public static int Resale(Loadout.Thing a)=>a.issued?Mathf.Max(1,a.Info.price/20):a.Info.price;
@@ -56,7 +57,7 @@ public sealed partial class Raid {
   if(id==0)copper++;else coil++;
   SaveBank();return true;
  }
- public int Cost(int id)=>id<13||id>15?0:Mathf.CeilToInt(Loadout.Book[id].price*(powered?1.10f:1.35f));
+ public int Cost(int id)=>(id<13||id>15)&&id!=Arsenal.Serum?0:Mathf.CeilToInt(Loadout.Book[id].price*(powered?1.10f:1.35f));
  public bool Buy(int id,int count=1){
   int cost=Cost(id);if(!AtCamp||!CanEdit||cost==0||count<1||count>dollars/cost)return false;
   dollars-=cost*count;stash[id]+=count;total+=Loadout.Book[id].price*count;SaveBank();return true;

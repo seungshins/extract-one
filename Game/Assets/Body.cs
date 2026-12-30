@@ -15,17 +15,69 @@ public partial class Floodline{
   GUI.DrawTextureWithTexCoords(dest,art["DistrictKit"],new Rect(src.x/1122,1-src.yMax/1402,src.width/1122,src.height/1402));GUI.color=old;
  }
  Matrix4x4 root;
+ static readonly Rect[] trimUV={
+  new(.027f,.05f,.53f,.144f),new(.65f,.002f,.32f,.195f),
+  new(.035f,.248f,.524f,.148f),new(.648f,.20f,.33f,.197f),
+  new(.035f,.444f,.525f,.154f),new(.648f,.401f,.33f,.196f),
+  new(.036f,.643f,.527f,.153f),new(.648f,.601f,.33f,.196f),
+  new(.036f,.844f,.528f,.153f),new(.648f,.8f,.33f,.20f)
+ };
+ int tryOn=-1;
+ int HelmStyle=>(tryOn>=0&&Loadout.Book[tryOn].slot==Loadout.Zone.Head?tryOn:r.gear.Worn(Loadout.Zone.Head))-53;
+ int SuitStyle=>(tryOn>=0&&Loadout.Book[tryOn].slot==Loadout.Zone.Armor?tryOn:r.gear.Worn(Loadout.Zone.Armor)) switch{9=>2,10=>1,23=>3,24=>5,25=>4,_=>0};
+ static readonly Color[] weave={
+  Color.white,new(.96f,.79f,.68f),new(.75f,.84f,1.12f),new(.89f,.96f,.74f),new(1.48f,1.37f,1.17f),new(.73f,.69f,1.05f)
+ };
+ void FittedVest(V center,float tilt){
+  if(SuitStyle==0)return;
+  GUI.matrix=root*Matrix4x4.TRS(center,Quaternion.Euler(0,0,tilt),Vector3.one);
+  DistrictSprite(SuitStyle,1,new Rect(-23,-30,46,60),1);
+ }
+ void Trim(V at,float tilt,bool cap){
+  int style=HelmStyle>0?HelmStyle:SuitStyle;
+  if(style<=0)return;
+  GUI.matrix=root*Matrix4x4.TRS(at,Quaternion.Euler(0,0,tilt),Vector3.one);
+  Rect uv=trimUV[(style-1)*2+(cap?1:0)];
+  float w=cap?(SuitStyle>0?32:24):44,h=cap?w*.83f:18;
+  Slice("SuitTrim",uv,new Rect(-w/2,-h/2,w,h),Color.white);
+  if(cap&&style>=4){
+   float glow=.36f+.16f*Sin(r.time*3);
+   LightPool(new V(0,-1),29,13,style==5?new Color(.73f,.21f,1,glow):new Color(1,.62f,.13f,glow));
+  }
+ }
+ void PreviewSuit(V foot,float scale){
+  var before=GUI.matrix;
+  rig="Rook";root=before*Matrix4x4.TRS(foot,Quaternion.identity,new Vector3(scale,scale,1));
+  for(int j=-1;j<=1;j+=2){
+   var hip=new V(j*7,-89);var knee=new V(j*15+6,-48);var toe=new V(j*23,-8);
+   Bone(8,hip,knee,27,j==1?.76f:1);Bone(9,knee,toe,21,1);
+   if(SuitStyle>0)Piece(11,knee,21,21);
+   Piece(10,toe+new V(4,0),29,19);
+  }
+  if(r.gear.Worn(Loadout.Zone.Back)>=0)Piece(13,new V(-24,-121),39,60);
+  Bone(4,new V(10,-141),new V(24,-113),21,.77f);
+  Bone(5,new V(24,-113),new V(33,-84),18,.77f);Piece(6,new V(33,-84),17,16);
+  Piece(2,new V(0,-88),39,32);Piece(1,new V(0,-118),44,61);
+  FittedVest(new V(2,-119),0);
+  Trim(new V(2,-144),0,false);
+  Piece(0,new V(4,-162),35,42);
+  Bone(4,new V(-12,-138),new V(-21,-109),21,1);
+  Bone(5,new V(-21,-109),new V(-19,-80),18,1);Piece(6,new V(-19,-80),17,16);
+  Trim(new V(-12,-137),-7,true);
+  GUI.matrix=before;
+ }
  string rig;
  void Piece(int id,V p,float w,float h,float angle=0,float shade=1){
   GUI.matrix=root*Matrix4x4.TRS(p,Quaternion.Euler(0,0,angle),Vector3.one);
-  if(rig=="Rook"&&id==0&&r.gear.Worn(Loadout.Zone.Head) is int helm&&helm>=54){
-   DistrictSprite(helm-53,0,new Rect(-22,-23,44,45),shade);return;
+  if(rig=="Rook"&&id==0&&HelmStyle>0){
+   DistrictSprite(HelmStyle,0,new Rect(-22,-23,44,45),shade);return;
   }
   if(rig=="Warden"&&r.district>0&&(id==0||id==1)){
    DistrictSprite(r.district,id,new Rect(-w*.57f,-h*.53f,w*1.14f,h*1.06f),shade);return;
   }
   Color tint=rig!="Warden"?Color.white:r.district switch{
    2=>new Color(.65f,.84f,1),3=>new Color(1,.75f,.49f),4=>new Color(1,.97f,.82f),5=>new Color(.64f,.58f,.92f),_=>Color.white};
+  if(rig=="Rook"&&SuitStyle>0&&id is 2 or 4 or 5 or 8 or 9 or 11)tint=weave[SuitStyle];
   Pic(rig+id,-w/2,-h/2,w,h,1,1,0,false,tint*new Color(shade,shade,shade));
  }
  // Analytic two-bone IK. Opposite bends keep elbows behind hands and knees in front.
@@ -52,12 +104,18 @@ public partial class Floodline{
   float low=enemy?(r.state==State.Open?.47f:0):SmoothStep(0,1,r.crouch);
   if(enemy&&r.state==State.Ambush&&r.pattern==2)low=1-SmoothStep(0,1,r.P);
   if(escape>=0){pace=run=1;stride=escape*365/184;low=0;}
+  if(!enemy&&journey>0){stride=passage*2.5f;pace=run=1;}
+  if(!enemy&&RailRun){
+   if(ducked)low=SmoothStep(0,1,(passage-1)*4)*SmoothStep(0,1,(2.2f-passage)*4);
+   if(boarded)pace=run=Clamp01(1-(passage-boardAt)/.7f);
+  }
   float guard=enemy?0:Max(r.brace,r.state==State.Open?Clamp01(1-r.P*6):0);
   bool wind=enemy&&r.state==State.Wind;
   float hurt=enemy?Clamp01(r.flinch*6):Clamp01(r.hit*4);
-  float jump=Clamp01(z/135);
+  float jump=!enemy&&journey>0&&!Climb?SmoothStep(0,1,(passage-.62f)*6):Clamp01(z/135);
   float dodge=!enemy&&r.step>0?Sin(r.step/.26f*PI):0;
   float phase=stride*2*PI;
+  if(!enemy&&RailRun)jump=boarded?Sin(PI*Clamp01((passage-boardAt)/.69f)):0;
   float swing=enemy?(wind?Clamp01((.17f-r.t)/.17f):r.state==State.Rest?1:-1):r.swing>0?Clamp01((.42f-r.swing)/.18f):-1;
   float hold=wind?SmoothStep(0,1,r.P*2.8f):0;
   if(wind&&r.feint)hold-=.4f*Exp(-Pow((r.P-.52f)*11,2));
@@ -127,12 +185,11 @@ public partial class Floodline{
   void Torso(){
    Piece(2,hip,37,30,lean*.35f);
    Piece(1,hip+up*30,39,59,lean);
-   if(!enemy&&r.gear.Worn(Loadout.Zone.Armor)>=23){
-    GUI.matrix=root*Matrix4x4.TRS(hip+up*30+new V(3,0),Quaternion.Euler(0,0,lean),Vector3.one);
-    GradeArt(r.gear.Worn(Loadout.Zone.Armor)-20,new Rect(-22,-29,44,58),1);
-   }else if(armor&&(!enemy||r.district==0))Piece(14,hip+up*33+new V(6,0),38,50,lean);
+   if(!enemy)FittedVest(hip+up*30+new V(3,0),lean);
+   else if(r.district==0)Piece(14,hip+up*33+new V(6,0),38,50,lean);
    if(enemy&&r.district==0)Piece(3,shoulder,51,33,lean);
-   if(!enemy||r.district==0)Piece(15,shoulder+new V(-32,2+Sin(r.time*6)*3),63,21,pace*15-10);
+   if(!enemy)Trim(shoulder,lean,false);
+   if(enemy?r.district==0:HelmStyle<3&&SuitStyle<4)Piece(15,shoulder+new V(-32,2+Sin(r.time*6)*3),63,21,pace*15-10);
    Piece(0,shoulder-new V(0,gait*bob*1.5f)+up*21+new V(4,0),enemy?39:34,41,lean*.42f-5);
   }
   V support=V.zero;
@@ -155,7 +212,7 @@ public partial class Floodline{
    float shade=farLeft?1:.68f;
    Bone(4,right,joint,21,shade);Bone(5,joint,wrist,17,shade);
    if(!great)Piece(6,wrist,16,14,Atan2(wrist.y-joint.y,wrist.x-joint.x)*Rad2Deg,shade);
-   if(farLeft&&armor)Piece(7,right,30,30,lean);
+   if(farLeft)Trim(right,lean,true);
   }
 
   V hand=hip+new V(35,-16);
@@ -198,7 +255,7 @@ public partial class Floodline{
   if(!farLeft){FreeArm();Torso();}
   V elbow=Joint(left,hand,30,1);
   Bone(4,left,elbow,22,farLeft?.84f:1);Bone(5,elbow,hand,18,1);
-  if(armor&&(!enemy||r.district==0))Piece(7,left,30,30,lean);
+  if(!enemy)Trim(left,lean,true);else if(r.district==0)Piece(7,left,30,30,lean);
   if(!enemy&&r.weapon>=0&&swing>=0){
    float reach=BladeLength(r.weapon);
    if(attachHit&&fx>0){

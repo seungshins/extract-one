@@ -8,8 +8,37 @@ public partial class Floodline {
   void Assert(string name,bool ok)=>Debug.Log("CHECK yard-"+name+(ok?" PASS":" FAIL"));
   void Steps(int n,Raid.Keys k=default){for(int i=0;i<n;i++)r.Tick(1f/60,k);}
   void Reload(){r=new Raid(2);r.Load(true,prefix);}
+  ResetRun();r=new Raid(2);
+  foreach(int armor in new[]{9,10,23,24,25})for(int head=54;head<=58;head++){
+   r.gear.items.Clear();
+   bool fit=r.gear.Receive(armor,false,Z.Armor)&&r.gear.Receive(head,false,Z.Head);
+   Assert("suit-"+armor+"-"+head,fit&&SuitStyle>0&&HelmStyle==head-53&&r.gear.Valid());
+  }
+  if(show){
+   suitSheet=true;yield return Shot(1840);suitSheet=false;
+   r.gear.At(Z.Armor).id=24;OpenBag(true);mouse=EquipRect(Z.Head).center;yield return Shot(1841);OpenBag(false);
+   r.BeginRaid();OpenBag(true);yield return Shot(1843);OpenBag(false);
+   r.EnterYard();r.entry=0;yield return Shot(1842);
+  }
+  ResetRun();
+  PlayerPrefs.SetInt(prefix+"generator",1);
+  foreach(int n in new[]{3,8,14,15,20})PlayerPrefs.SetInt(prefix+"facility."+n,-1);
+  Reload();r.coins=3;r.xp=10;
+  Assert("capacity",r.Mining&&r.Capacity==2&&!r.Configure(20,1));
+  Assert("reroute",r.Configure(15,0)&&r.Configure(20,2)&&!r.Configure(15,0));
+  Assert("specialize",r.Configure(14,2)&&r.RangedPower==12);
+  r.minerOff=false;Assert("power-cap",!r.Mining&&r.DrawPower<=r.Capacity&&!r.Configure(15,0));r.minerOff=true;
+  int money=r.dollars;
+  Assert("cash",r.Configure(15,1)&&r.dollars==money+270&&!r.Configure(15,1));
+  Reload();Assert("persist",r.implant==2&&r.training==2&&r.minerOff&&r.coins==0&&r.dollars==money+270);
+  r.gear.Receive(26,false,Z.Weapon);r.stash[16]=1;r.stash[0]=1;r.total+=120;
+  int power=r.damage;Assert("edge",r.FitBlade(1)&&r.damage==power+7&&r.stash[16]==0);
+  Reload();Assert("grip",r.weapon==26&&r.BladePart==1&&r.FitBlade(2)&&r.damage==power-2&&r.stash[16]==1);
+  Assert("remove",r.FitBlade(0)&&r.stash[0]==1&&r.damage==power);
+  Assert("restore",r.Configure(20,0)&&r.Configure(15,0)&&r.Mining);
+  Raid.EraseTest(prefix);
   ResetRun();Reload();r.BeginRaid();r.state=Raid.State.Clear;r.index=3;r.x=2490;r.inspected=true;
-  Steps(49,new Raid.Keys{enter=true});Assert("entry",r.outdoor&&!r.plant&&!r.won);
+  Steps(65,new Raid.Keys{enter=true,run=true});Assert("no-hold",r.Gate&&!r.won&&!r.plant&&!r.outdoor&&r.evac==0);r.ChooseRoad(1);Assert("entry",r.outdoor&&!r.plant&&!r.won);
   if(!r.outdoor){Raid.EraseTest(prefix);yield break;}
   Steps(40);
   for(int m=0;m<Arsenal.Models;m++){
@@ -66,11 +95,11 @@ public partial class Floodline {
   modGun=-1;r.stash[67]--;r.stash[62]--;r.SaveHome();
   if(show){Visit(1);benchOpen=true;recipe=4;yield return Shot(1703);OpenMod(r.GunId,r.gear.At(Z.Rifle));yield return Shot(1706);modGun=-1;benchOpen=false;yield return Shot(1704);OpenBag(false);}
   Reload();Assert("save",r.GunId==79&&r.stash[67]==1&&r.FitPart(1,0)&&r.stash[63]==1&&r.FitPart(1,1));
-  home=false;r.BeginRaid();r.state=Raid.State.Clear;r.index=3;r.x=2490;Steps(50,new Raid.Keys{enter=true});
+  home=false;r.BeginRaid();r.state=Raid.State.Clear;r.index=3;r.x=2490;r.ChooseRoad(1);
   Assert("redeploy",r.outdoor&&r.GunId==79);
-  r.foot=Raid.plantDoor;Steps(100,new Raid.Keys{enter=true});
+  r.foot=Raid.plantDoor;Steps(40);Steps(1,new Raid.Keys{search=true});
   Assert("plant",r.plant&&!r.outdoor&&r.GunId==79&&r.index==0);
-  r.state=Raid.State.Clear;r.index=3;r.x=2500;Steps(230);Reload();
+  r.state=Raid.State.Clear;r.index=3;r.x=2500;r.ChooseRoad(3);Steps(230);Reload();
   Assert("variants",r.stash[79]==1&&r.stash[67]==1&&r.Withdraw(79,Z.Rifle));
   r.BeginRaid();r.EnterYard();r.gear.Receive(61,false,Z.Pouch);r.hp=.001f;r.bleed=true;r.bleedLeft=10;Steps(2);
   Reload();Assert("loss",r.injured&&r.stash[61]==1&&r.GunId<0&&r.stash[79]==0&&r.stash[67]==1);
@@ -102,18 +131,37 @@ public partial class Floodline {
   }
   for(int zone=1;zone<=5;zone++){
    ResetRun();r.district=zone;r.state=Raid.State.Clear;r.index=3;r.x=2490;r.inspected=true;
-   Steps(48,new Raid.Keys{enter=true});
+   r.ChooseRoad(1);
    bool open=r.outdoor&&r.ClearSpot(Raid.boat)&&r.ClearSpot(Raid.plantDoor)&&r.ClearSpot(Raid.tower);
    foreach(var e in r.watchers)open&=r.ClearSpot(e.pos);
    foreach(var site in r.sites.Values)open&=r.ClearSpot(site);
    Assert("route-"+zone,open&&r.inspected);
    Steps(40);r.foot=new V(465,467);r.aim=V.right;
    if(show)yield return Shot(1800+zone);
-   r.foot=Raid.plantDoor;Steps(50,new Raid.Keys{enter=true});
+   var outside=r.caches[0];outside.opened=true;
+   r.foot=Raid.plantDoor;Steps(1,new Raid.Keys{search=true});
    Assert("next-"+zone,r.plant&&!r.outdoor&&r.district==zone&&r.inspected);
+   var inside=r.caches[0];inside.opened=true;
+   Steps(1,new Raid.Keys{search=true});
+   Assert("back-"+zone,r.outdoor&&r.caches[0]==outside&&r.caches[0].opened);
+   Steps(40);Steps(1,new Raid.Keys{search=true});
+   Assert("reenter-"+zone,r.plant&&r.caches[0]==inside&&r.caches[0].opened);
    ResetRun();r.district=zone;r.EnterYard();r.foot=Raid.boat;Steps(165,new Raid.Keys{enter=true});
    Assert("extract-"+zone,r.won);
   }
+  for(int attempt=0;attempt<2;attempt++){
+   ResetRun();r.district=2;r.state=Raid.State.Clear;r.index=3;r.x=2490;
+   journey=1;ducked=boarded=false;passage=1.4f;TrainInput(1.38f,attempt==1,false);
+   passage=2.85f;TrainInput(2.83f,false,attempt==1);passage=3.12f;
+   if(show)yield return Shot(1830+attempt);
+   passage=4.85f;TrainInput(4.83f,false,false);
+   Assert("train-"+attempt,r.outdoor&&r.caches.Count==5+attempt&&r.ClearSpot(r.foot));
+  }
+  ResetRun();r=new Raid(1);r.hp=50;r.gear.Add(Arsenal.Serum);
+  r.Use(r.gear.Find(Arsenal.Serum));Steps(20);Steps(1,new Raid.Keys{dir=1});
+  Assert("cancel-serum",r.gear.Count(Arsenal.Serum)==1&&r.recovery==0);
+  r.Use(r.gear.Find(Arsenal.Serum));Steps(64);Assert("serum",r.hp<52&&r.recovery>5&&r.gear.Count(Arsenal.Serum)==0);
+  Steps(370);Assert("serum-total",Mathf.Abs(r.hp-74)<.01f);
   ResetRun();r=new Raid(1);r.EnterYard();Steps(36);
   var foe=r.watchers[0];foe.pos=r.foot+V.right*185;foe.hp=18;
   Steps(6,new Raid.Keys{attack=true,cursor=foe.pos-V.up*Raid.SightHeight});
@@ -125,7 +173,7 @@ public partial class Floodline {
   var shielded=r.watchers[0];shielded.pos=new V(539,320);shielded.cool=5;
   Steps(12,new Raid.Keys{attack=true,cursor=shielded.pos-V.up*Raid.SightHeight});
   Assert("projectile-wall",r.blockedShot&&shielded.hp==84&&r.shots.Count==0);
-  for(int m=0;m<5;m++)foreach(int body in new[]{Arsenal.Gun(m),Arsenal.Salvaged(m)}){
+  for(int m=0;m<Arsenal.Models;m++)foreach(int body in new[]{Arsenal.Gun(m),Arsenal.Salvaged(m)}){
    bool stable=true;
    for(int j=1;j<27;j++)stable&=Loadout.Book[body+j].Rank==Loadout.Book[body].Rank;
    Assert("stable-grade-"+body,stable);
@@ -153,7 +201,22 @@ public partial class Floodline {
   }
   ResetRun();r.EnterYard();r.foot=Raid.tower;Steps(40);Steps(1,new Raid.Keys{search=true});
   Assert("radio",r.signalOff);
-  r.foot=Raid.plantDoor;Steps(52,new Raid.Keys{enter=true});
-  Assert("quiet-entry",r.plant&&r.life==60);ResetRun();
+  r.foot=Raid.plantDoor;Steps(1,new Raid.Keys{search=true});
+  Assert("quiet-entry",r.plant&&r.life==60);
+  r.x=r.cover[0];Steps(2);Assert("quiet-trigger",r.life==60&&r.Enemy);
+  ResetRun();r.district=3;r.EnterYard();r.foot=Raid.plantDoor;Steps(40);Steps(1,new Raid.Keys{search=true});
+  r.index=2;r.state=Raid.State.Chase;r.foe=r.x+260;r.life=100;Steps(5);
+  Assert("repair",r.RepairActive&&r.life>100);r.signalOff=true;
+  Assert("disable-repair",!r.RepairActive);
+  ResetRun();r.EnterYard();r.foot=Raid.tower;foreach(var g in r.watchers)g.cool=40;Steps(40);
+  var interact=new Raid.Keys{search=true};
+  Steps(2,interact);Assert("rescue-locked",r.signalOff&&!r.rescueCall);
+  r.marks=2;Steps(1,interact);Steps(20);Steps(1,interact);Assert("rescue-cancel",!r.won&&!r.rescueCall);
+  Steps(1,interact);Steps(93);Assert("rescue-exit",r.won);
+  ResetRun();r.district=1;r.bell=true;r.EnterYard();Assert("bell",r.watchers.Length==4);
+  ResetRun();r.EnterYard();Steps(40);r.gear.Receive(Arsenal.Gun(5),false,Z.Rifle);
+  r.watchers[0].pos=r.foot+V.right*92;r.watchers[1].pos=r.foot+V.right*169;
+  Steps(1,new Raid.Keys{attack=true,cursor=r.foot+V.right*250-V.up*Raid.SightHeight});Steps(15);
+  Assert("piercing",r.watchers[0].hp==30&&r.watchers[1].hp==57);ResetRun();
  }
 }

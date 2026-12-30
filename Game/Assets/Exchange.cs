@@ -3,13 +3,13 @@ using static UnityEngine.Mathf;
 using B=Loadout;
 using T=Loadout.Thing;
 public partial class Floodline{
- static readonly int[] supplies={14,13,15};
+ static readonly int[] supplies={14,13,15,Arsenal.Serum};
  int side,lot,amount=1,receipt=-1;
  bool salePending;
  float tradeLock;
  bool Selling=>trading&&side==1;
  Rect TradeTab(int i)=>i==0?StationTab:PlanTab;
- Rect TradeSlot(int n)=>new Rect(445+n*131,211,125,150);
+ Rect TradeSlot(int n)=>new Rect(445+n*100,211,96,137);
  Rect Pay=>Selling?new Rect(1036,580,177,53):new Rect(894,557,305,60);
  Rect Quantity(int sign)=>Selling?new Rect(sign<0?866:967,590,42,37):new Rect(sign<0?895:1142,453,55,44);
  Rect Collect=>new Rect(449,556,374,55);
@@ -20,7 +20,7 @@ public partial class Floodline{
  void TradeClick(){
   for(int i=0;i<2;i++)if(TradeTab(i).Contains(mouse)){SetSide(i);return;}
   if(Selling){CounterClick();return;}
-  for(int j=0;j<3;j++)if(TradeSlot(j).Contains(mouse)){lot=j;amount=1;alertUntil=0;return;}
+  for(int j=0;j<supplies.Length;j++)if(TradeSlot(j).Contains(mouse)){lot=j;amount=1;alertUntil=0;return;}
   if(receipt>=0&&Collect.Contains(mouse)){
    if(r.Withdraw(receipt)){Notice("가방에 넣었습니다.   ·   휴대 "+r.gear.Count(receipt)+"개");if(!r.Stocked(receipt))receipt=-1;}
    else Notice("가방에 자리가 없어 창고에 보관했습니다.");return;
@@ -95,7 +95,7 @@ public partial class Floodline{
   Text(59,566,341,"“급할 땐 붕대 한 장이 목숨값이지.”",16,paper);
   Caption(445,135,367,"보급품",22,ivory);
   Surface(new Rect(862,116,365,521),3,22);
-  for(int j=0;j<3;j++){
+  for(int j=0;j<supplies.Length;j++){
    var b=TradeSlot(j);int key=supplies[j];
    Surface(b,3);DrawArt(B.Book[key].picture,Inset(b,14));
    Fill(new Rect(b.x+3,b.yMax-24,b.width-6,21),ink);

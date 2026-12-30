@@ -12,14 +12,14 @@ public sealed partial class Raid {
  public bool Captain=>(plant||district>0)&&index==2&&!hunter;
  public float MaxLife=>Captain?(Deep?174+district*22:Hall?214:135+district*12):90+district*4;
  public string Sector=>outdoor?YardNames[district]:Deep?DeepNames[district]:Hall?index switch{0=>"징수청 입구",1=>"통행 금고",2=>"징수관 집무실",_=>"비상 통로"}:district>0?Rooms[district,index]:!plant?"침수림":index==0?"취수구":index==1?"터빈 홀":index==2?"송전실":"방류 수문";
- bool PassGate(float dt,Keys k){
-  if(!Gate||!k.enter||!CanEdit||active!=null||k.attack||k.block||k.evade||k.aid||k.dir<0){
-   crossing=0;return false;
-  }
-  evac=velocity=0;crossing+=dt;
-  if(crossing<.75f)return true;
-  if(!k.run){EnterYard();return true;}
-  EnterPlant();return true;
+ public bool returning;
+ public bool ChooseRoad(int choice){
+  if(!Gate||!CanEdit||active!=null||returning||choice<1||choice>3)return false;
+  evac=velocity=0;
+  if(choice==1)EnterYard();
+  else if(choice==2)EnterPlant();
+  else returning=true;
+  return true;
  }
  void EnterPlant(){
   Cancel();plant=deployed=true;crossing=cam=0;x=140;face=1;

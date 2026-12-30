@@ -7,7 +7,7 @@ public sealed partial class Raid {
  public class Watch {
   public V pos,anchor,last,line,end;
   public float hp=84,cool=.6f,warn,flash,alert,hurt,walk;
-  public bool moving,seeing;
+  public bool moving,seeing,drone;
   public float down;public V push;
   public Watch(float x,float y){pos=anchor=new V(x,y);}
  }
@@ -17,7 +17,7 @@ public sealed partial class Raid {
  public int[] wallOrder;
  public int WatchLife=>84+district*8;
  static readonly Rect[] reservoirWalls={new(340,290,126,65),new(480,618,155,63),new(714,435,123,72),new(900,213,166,62),new(1070,685,129,65),new(1282,393,153,67),new(1510,632,140,70),new(1665,240,126,64),new(275,158,240,115),new(664,664,278,148),new(1190,152,251,142),new(1580,702,283,144)};
- public bool outdoor,signalOff;
+ public bool outdoor,signalOff,bell;
  public Watch[] watchers;
  public V foot,aim,trace,origin,move,dash;
  public const int extent=1960,depth=1000;
@@ -62,6 +62,32 @@ public sealed partial class Raid {
   for(int i=0;i<walls.Length;i++)wallOrder[i]=i;
   System.Array.Sort(wallOrder,(a,b)=>walls[a].yMax.CompareTo(walls[b].yMax));
  }
+ // Keep each area's containers by identity, including partial searches and dropped loot.
+ Cache[] yardLoot,insideLoot;
+ int insideIndex;
+ float insideLife;
+ bool insideHunted;
+ public bool BackDoor=>plant&&yardLoot!=null&&x<205&&(state==State.Waiting||state==State.Clear)&&CanEdit&&active==null;
+ void BackOutside(){
+  insideLoot=caches.ToArray();insideIndex=index;insideLife=life;insideHunted=hunted;
+  caches.Clear();caches.AddRange(yardLoot);yardLoot=null;
+  plant=false;outdoor=true;state=State.Clear;index=3;foot=plantDoor-V.right*64;
+  Cancel();entry=.6f;confirm=velocity=evac=step=guard=swing=buffer=0;
+  Sound("cloth",.35f);
+ }
+ void FromOutside(){
+  yardLoot=caches.ToArray();outdoor=false;shots.Clear();confirm=salvo=blast=0;
+  if(insideLoot==null){
+   EnterPlant();
+   if(signalOff)life=60;
+  }else{
+   Cancel();plant=true;x=140;cam=0;face=1;velocity=evac=step=guard=swing=0;
+   index=insideIndex;life=insideLife;hunted=insideHunted;
+   caches.Clear();caches.AddRange(insideLoot);insideLoot=null;
+   To(index==3?State.Clear:State.Waiting,0);
+  }
+  buffer=0;lockout=.32f;
+ }
  public void EnterYard(){
   YardLayout();shots.Clear();lockTime=salvo=blast=heat=0;signalOff=venting=false;
   outdoor=true;deployed=true;entry=.55f;foot=new V(145,460);aim=V.right;velocity=evac=crossing=buffer=swing=guard=step=0;
@@ -69,18 +95,19 @@ public sealed partial class Raid {
   if(district>0){
    var list=new List<Watch>{new(635,393),new(1130,511),new(1620,416)};
    if(district>=2)list.Add(new Watch(1340,695));
-   if(district>=4)list.Add(new Watch(965,486));
+   if(district>=3)list.Add(new Watch(965,486){drone=true});
+   if(bell)list.Add(new Watch(538,510){alert=5,last=foot,cool=2});
    watchers=list.ToArray();
    foreach(var e in watchers)e.hp=WatchLife;
    Scatter(new V(185,478),Arsenal.Gun(district==1?2:0),15);
    Scatter(new V(563,210),61+(roll+district)%6,Finds[district,0]);
-   Scatter(new V(845,556),Finds[district,2],district==2?Arsenal.Gun(3):64);
+   Scatter(new V(845,556),Finds[district,2],district==2?Arsenal.Gun(3):roll%5==1?Arsenal.Salvaged(5):64);
    Scatter(new V(1230,794),Finds[district,4],65);
    Scatter(new V(1750,582),district>=4&&roll%3==0?Arsenal.Salvaged(4):roll%4==0?Arsenal.Salvaged(district==1?0:1):Arsenal.Gun(district==1?0:1),66);
    Sound("train_horn",.35f);return;
   }
   Scatter(new V(185,478),Arsenal.Gun(0),63);
-  Scatter(new V(245,585),Arsenal.Gun(2),1);
+  Scatter(new V(245,585),Arsenal.Gun(roll%4==1?5:2),1);
   Scatter(new V(845,556),Arsenal.Gun(3),64);
   Scatter(new V(563,210),61+roll%6,16);
   Scatter(new V(1230,794),65,3);
@@ -113,6 +140,7 @@ public sealed partial class Raid {
   public V p,dir;
   public int model,damage;
   public bool hostile;
+  public Watch pierced;
   public float left;
   public Shot(V from,V direction,int kind,int power,float reach,bool enemy=false){
    p=from;dir=direction;model=kind;damage=power;left=reach;hostile=enemy;
@@ -134,13 +162,13 @@ public sealed partial class Raid {
   V dir=new V(aim.x*Cos(rad)-aim.y*Sin(rad),aim.x*Sin(rad)+aim.y*Cos(rad));
   bloom=Min(7,bloom+ShotKick(id)*1.7f);origin=trace=foot;
   shots.Add(new Shot(foot,dir,Arsenal.Model(id),ShotDamage(id),ShotRange(id)));
-  foreach(var e in watchers)if(V.Distance(e.pos,foot)<(id<0?135:630)){e.alert=5;e.last=foot;}
-  Sound(Arsenal.Model(id) switch{-1=>"air",0=>"yardCrack",2=>"yardSide",3=>"yardHunt",4=>"yardPulse",_=>"yardBurst"},.8f);
+  foreach(var e in watchers)if(V.Distance(e.pos,foot)<(id<0?135:Arsenal.Model(id)==5?190:630)){e.alert=5;e.last=foot;}
+  Sound(Arsenal.Model(id) switch{-1=>"air",5=>"air",0=>"yardCrack",2=>"yardSide",3=>"yardHunt",4=>"yardPulse",_=>"yardBurst"},.8f);
  }
  void Fly(float dt){
   impactTime-=dt;
   for(int i=shots.Count-1;i>=0;i--){
-   var s=shots[i];float travel=Min(s.left,dt*(s.hostile?740:s.model<0?650:s.model==4?2150:1450));
+   var s=shots[i];float travel=Min(s.left,dt*(s.hostile?740:s.model<0?650:s.model==5?910:s.model==4?2150:1450));
    float dist=RayStop(s.p,s.dir,travel);
    bool wall=dist<travel;
    // Intersect the entire swept segment, including point-blank hits.
@@ -153,7 +181,7 @@ public sealed partial class Raid {
     dist=near;return true;
    }
    Watch target=null;
-   if(!s.hostile)foreach(var e in watchers)if(e.hp>0&&Hit(e.pos,24))target=e;
+   if(!s.hostile)foreach(var e in watchers)if(e!=s.pierced&&e.hp>0&&Hit(e.pos,24))target=e;
    bool player=s.hostile&&step<=0&&Hit(foot,22);
    s.p+=s.dir*dist;s.left-=dist;
    if(target==null&&!player&&!wall&&s.left>.01f)continue;
@@ -163,14 +191,19 @@ public sealed partial class Raid {
     foot=Slide(foot,s.dir*8);
     if(hp<=0){Lose();return;}
    }else if(target!=null){
-    target.hp-=s.damage;target.hurt=.16f;target.push=s.dir;target.alert=4;target.last=foot;
+    if(s.model==5&&s.pierced==null&&s.left>0){
+     s.pierced=target;shots.Add(s);
+    }
+    target.hp-=s.damage;
+    if(s.model==5)s.damage=Max(1,s.damage/2);
+    target.hurt=.16f;target.push=s.dir;target.alert=4;target.last=foot;
     target.pos=Slide(target.pos,s.dir*Min(18,s.damage*.24f));
     if(s.damage>=70||target.hp<=0){target.down=.72f;target.warn=0;}
     trace=s.p;impactTime=.12f;markHit=.16f;blockedShot=false;Sound("yardHit",.7f);
     if(target.hp<=0){
      kills++;marks++;
      int drop=marks==2?(district>0&&roll%3==0?Arsenal.Salvaged(district>=4?4:1):Arsenal.Gun(1)):1;
-     Scatter(target.pos,61+(roll+marks)%6,drop,true);Sound("collapse",.4f);
+     Scatter(target.pos,target.drone?Arsenal.Serum:61+(roll+marks)%6,drop,true);Sound("collapse",.4f);
     }
    }else if(wall){
     trace=s.p;blockedShot=true;impactTime=.1f;Sound("yardPing",.44f);
@@ -180,7 +213,7 @@ public sealed partial class Raid {
  void PatrolYard(float dt,Watch e,int i){
   e.hurt-=dt;e.flash-=dt;e.alert-=dt;e.cool-=dt;
   e.seeing=false;
-  if(e.down>0){e.moving=false;return;}
+  if(e.down>0||e.drone&&signalOff){e.warn=0;e.moving=false;return;}
   V rel=foot-e.pos;float dist=rel.magnitude;
   bool see=dist<(e.alert>0?565:district==2?445:district==1?312:370)&&RayStop(e.pos,rel.normalized,dist)>=dist;
   e.seeing=see;
@@ -207,6 +240,7 @@ public sealed partial class Raid {
  // A live spotter must track a target before requesting a strike.
  public V strike;
  public float salvo,blast;
+ public bool rescueCall;
  float lockTime;
  public const float Danger=106;
  public const float Notice=1.85f;
@@ -227,7 +261,7 @@ public sealed partial class Raid {
   bool tracking=false;
   foreach(var e in watchers)if(e.hp>0&&e.down<=0&&e.seeing){tracking=true;break;}
   lockTime=tracking||lockTime<0?lockTime+dt:Max(0,lockTime-2*dt);
-  if(lockTime>=2.4f){strike=foot;salvo=Notice;Sound("train_horn",.4f);}
+  if(lockTime>=2.4f){strike=foot;salvo=Notice;Sound("salvoAlarm",.31f);}
  }
  void YardTick(float dt,Keys k){
   if(venting||shine<=0)heat=Max(0,heat-dt*(venting?.49f:.34f));
@@ -257,7 +291,11 @@ public sealed partial class Raid {
    }
   }
   if(entry<=0&&!k.bag&&hit<=0&&step<=0&&usingItem==null){
-   if(k.search&&V.Distance(foot,tower)<80&&!signalOff){signalOff=true;Sound("chime",.45f);}
+   if(k.search&&k.target==null&&V.Distance(foot,tower)<80){
+    if(!signalOff){signalOff=true;Sound("chime",.45f);}
+    else if(marks>=2){rescueCall=!rescueCall;confirm=0;Sound("forgeClick",.4f);}
+   }
+   else if(k.search&&k.target==null&&V.Distance(foot,plantDoor)<82&&active==null&&CanEdit){FromOutside();return;}
    else if(k.search){active=k.target??YardCache(foot);if(active!=null){left=wait=active.opened?0:1.1f;Sound("cloth",.37f);}}
    else if(k.attack&&active==null)Shoot(k.block);
   }
@@ -266,11 +304,10 @@ public sealed partial class Raid {
   foreach(var e in watchers)e.down=Max(0,e.down-dt);
   for(int i=0;i<watchers.Length;i++){if(watchers[i].hp>0)PatrolYard(dt,watchers[i],i);if(hp<=0)return;}
   Battery(dt);if(hp<=0)return;
-  bool east=V.Distance(foot,plantDoor)<82,west=V.Distance(foot,boat)<79;
-  confirm=(east||west)&&k.enter&&entry<=0&&active==null&&CanEdit&&!k.attack&&!k.bag?confirm+dt:0;
-  if(confirm<(east?.75f:2))return;
-  if(west){won=true;Bank();Sound("train_horn",.48f);return;}
-  outdoor=false;sites.Clear();EnterPlant();buffer=0;lockout=.32f;
-  if(signalOff)life=60;
+  if(V.Distance(foot,tower)>=80||k.attack||k.bag||hit>0)rescueCall=false;
+  bool west=V.Distance(foot,boat)<79;
+  confirm=(rescueCall||west&&k.enter)&&entry<=0&&active==null&&CanEdit&&!k.attack&&!k.bag?confirm+dt:0;
+  if(confirm<(rescueCall?1.5f:2))return;
+  won=true;Bank();Sound("train_horn",.48f);
  }
 }

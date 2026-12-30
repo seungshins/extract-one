@@ -57,3 +57,6 @@ tools/footfalls.py는 기존 FoleyKit 0.3.0 CC0 steps_gravel(33), steps_leaves(4
 ## 035 · 야외 총기
 python tools/yard_audio.py로 48 kHz 모노 효과음을 생성한다. yardCrack과 yardBurst는 각각 카빈과 연사 소총, yardEnemy는 좌우 위치를 반영한 적 사격, yardHit 및 yardPing은 적중과 장애물 충돌, forgeClick은 결합과 경고에 사용한다. 실기 청음 시 연사 도중 적 신호가 묻히는지 확인한다.
 0.14.1부터 순찰 권총 yardSide, 사냥 소총 yardHunt, 레이저 소총 yardPulse를 구분한다. tools/yard_audio.py의 합성음이다.
+
+## 040 · 포격 경보
+MotionKit의 OpenVFX 카탈로그에서 CC0 alarm-trigger-klaxon-01 원본을 사용했다. 원본 PCM 44.1 kHz 스테레오, 1.26초. 합성 시드와 추가 가공 없음. 단독 청음에서 두 번 울리는 소리를 확인했다. 재생 게인 0.31. 기차 경적은 반출과 열차 시퀀스에 유지한다. 전장 내 동시 재생 청음은 별도 과제다.

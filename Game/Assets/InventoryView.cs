@@ -57,16 +57,24 @@ public partial class Floodline {
    if(r.stash[id]>1){Fill(new Rect(b.xMax-44,b.yMax-21,42,20),ink);Text(b.xMax-45,b.yMax-27,43,"×"+r.stash[id],13,paper);}
   }
   if(Selling){DrawCounter(hover);return;}
+  int fitting=Under(mouse)?.id??hover;
+  if(fitting>=0&&!dragging&&Inside==null&&splitMax==0&&B.Book[fitting].slot is Z.Armor or Z.Head){
+   Surface(new Rect(279,183,276,386),3,18);
+   tryOn=fitting;
+   try{PreviewSuit(new Vector2(419,528),1.64f);}
+   finally{tryOn=-1;}
+   Text(285,195,264,B.Book[fitting].name,17,ivory);
+  }
   Thing a=selectedItem??Under(mouse);
   int key=chosenBank>=0?chosenBank:a?.id??hover;
   if(key<0){
    Caption(646,552,585,"폐역 창고    "+(filter==0?pageCount*PageSize+"칸":categories[filter])+"     ·     $ "+r.total.ToString("N0"),18,paper);
-   Caption(646,595,585,filter==0?"휠로 스크롤   ·   오른쪽 스크롤바로 이동":"전체 탭에서 위치 변경   ·   자동 정리는 창고 전체에 적용",15,silver);return;
+   return;
   }
   var data=B.Book[key];
   Caption(646,544,354,data.Grade+"   "+data.name+"   × "+(a?.qty??r.stash[key]),17,quality[data.Rank]);
   Caption(1000,544,220,a?.issued==true?"지급품   $ "+Raid.Resale(a):"개당 $ "+data.price,16,gold,TextAnchor.MiddleRight);
-  Caption(646,574,230,a?.issued==true?"지급품  ·  소액 판매 가능":data.SaleOnly?"환금 전용  ·  시설 납품 없음":key>=Arsenal.Base?r.WeaponSummary(key):data.detail,13,silver);
+  Caption(646,574,230,a?.issued==true?"지급품  ·  소액 판매 가능":data.SaleOnly?"환금 전용  ·  시설 납품 없음":Arsenal.IsGun(key)?r.WeaponSummary(key):data.detail,13,silver);
   if(selectedItem!=null){
    if(CanTurn(a))ButtonSkin(TurnButton,"회전 "+Key(18)+"/"+Key(19));
    if(a.zone<Z.Weapon&&a.Info.slot==Z.Back)ButtonSkin(InnerOpen,"가방 열기");
@@ -218,8 +226,12 @@ public partial class Floodline {
 
  }
  void DrawEquipment(){
-  // The left illustration is a base layer. Gear cards and the live character show the actual rig.
-  if(!Wide)DrawArt("Courier",new Rect(12,120,265,522));
+  if(!Wide){
+   if(SuitStyle>0||HelmStyle>0){
+    LightPool(new Vector2(143,609),230,42,new Color(0,0,0,.8f));
+    PreviewSuit(new Vector2(144,613),2.38f);
+   }else DrawArt("Courier",new Rect(12,120,265,522));
+  }
   for(int j=0;j<wornSlots.Length;j++){
    Z z=wornSlots[j];Rect b=EquipRect(z);
    Caption(b.x,b.y-33,b.width,slotTitle[(int)z],16,silver);
@@ -291,7 +303,12 @@ public partial class Floodline {
      Caption(882,350,335,r.WeaponSummary(r.GunId),15,paper);
     }else if(r.outdoor){
      Pic("FieldBow",956,152,182,181);Text(881,343,345,"기본 활   ·   빈 슬롯에 자동 사용",16,paper);
-    }else DrawArt("Courier",new Rect(931,164,230,217),false,.55f);
+    }else{
+     Surface(new Rect(883,164,334,222),3);
+     Pic("RouteAtlas",890,171,320,208);
+     var pin=landmarks[r.district];
+     Signal(6,new Rect(890+(pin.x-47)*320/749-12,171+(pin.y-118)*208/506-12,24,24));
+    }
    }
   }
   Box(880,405,342,1,seam);
@@ -302,6 +319,29 @@ public partial class Floodline {
   int loot=pinned?chosenLoot:hoverLoot;
   int key=selection?.id??(local&&loot>=0?r.active.items[loot]:-1);
   if(key<0){
+   if(!local&&!trading&&!results){
+    bool done=r.Completed(r.district)||r.inspected&&r.district>0||r.district==0&&r.gear.Count(5)>0;
+    Badge(done?0:2,882,427,33);
+    Caption(927,428,297,Raid.Missions[r.district]+(done?"   ·   확보":""),17,done?jade:ivory);
+    int rows=0;
+    for(int n=2;n<Raid.Plans.Length&&rows<2;n++){
+     var plan=Raid.Plans[n];int id=plan.part;
+     int need=plan.count-r.paid[n]-r.stash[id];
+     if(need<=0||!r.Ready(n))continue;
+     int count=r.gear.Count(id);
+     foreach(var thing in r.gear.items)if(thing.inner!=null)count+=thing.inner.Count(id);
+     float y=488+rows*65;
+     Surface(new Rect(882,y,53,52),3);Item(id,886,y+4,44);
+     Caption(949,y-2,268,plan.name,14,silver);
+     Caption(949,y+19,268,B.Book[id].name+"   "+count+" / "+need,16,count>=need?jade:gold);
+     rows++;
+    }
+    if(rows==0){
+     Caption(883,496,335,Raid.Chiefs[r.district]+"   ·   심부 토벌",18,ivory);
+     Caption(883,544,335,r.bounty?"토벌 완료   ·   반출 대기":(r.jobs&(1<<r.district))==0?"첫 의뢰   +2 토큰":"재의뢰   $"+(60+r.district*15),16,gold);
+    }
+    return;
+   }
    Caption(881,430,345,trading?"보급관 랜달":"장비와 소지품",19,ivory);
    Caption(881,477,351,"물품을 가리키면 상세 정보가 표시됩니다.",15,silver);
    Caption(881,517,350,trading?"판매할 수량을 선택한 뒤 확정하세요.":"드래그로 이동   ·   우클릭으로 관리",15,silver);
@@ -314,18 +354,27 @@ public partial class Floodline {
   Caption(928,419,177,data.name,19,ivory);
   Caption(1107,420,112,(selection?.issued==true||local&&loot>=0&&(r.active.free[loot]||r.active.issued))?"지급품":"$ "+data.price,17,amber,TextAnchor.MiddleRight);
   Caption(881,463,223,data.type+"   ·   "+(selection?.W??data.w)+"×"+(selection?.H??data.h)+"   ·   "+data.Cells+"칸",15,jade);
-  Caption(881,505,350,key>=Arsenal.Base?r.WeaponSummary(key):data.detail,15,ivory);
+  Caption(1105,463,114,"칸당 $"+data.price/data.Cells,14,gold,TextAnchor.MiddleRight);
+  Caption(881,505,350,Arsenal.IsGun(key)?r.WeaponSummary(key):data.detail,15,ivory);
   if(results)return;
   if(selection!=null&&selection.Info.slot==Z.Back&&selection.zone<Z.Weapon){if(pinned)ButtonSkin(InnerOpen,"가방 열기");}
   else if(selection!=null&&selection.issued)Caption(881,541,341,"기본 지급품은 창고에 쌓이지 않습니다.",14,silver);
 
+  if(!data.Wearable&&selection?.issued!=true){
+   for(int n=2;n<Raid.Plans.Length;n++){
+    var requirement=Raid.Plans[n];
+    if(requirement.part!=key||!r.Ready(n)||r.paid[n]>=requirement.count)continue;
+    Caption(881,544,345,requirement.name+"  ·  잔여 "+(requirement.count-r.paid[n])+"개   창고 "+r.stash[key]+"개",14,gold);
+    break;
+   }
+  }
   if(!pinned)return;
   if(CanTurn(selection))ButtonSkin(TurnButton,"회전 "+Key(18)+"/"+Key(19),r.CanEdit);
   if(Nested(selection)){ButtonSkin(ActionRect(0),"꺼내기");if(Usable(selection))ButtonSkin(ActionRect(1),"사용");return;}
   if(loot>=0){ButtonSkin(ActionRect(0),"챙기기");if(data.Wearable)ButtonSkin(ActionRect(1),"바로 장착");}
   else if(selection!=null){
    if(data.Wearable)ButtonSkin(ActionRect(0),selection.zone>=Z.Weapon?"해제":"장착");
-   else if(key>=13&&key<=15)ButtonSkin(ActionRect(0),"사용");
+   else if(key>=13&&key<=15||key==Arsenal.Serum)ButtonSkin(ActionRect(0),"사용");
    if(!selection.issued&&r.AtCamp)ButtonSkin(ActionRect(1),"창고 복귀");
    if(!home)ButtonSkin(ActionRect(2),selection.qty>1?"1개 놓기":"내려놓기");
   }
@@ -363,7 +412,7 @@ public partial class Floodline {
   else{
    if(depot||!r.Live||results)Caption(48,667,388,r.bleed?"출혈 중":r.Live?"교전 중":r.AtCamp?"폐역 입구":r.Sector,16,r.Live||r.bleed?red:jade);
    if(Selling)Caption(340,666,600,"물품을 판매대로 끌거나 클릭해 선택   ·   우클릭으로 취소",15,silver,TextAnchor.MiddleCenter);
-   if(!depot)Caption(473,667,360,Wide?"휠  창고 이동   ·   더블클릭  장착 / 반입":floating?"좌클릭  놓기    ·    우클릭  취소":Key(18)+" / "+Key(19)+"  회전    ·    더블클릭  열기 / 사용",15,silver,TextAnchor.MiddleCenter);
+   if(floating||dragging)Caption(473,667,360,Key(18)+" / "+Key(19)+"  회전   ·   우클릭 취소",15,silver,TextAnchor.MiddleCenter);
    Caption(883,667,340,Key(13)+"  가방 닫기",15,silver,TextAnchor.MiddleRight);
   }
  }

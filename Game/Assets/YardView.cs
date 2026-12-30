@@ -26,7 +26,7 @@ public partial class Floodline {
   GUI.matrix=old*Matrix4x4.TRS(a,Quaternion.Euler(0,0,Atan2(d.y,d.x)*Rad2Deg),Vector3.one);
   Box(0,-size*.5f,d.magnitude,size,c);GUI.matrix=old;
  }
- void Rifleman(V p,V dir,bool player,bool moving,float distance,float flash,float pain){
+ void Rifleman(V p,V dir,bool player,bool moving,float distance,float flash,float pain,float collapse=0){
   if(dir.sqrMagnitude<.1f)dir=V.right;
   var old=GUI.matrix;
   float face=dir.x<0?-1:1;
@@ -40,23 +40,25 @@ public partial class Floodline {
   rig=player?"Rook":"Warden";
   root=old*Matrix4x4.TRS(p,Quaternion.identity,new Vector3(face*bodyScale,bodyScale,1));
   Vector2 ToRig(V world)=>new V(world.x*face/bodyScale,world.y/bodyScale);
-  V hip=new V(0,-74-bob);
+  V hip=new V(-15*collapse,-74-bob+37*collapse);
   V dirMove=player?r.move.normalized:dir;
   for(int i=0;i<2;i++){
    float side=i==0?-1:1;
    V stride=ToRig(new V(dirMove.x,dirMove.y*.36f)*Sin(phase)*side*17);
    V shoe=new V(10*side,-5)+(moving?stride+new V(0,-Max(0,side*Cos(phase))*11):new V(6*side,-3));
+   shoe.x+=side*collapse*14;
    V knee=Joint(hip,shoe,36.5f,-1);
    Bone(8,hip,knee,29,1);Bone(9,knee,shoe,23,1);Piece(10,shoe,28,19);
   }
   V shoulder=hip+new V(3-recoil*8,-45);
   if(!player||r.gear.Worn(Loadout.Zone.Back)>=0)Piece(13,hip+new V(-21,-30),38,57,-8);
   Piece(2,hip,42,29);Piece(1,hip+new V(1-recoil*4,-26),47,60,5-recoil*9);
-  if(!player||r.gear.Worn(Loadout.Zone.Armor)>=0)Piece(14,hip+new V(3,-27),44,56);
-  if(player)Piece(15,shoulder+new V(-29,3),66,22,moving?-10:0);
-  else Piece(3,shoulder,52,35);
+  if(player){FittedVest(hip+new V(1-recoil*4,-26),5-recoil*9);Trim(shoulder,5-recoil*9,false);}
+  else Piece(14,hip+new V(3,-27),44,56);
+  if(player&&HelmStyle<3&&SuitStyle<4)Piece(15,shoulder+new V(-29,3),66,22,moving?-10:0);
+  else if(!player)Piece(3,shoulder,52,35);
   float angle=Atan2(dir.y,Abs(dir.x))*Rad2Deg;
-  V joint=p+new V(3*face,-Raid.SightHeight-bob*bodyScale)-dir*recoil*6;
+  V joint=p+new V(3*face,-Raid.SightHeight-bob*bodyScale+collapse*39)-dir*recoil*6;
   V tip=joint+dir*(player&&Arsenal.Model(r.GunId)==2?20:45);
 
   void Head()=>Piece(0,shoulder+new V(5,-21),44,47,angle*.32f,pain>0?.45f:1);
@@ -67,13 +69,15 @@ public partial class Floodline {
    V elbow=Joint(a,hand,31,1);
    Bone(4,a,elbow,22,1);Bone(5,elbow,hand,19,1);Piece(6,hand,18,16);
   }
+  if(player)Trim(shoulder+new V(-8,2),angle*.18f,true);
   GUI.matrix=old*Matrix4x4.TRS(joint,Quaternion.Euler(0,0,angle*face),new Vector3(face,1,1));
   if(gunId<0){
    Pic("FieldBow",-14,-40,75,80,1,1,0,false,new Color(1.3f,1.1f,.88f));
-  }else GunArt("Gun"+gunId,new Rect(-14,-8,61,20),false,1,false);
+  }else if(Arsenal.Model(gunId)==5)GunArt("Gun"+gunId,new Rect(-9,-23,46,46),false,1,false);
+  else GunArt("Gun"+gunId,new Rect(-14,-8,61,20),false,1,false);
   if(dir.y<0)Head();
   GUI.matrix=old;
-  if(flash>0&&gunId>=0){
+  if(flash>0&&gunId>=0&&Arsenal.Model(gunId)!=5){
    bool laser=Arsenal.Model(gunId)==4;
    int frame=Clamp((int)((1-flash/(player?.105f:.14f))*16),0,15);
    LightPool(tip,66,36,laser?new Color(.12f,.93f,1,.75f):new Color(1,.6f,.17f,.7f));
@@ -157,10 +161,15 @@ public partial class Floodline {
     float tilt=(e.push.x>=0?1:-1)*(fall*83+Max(0,e.hurt)*45);
     GUI.matrix=saved*Matrix4x4.TRS(e.pos,Quaternion.Euler(0,0,tilt),Vector3.one)*Matrix4x4.Translate(-e.pos);
     V dir=((e.warn>0?e.line:e.alert>0?e.last:e.anchor)-e.pos).normalized;
-    Rifleman(e.pos,dir,false,e.moving,e.walk,e.flash,e.hurt);
+    if(e.drone){
+     float y=e.pos.y-(r.signalOff?52:101+5*Sin(r.time*4));
+     LightPool(e.pos,85,23,new Color(0,0,0,.67f));
+     Pic("SentryDrone",e.pos.x-58,y,116,96,1,1,0,dir.x<0,r.signalOff?Color.gray:Color.white);
+     if(!r.signalOff)LightPool(new V(e.pos.x,y+47),40,29,new Color(1,.15f,.01f,.7f));
+    }else Rifleman(e.pos,dir,false,e.moving,e.walk,e.flash,e.hurt,fall);
     GUI.matrix=saved;
     if(e.hp<=0)continue;
-    if(e.alert>0||e.hp<r.WatchLife)Bar(e.pos.x-31,e.pos.y-132,62,4,e.hp/r.WatchLife,red);
+    if(e.alert>0||e.hp<r.WatchLife)FoeMeter(e.pos.x,e.pos.y-132,e.hp/r.WatchLife,false);
     if(e.warn>0){
      V delta=e.line-e.pos;
      float stop=r.RayStop(e.pos,delta.normalized,delta.magnitude);
@@ -200,7 +209,7 @@ public partial class Floodline {
     Streak(r.trace+up+d*(1-r.impactTime*8)*22,r.trace+up+d*28,2,r.blockedShot?gold:ivory);
    }
   }
-  if(r.cd>0&&r.GunId>=0&&Arsenal.Model(r.GunId)!=4){
+  if(r.cd>0&&r.GunId>=0&&Arsenal.Model(r.GunId)<4){
    float elapsed=r.ShotCycle(r.GunId)-r.cd;
    if(elapsed<.3f){V brassAt=r.origin+up+new V(-elapsed*148,950*elapsed*elapsed-174*elapsed);Streak(brassAt,brassAt+new V(5,3),3,gold);}
   }
@@ -211,7 +220,7 @@ public partial class Floodline {
   Badge(3,new Rect(1213,635,53,53));
   if(r.GunId>=0){
    DrawArt(Loadout.Book[r.GunId].picture,new Rect(930,632,122,56));
-   Caption(1057,634,156,r.venting&&Arsenal.Model(r.GunId)==4?"과열 · 냉각 중":(r.GunId>=Arsenal.FieldBase?"정예 ":"")+Arsenal.names[6+Arsenal.Model(r.GunId)],15,r.GunId>=Arsenal.FieldBase?gold:ivory);
+   Caption(1057,634,156,r.venting&&Arsenal.Model(r.GunId)==4?"과열 · 냉각 중":(Arsenal.Elite(r.GunId)?"정예 ":"")+Arsenal.names[6+Arsenal.Model(r.GunId)],15,Arsenal.Elite(r.GunId)?gold:ivory);
    if(Arsenal.Model(r.GunId)==4)Bar(1058,675,135,5,r.heat,Color.Lerp(jade,Color.red,r.heat));
    else Bar(1058,675,135,4,1-r.cd/r.ShotCycle(r.GunId),gold);
   }else{
@@ -238,9 +247,9 @@ public partial class Floodline {
    for(int j=-1;j<=1;j+=2)Streak(pos,pos-n*16+side*j*10,4,new Color(1,.22f,.09f,.8f+.2f*Sin(e.warn*30)));
   }
   Guide(Raid.boat,Raid.YardExits[r.district],mint);Guide(Raid.plantDoor,Raid.DeepNames[r.district],gold);
-  string tip=V.Distance(r.foot,Raid.plantDoor)<82?Raid.DeepNames[r.district]+" 진입":V.Distance(r.foot,Raid.boat)<79?Raid.YardExits[r.district]+" 반출":V.Distance(r.foot,Raid.tower)<80&&!r.signalOff?"경보 차단":r.YardCache(r.foot)!=null?"수색":"";
-  if(tip!="")Hint(Key(10)+(tip.Contains("진입")||tip.Contains("반출")?" 길게   ":"   ")+tip,640,601,232);
-  if(r.confirm>0)Bar(552,645,176,6,r.confirm/(tip.Contains("진입")?.75f:2),gold);
+  string tip=V.Distance(r.foot,Raid.plantDoor)<82?Raid.DeepNames[r.district]+" 진입":V.Distance(r.foot,Raid.boat)<79?Raid.YardExits[r.district]+" 반출":V.Distance(r.foot,Raid.tower)<80?(!r.signalOff?"경보 차단":r.rescueCall?"구조 취소":r.marks>=2?"구조 요청":"구조 조건  "+r.marks+" / 2 처치"):r.YardCache(r.foot)!=null?"수색":"";
+  if(tip!="")Hint(tip.StartsWith("구조 조건")?tip:Key(10)+(tip.Contains("반출")?" 길게   ":"   ")+tip,640,601,232);
+  if(r.confirm>0)Bar(552,645,176,6,r.confirm/(r.rescueCall?1.5f:2),gold);
   if(r.usingItem!=null)Hint(r.usingItem.Info.name+" "+r.useTime.ToString("0.0"),640,142,216);
   V m=CursorInField(Input.mousePosition,Screen.width,Screen.height);
   float gap=6+r.bloom*2+(Held(20)?0:4);
@@ -269,7 +278,7 @@ public partial class Floodline {
  void DrawProjectile(Raid.Shot s,V up){
   var before=GUI.matrix;
   GUI.matrix=before*Matrix4x4.TRS(s.p+up,Quaternion.Euler(0,0,Atan2(s.dir.y,s.dir.x)*Rad2Deg),Vector3.one);
-  if(s.model<0){
+  if(s.model<0||s.model==5){
    GUI.matrix*=Matrix4x4.Rotate(Quaternion.Euler(0,0,-135));
    Pic("ArrowFlight",-24,-24,48,48);
   }else if(s.model==4)Pic("PlasmaFlight",-55,-33,110,66);

@@ -56,6 +56,7 @@ public partial class Floodline:MonoBehaviour {
  }
  void ResetRun(){
   r=new Raid(qa?0:Random.Range(0,600),qa);r.Load(!qa);broadcast.Stop();r.taunt=Speak;r.cue=Sound;r.effect=Impact;r.damaged=DismissInventory;
+  forkOpen=false;journey=0;passage=0;
   unarmedTip=arrivalTag=0;suggestLayout=false;placing=placed=0;home=!qa;arrival=0;walkTo=-1;position=new V(640,459);
   paused=false;OpenBag(false);fx=shake=flash=duck=0;
  }
@@ -79,6 +80,126 @@ public partial class Floodline:MonoBehaviour {
  }
  void Fade(float d){if(r.freeze<=0){fx-=d;shake=Max(0,shake-d*48);flash-=d;}}
  float unarmedTip;
+ int forkIndex,journey;
+ float passage;
+ bool forkOpen;
+ Rect RouteCard(int i)=>new Rect(171+i*320,132-(forkIndex==i?12:0),298,396);
+ bool RailRun=>journey==1&&r.district==2;
+ bool ducked,boarded;
+ float boardAt;
+ void TrainInput(float previous,bool low,bool leap){
+  if(previous<.35f&&passage>=.35f)Sound("train_horn",.34f);
+  if(passage>=1.05f&&passage<1.83f&&low)ducked=true;
+  if(!boarded&&passage>=2.42f&&passage<=3.58f&&leap){
+   boarded=true;boardAt=passage;Sound("air",.66f);
+  }
+  if(!boarded&&(int)(previous*5)!=(int)(passage*5))Sound("stepB",.34f);
+  if(passage<4.84f)return;
+  if(r.ChooseRoad(1)){
+   if(boarded){
+    r.foot=new V(326,460);
+    r.Scatter(r.foot+V.right*48,ducked?64:16,15);
+   }
+   r.entry=.85f;
+  }
+  journey=0;passage=0;
+ }
+ void TrainFilm(){
+  float t=passage;
+  float q=boarded?Clamp01((t-boardAt)/.69f):0;
+  float door=700-t*70+Max(t-3.45f,0)*Max(t-3.45f,0)*260;
+  float strideX=225+64*Min(t,3.6f);
+  float player=Lerp(strideX,door,SmoothStep(0,1,q));
+  Pic("Districts",-94*t,-24,1820,760,2,3,1);
+  Box(0,0,1280,720,new Color(.01f,.03f,.04f,.4f));
+  Pic("TransferTrain",door-130,151,1342,438);
+  LightPool(new V(door,414),246,361,new Color(1,.61f,.15f,.33f));
+  for(int j=0;j<4;j++)Slice("Approach",new Rect(0,.66f,1,.34f),new Rect(j*572-Repeat(t*460,572),564,600,210),Color.white);
+  float beam=1240-532*t;
+  if(t<2.4f){
+   Pic("Shelters",beam-84,161,160,298,3,2,3);
+   LightPool(new V(beam,453),154,46,new Color(1,.24f,.08f,.9f));
+  }
+  var old=GUI.matrix;
+  GUI.matrix=old*Matrix4x4.Translate(new Vector3(player-265,-q*63-338*q*(1-q)));
+  Actor(false,0);GUI.matrix=old;
+  Box(0,0,1280,54,Color.black);Box(0,666,1280,54,Color.black);
+  if(t<1.83f)Hint(ducked?"통과":Key(3)+"   몸 낮추기",640,90,214);
+  else if(!boarded&&t<3.58f)Hint(t<2.42f?"승차 준비":Key(8)+"   뛰어오르기",640,90,230);
+  else if(t>3.6f)Hint(boarded?ducked?"화물 확보 · 열차 탑승":"열차 탑승":"도보로 조차장 진입",640,90,258);
+  Box(0,0,1280,720,new Color(0,0,0,Clamp01(Max(1-t*5,(t-4.42f)*2.5f))));
+ }
+ bool Crossroads(){
+  if(journey>0){
+   float old=passage;
+   passage+=Min(.05f,Time.deltaTime);
+   if(RailRun){TrainInput(old,Held(3),Down(8));return true;}
+   if((int)(old*5)!=(int)(passage*5)&&passage<(Climb?1.3f:.68f))Sound("stepB",.32f);
+   if(!Climb&&old<.68f&&passage>=.68f)Sound("air",.42f);
+   if(passage>=1.58f){r.ChooseRoad(journey);journey=0;passage=0;}
+   return true;
+  }
+  if(!r.Gate||r.returning||inventory||paused||askLeave||!r.CanEdit||r.active!=null){forkOpen=false;return false;}
+  if(!forkOpen){forkIndex=0;forkOpen=true;r.evac=0;return true;}
+  if(Input.GetKeyDown(KeyCode.Escape)||Input.GetMouseButtonDown(1)||Input.GetMouseButtonDown(0)&&new Rect(551,588,178,45).Contains(CursorInField(Input.mousePosition,Screen.width,Screen.height))){
+   forkOpen=false;r.x=Raid.Exit-96;r.velocity=0;return true;
+  }
+  if(Input.GetKeyDown(KeyCode.LeftArrow)||Down(0))forkIndex=(forkIndex+2)%3;
+  if(Input.GetKeyDown(KeyCode.RightArrow)||Down(1))forkIndex=(forkIndex+1)%3;
+  var pointer=CursorInField(Input.mousePosition,Screen.width,Screen.height);
+  bool commit=Input.GetKeyDown(KeyCode.Return);
+  for(int i=0;i<3;i++)if(RouteCard(i).Contains(pointer)){
+   if(Input.GetMouseButtonDown(0)){forkIndex=i;commit=true;}
+   else if(Input.GetAxisRaw("Mouse X")!=0||Input.GetAxisRaw("Mouse Y")!=0)forkIndex=i;
+  }
+  if(commit){
+   forkOpen=false;Sound("forgeClick",.5f);
+   if(forkIndex==2)r.ChooseRoad(3);
+   else{journey=forkIndex+1;passage=0;ducked=boarded=false;boardAt=0;}
+  }
+  return true;
+ }
+ bool Climb=>(r.district%2==1)==(journey==1);
+ void RoutePanel(){
+  Box(0,0,1280,720,new Color(.01f,.025f,.032f,.71f));
+  for(int i=0;i<3;i++){
+   Rect c=RouteCard(i);
+   Slice("ForkCards",new Rect((i+.006f)/3,0,.329f,1),c,i==forkIndex?Color.white:new Color(.69f,.71f,.74f));
+   if(i==forkIndex)Signal(6,new Rect(c.center.x-13,c.yMax+8,26,26));
+   Text(c.x,c.y+288,c.width,i==0?Raid.YardNames[r.district]:i==1?Raid.DeepNames[r.district]:"폐역 귀환",22,i==forkIndex?gold:ivory);
+   Text(c.x,c.y+333,c.width,i==0?r.bell?"경보 발령   ·   지원 사수":r.district==2?"열차 추격   ·   원거리":"야외 교전   ·   원거리":i==1?r.district==3?"수리기 가동   ·   근접":"심부 직행   ·   근접":"현재 전리품 반출",16,silver);
+  }
+  Control(new Rect(551,588,178,45),"Esc    돌아가기",0);
+ }
+ void ApproachFilm(){
+  if(RailRun){TrainFilm();return;}
+  float t=passage/1.58f;
+  float x=212+720*t;
+  float air=Clamp01((passage-.68f)/.82f);
+  float rise=Climb?Clamp01((x-354)/446)*206:112+300*air-524*air*air;
+  if(r.district==0)Pic("forest",-130*t,-40,1550,785);
+  else Pic("Districts",-130*t,-40,1550,785,2,3,r.district-1);
+  Box(0,0,1280,720,new Color(.03f,.04f,.05f,.35f));
+  if(Climb){
+   Slice("Approach",new Rect(0,.66f,1,.34f),new Rect(-92,Ground-29,520,175),Color.white);
+   Slice("Approach",new Rect(0,0,1,.58f),new Rect(324,Ground-294,533,320),Color.white);
+   Slice("Approach",new Rect(0,.66f,1,.34f),new Rect(802,Ground-237,540,185),Color.white);
+  }else Slice("Approach",new Rect(0,.66f,1,.34f),new Rect(-89,Ground-145,634,240),Color.white);
+  var old=GUI.matrix;
+  GUI.matrix=old*Matrix4x4.Translate(new Vector3(x-265,-rise));
+  Actor(false,0);
+  GUI.matrix=old;
+  Box(0,0,1280,54,Color.black);Box(0,666,1280,54,Color.black);
+  Box(0,0,1280,720,new Color(0,0,0,Clamp01(Max(1-t*8,(t-.81f)*5.3f))));
+ }
+ void FoeMeter(float x,float y,float ratio,bool boss){
+  float width=boss?159:96,height=boss?19:12;
+  float row=boss?.494f:r.district>=4?.805f:.195f;
+  Slice("FoeFrames",new Rect(0,row-.063f,1,.126f),new Rect(x-width/2,y-height/2,width,height),Color.white);
+  float w=width*.882f*Clamp01(ratio),left=x-width*.441f;
+  Box(left,y-height*.153f,w,height*.306f,red);
+  Box(left,y-height*.153f,w,1,new Color(1,.64f,.34f,.87f));
+ }
  void Update(){
   if(qa)return;
   if(home&&placing!=0){PlacementInput();return;}
@@ -93,6 +214,7 @@ public partial class Floodline:MonoBehaviour {
   }
   r.viewWidth=1280*WorldSpan;
   if(r.won&&!paused)return;
+  if(!home&&!results&&Crossroads())return;
   bool inMenu=MenuInput();
   if(home){
    if(!inMenu&&!inventory)WalkHome();

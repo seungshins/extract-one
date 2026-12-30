@@ -34,6 +34,8 @@ public sealed partial class Raid {
  bool follow;
  int chain,sequence;
  public int chainLeft=>chain;
+ public bool RepairActive=>Deep&&district==3&&Captain&&!signalOff&&
+   (watchers==null||System.Array.Exists(watchers,e=>e.drone&&e.hp>0));
  public bool bossBrace=>Captain&&state==State.Wind&&!charging&&t>Timing+.15f&&sequence%3==1&&chain>0;
  public bool charging,slam,lunge;
  public float waveX,waveDir,backstep;
@@ -122,7 +124,7 @@ public sealed partial class Raid {
  void Trigger(){
   sequence=chain=0;charging=slam=lunge=false;waveDir=backstep=0;pattern=NextPattern;
   foe=C+(pattern==0?335:pattern==1?185:15);enemyFace=-1;
-  life=MaxLife;
+  life=plant&&index==0&&signalOff?60:MaxLife;
   if(active!=null&&pattern!=0){
    foe=x+610;Announce();Sound("twig",.42f);To(State.Chase,0);return;
   }
@@ -162,9 +164,11 @@ public sealed partial class Raid {
    Sound("sword_clash",.77f);Sound("parry_ting",.61f);
    To(State.Open,1.18f);FX("parry",mid,.092f);
   }else if(blocking&&energy>=(slam?44:22)){
+   if(Captain&&!plant&&district==1)bell=true;
    energy-=slam?44:22;delay=.64f;blocks++;x=Max(55,x+enemyFace*17);
    Sound("guardWood",.61f);FX("block",mid,.041f);
   }else{
+   if(Captain&&!plant&&district==1)bell=true;
    if(!follow)To(State.Rest,2.15f);Cancel();hp-=(slam?46:38)-protection;bleed=true;bleedLeft=20;aidBuffer=heal=0;hit=.36f;buffer=swing=guard=0;
    x=Max(55,x+enemyFace*23);Sound("mace_hit",.83f);Sound("cutBody",.48f);
    damaged?.Invoke();FX("hurt",x,.063f);if(hp<=0)Lose();
@@ -179,7 +183,8 @@ public sealed partial class Raid {
    Sound("sword_clash",.72f);FX("block",(x+foe)/2,.055f);return;
   }
   if(Captain&&backstep>0)return;
-  life-=critical?counter:damage;if(!critical)normalHits++;
+  bool vent=Captain&&Deep&&district==3&&slam&&state==State.Rest;
+  life-=(critical?counter:damage)+(vent?24:0);if(!critical)normalHits++;
   flinch=.2f;Sound("cutBody",.77f);if(weapon>=0)Sound(critical?"mace_hit":"sword_clash",critical?.59f:.22f);
   FX(weapon<0?"block":critical?"riposte":"cut",foe,critical?.092f:.041f);
   if(life<=0){waveDir=0;charging=false;y=0;To(State.Down,.56f);Sound("collapse",.54f);follow=false;}
@@ -192,13 +197,16 @@ public sealed partial class Raid {
   if(freeze>0){freeze-=d;return;}
   link-=d;if(hit>0||step>0||swing<=0&&(k.block||k.low||k.evade||k.bag||k.search))link=0;
   time+=d;hit-=d;flinch-=d;guard-=d;lockout-=d;step-=d;stepCD-=d;delay-=d;buffer-=d;
+  if(recovery>0){hp=Min(100,hp+Min(d,recovery)*4);recovery=Max(0,recovery-d);}
   if(bleed){
    hp-=Min(d,bleedLeft)*(Built(23)?.3f:.6f);bleedLeft-=d;
    if(hp<=0){Lose();return;}
    if(bleedLeft<=0){bleed=false;heal=aidBuffer=0;if(usingItem?.id==15)Cancel();}
   }
   if(outdoor){YardTick(d,k);return;}
-  if(PassGate(d,k))return;
+  if(BackDoor&&k.search&&k.target==null&&!k.bag){BackOutside();return;}
+  if(!Gate||k.dir<0)returning=false;
+  if(RepairActive&&Live&&state!=State.Open&&state!=State.Rest&&life>0&&life<MaxLife)life=Min(MaxLife,life+d*4);
   Search(d,k);
   if(k.dir!=0||k.attack||k.block||k.evade||k.cancel||k.search||k.bag||!bleed){aidBuffer=heal=0;}
   if((aidBuffer>0||heal>0)&&gear.Find(15)!=null&&usingItem==null&&bleed&&hit<=0&&step<=0&&swing<=0){
@@ -249,7 +257,7 @@ public sealed partial class Raid {
   cam=Lerp(cam,Clamp(x-viewWidth*.390625f,0,2670-viewWidth),1-Exp(-7*d));
   hidden=sneak&&crouch>.74f&&Abs(x-C)<69&&(state==State.Patrol||state==State.Waiting);
   float last=foe;t-=d;
-    bool west=x<=85&&WestOpen,east=state==State.Clear&&x>=Exit-60;
+    bool west=x<=85&&WestOpen,east=(plant||returning)&&state==State.Clear&&x>=Exit-60;
   if((west||east)&&active==null&&usingItem==null){
    evac+=d;
    if(evac>=ExitSeconds){won=true;Bank();Sound("train_horn",.48f);return;}
@@ -264,7 +272,7 @@ public sealed partial class Raid {
     if(x>=C-(NextPattern==0?170:88)||active!=null&&!active.ground&&Abs(active.pos-C)<225&&searchAge>.65f)Trigger();break;
    case State.Patrol:
     foe-=155*d;
-    if(!hidden&&(Range<(sprint?254:sneak?94:174)*(Built(28)?.72f:1)||k.attack)){To(State.Chase,0);}
+    if(!hidden&&(Range<(district==0&&!plant&&Abs(x-C)<108?(sprint?295:sneak?67:135):sprint?254:sneak?94:174)*(Built(28)?.72f:1)||k.attack)){To(State.Chase,0);}
     else if(foe<C-172&&hidden)Advance(true);
     else if(t<=0)To(State.Chase,0);
     break;

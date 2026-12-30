@@ -87,7 +87,7 @@ public sealed class Loadout {
   public int id {get;internal set;}
   public readonly bool issued;
   public int qty=1;
-  public int Limit=>id switch{0 or 5=>10,15=>5,13=>2,_=>1};
+  public int Limit=>id switch{0 or 5=>10,15=>5,Arsenal.Serum=>3,13=>2,_=>1};
   public bool Accept(Thing other)=>this!=other&&id==other.id&&issued==other.issued&&qty+other.qty<=Limit;
   public Zone zone;public int x,y;public bool turned,reversed;
   public Loadout inner;
