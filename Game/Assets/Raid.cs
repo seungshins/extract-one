@@ -7,13 +7,14 @@ public sealed partial class Raid {
  public struct Keys {
   public Cache target;
   public float dir;
-  public bool enter,low,run,attack,block,press,aid,evade,search,cancel; public int pick;
+  public bool bag,enter,low,run,attack,block,press,aid,evade,search,cancel; public int pick;
  }
  public State state;
  public float x=140,y,foe,cam,time,hp=100,life=90,energy=100,heal,evac;
  public const float Window=.27f;
  public float velocity,exposed; public bool sprinting;
  public float stride,enemyStride,pace,enemyPace,crouch,brace,run;
+ public bool rising,linked;public float link;
  public float t,span,hit,flinch,swing,guard,lockout,freeze,step,stepCD;
  public bool hunter,hunted; public bool hidden,bleed,won,blocking,heavy,lit,feint;
  public int index,parries,kills,passes,blocks,normalHits,face=1,enemyFace=-1,pattern,turn;
@@ -33,14 +34,22 @@ public sealed partial class Raid {
  void Sound(string key,float volume)=>cue?.Invoke(key,volume);
  void FX(string id,float position,float stop){freeze=stop;effect?.Invoke(id,position,stop);}
  void To(State s,float duration){state=s;t=span=duration;}
- bool called;
+ bool called,wasBusy;
+ public bool Approaching=>Live&&(state==State.Patrol||state==State.Chase||state==State.Ambush||state==State.Wind);
+ void WarnSearch(bool busy){
+  if(busy&&Approaching&&!wasBusy&&Range<630){
+   if(!called&&state!=State.Wind){called=true;Sound("raiderCall",.86f);}
+   else Sound("foeStep",.76f);
+  }
+  wasBusy=busy&&Approaching;
+ }
  void Approach(float previous){
   if(!Live||Range>620)return;
   if(!called&&(state==State.Chase||state==State.Ambush||state==State.Wind&&!lit&&t>.68f)){
-   called=true;Sound("raiderCall",Lerp(.36f,.68f,InverseLerp(580,115,Range)));
+   called=true;Sound("raiderCall",Lerp(.64f,.8f,InverseLerp(580,115,Range)));
   }
   if((state==State.Chase||state==State.Patrol)&&Floor(previous*2)!=Floor(enemyStride*2))
-   Sound((int)Floor(enemyStride*2)%2==0?"foeStep":"foeLeaf",Lerp(.12f,.59f,InverseLerp(610,115,Range)));
+   Sound((int)Floor(enemyStride*2)%2==0?"foeStep":"foeLeaf",Lerp(.35f,.68f,InverseLerp(610,115,Range)));
  }
  void Advance(bool quiet){
   called=false;
@@ -54,6 +63,9 @@ public sealed partial class Raid {
   pattern=NextPattern;
   foe=C+(pattern==0?335:pattern==1?185:15);enemyFace=-1;
   life=MaxLife;
+  if(active!=null&&pattern!=0){
+   foe=x+610;Sound("twig",.42f);To(State.Chase,0);return;
+  }
   if(pattern==0){To(State.Patrol,4);Sound("bush_rustle",.6f);}
   else{
    start=foe;end=x+113;To(State.Ambush,pattern==1?.78f:.53f);
@@ -99,6 +111,7 @@ public sealed partial class Raid {
   if(hp<=0||won)return;
   if(k.attack)buffer=.17f;
   if(freeze>0){freeze-=d;return;}
+  link-=d;if(hit>0||step>0||swing<=0&&(k.block||k.low||k.evade||k.bag||k.search))link=0;
   time+=d;hit-=d;flinch-=d;guard-=d;lockout-=d;step-=d;stepCD-=d;delay-=d;buffer-=d;
   if(bleed){hp-=d*(Built(23)?1:2);if(hp<=0){Lose();return;}}
   if(PassGate(d,k))return;
@@ -116,7 +129,10 @@ public sealed partial class Raid {
   if(k.press&&weapon>=0&&free&&exposed<=0&&lockout<=0){guard=Timing;lockout=.43f;Sound("cloth",.33f);}
   blocking=k.block&&weapon>=0&&free&&exposed<=0;
   if(buffer>0&&free&&guard<=0){
-   heavy=state==State.Open&&Range<=175;swing=.42f;buffer=0;blocking=false;
+   heavy=state==State.Open&&Range<=175;
+   linked=!heavy&&weapon>=0&&link>0;
+   rising=linked&&!rising;
+   link=.66f;swing=.42f;buffer=0;blocking=false;
    Sound(heavy?"cutHeavy":"sword_swing",heavy?.78f:.48f);
   }
   if(swing>0){var old=swing;swing-=d;if(old>.26f&&swing<=.26f)Land();}
@@ -155,8 +171,8 @@ public sealed partial class Raid {
    case State.Waiting:
     // A noisy corpse search can draw one scavenger from the cleared side.
     if(!hunted&&active!=null&&active.body&&searchAge>.78f){
-     hunter=hunted=true;life=MaxLife;pattern=2;foe=Max(5,x-460);enemyFace=1;
-     Sound("twig",.74f);To(State.Chase,0);break;
+     hunter=hunted=true;life=MaxLife;pattern=2;foe=x-610;enemyFace=1;
+     Sound("twig",.44f);To(State.Chase,0);break;
     }
     if(x>=C-(NextPattern==0?170:88)||active!=null&&!active.ground&&Abs(active.pos-C)<225&&searchAge>.65f)Trigger();break;
    case State.Patrol:
@@ -185,6 +201,7 @@ public sealed partial class Raid {
   }
   float previous=enemyStride;
   enemyStride+=Abs(foe-last)/(state==State.Chase?195:145);
+  WarnSearch(k.bag||active!=null);
   Approach(previous);
   enemyPace=MoveTowards(enemyPace,state==State.Chase||state==State.Patrol?1:0,d*10);
  }

@@ -12,7 +12,7 @@ public class Forge {
   PlayerSettings.companyName="Extract One";PlayerSettings.productName="Floodline";
   PlayerSettings.fullScreenMode=FullScreenMode.Windowed;
   PlayerSettings.defaultScreenWidth=1280;PlayerSettings.defaultScreenHeight=720;
-  var result=BuildPipeline.BuildPlayer(new[]{path},"../Build-v08/ExtractOne.exe",BuildTarget.StandaloneWindows64,BuildOptions.None);
+  var result=BuildPipeline.BuildPlayer(new[]{path},"../Build-v09/ExtractOne.exe",BuildTarget.StandaloneWindows64,BuildOptions.None);
   if(result.summary.result!=BuildResult.Succeeded)throw new System.Exception("build failed");
  }
 }

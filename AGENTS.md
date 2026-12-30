@@ -11,3 +11,4 @@ v0.5의 출력은 Build-v05이며 008.md의 화면 전환 검사와 06-inventory
 009 이후 출력은 Build-v06, 수색 및 검격은 docs/qa/009.md 참조.
 010 출력은 Build-v07이다. 지역 전환 수정 시 07-turbine.md와 010.md를 확인한다.
 011 출력은 Build-v08이다. 08-civilization.md와 011.md, CampaignTests.cs에서 36개 시설 경로를 확인한다.
+012 출력은 Build-v09이다. 012.md 및 DetailChecks.cs에서 수색 중 경고와 연속 공격을 확인한다.

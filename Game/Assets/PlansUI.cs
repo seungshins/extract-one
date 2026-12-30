@@ -40,8 +40,8 @@ public partial class Floodline {
   bool home=r.AtCamp&&!results,open=r.Unlocked(z),built=r.Built(id),ready=r.Ready(id);
   var p=Raid.Plans[id];
   for(int i=0;i<6;i++){
-   Rect b=ZoneButton(i);ButtonSkin(b,"0"+(i+1)+"   "+Raid.Areas[i]+(r.Unlocked(i)?"":"   · 잠김"));
-   if(i==z)Rim(b,gold,2);
+   Rect b=ZoneButton(i);Plate(b,"0"+(i+1)+"   "+Raid.Areas[i]+(r.Unlocked(i)?"":"   · 잠김"));
+   if(i==z)Signal(6,new Rect(b.x+7,b.y+12,21,23));
   }
   Caption(50,181,400,"출격지    /    "+Raid.Areas[z],20,ivory);
   Rect image=new Rect(50,230,388,178);
@@ -49,12 +49,14 @@ public partial class Floodline {
   Caption(50,419,390,Raid.Rooms[z,0]+"   →   "+Raid.Rooms[z,1]+"   →   "+Raid.Rooms[z,2],15,silver);
   Caption(50,464,385,z==0?"주요 반출품   ·   판스프링 / 인증 칩 포함":"주요 반출품",15,silver);
   for(int i=0;i<6;i++)Item(Raid.Finds[z,i],50+i*63,503,52);
-  ButtonSkin(Dispatch,!open?Raid.Plans[z*6].name+" 필요":!home?"입구에서 선택":Raid.Areas[z]+" 출격 준비   →",open&&home);
+  Plate(Dispatch,!open?Raid.Plans[z*6].name+" 필요":!home?"입구에서 선택":Raid.Areas[z]+" 출격 준비   →",open&&home);
   Caption(472,181,320,"아지트 시설     "+r.BuildCount+" / 36",20,ivory);
   for(int i=0;i<6;i++){
    int n=z*6+i+1;Rect b=FacilityButton(i);
-   Fill(b,n==id?new Color(.16f,.22f,.19f):cell);Rim(b,n==id?gold:b.Contains(mouse)?jade:seam);
-   Caption(b.x+13,b.y+11,211,n.ToString("00")+"     "+Raid.Plans[n].name,17,n==id?gold:ivory);
+   if(n==id||b.Contains(mouse))Fill(b,new Color(.2f,.21f,.15f,.79f));
+   Box(b.x,b.yMax,b.width,1,seam);
+   Signal(r.Built(n)?6:7,new Rect(b.x+8,b.y+16,24,25));
+   Caption(b.x+42,b.y+11,211,n.ToString("00")+"     "+Raid.Plans[n].name,17,n==id?gold:ivory);
    Caption(b.x+180,b.y+12,114,r.Built(n)?"가동":n==1||r.Ready(n)?"준비":"잠김",14,r.Built(n)?jade:silver,TextAnchor.MiddleRight);
   }
   Caption(826,181,390,p.name,22,ivory);
@@ -63,7 +65,7 @@ public partial class Floodline {
   if(id==1){
    Caption(826,300,390,"침수림 차단기 조사 후 반출",17,ivory);
    Caption(826,355,390,"구리선 2개   ·   코일 1개   ·   3 토큰",16,silver);
-   ButtonSkin(BuildButton,"발전기 관리");return;
+   Plate(BuildButton,"발전기 관리");return;
   }
   Caption(826,292,390,!open?Raid.Plans[z*6].name+" 필요":"선행   /   "+Requirements(),15,built||ready?jade:amber);
   if(id%6==0)Caption(826,334,390,Raid.Missions[z]+(r.Completed(z)?"    완료":z==0?"   ·   세 번째 가방":"   ·   동쪽 단말기 조사 후 반출"),15,r.Completed(z)?jade:gold);
@@ -77,7 +79,7 @@ public partial class Floodline {
   }
   Caption(826,482,395,"수급   /   "+sources,14,silver);
   Caption(826,526,380,"건설 비용   "+p.price+" 토큰",17,r.tokens>=p.price?jade:gold);
-  ButtonSkin(Donate,r.paid[id]>=p.count?"납품 완료":"재료 납품",home&&ready&&r.paid[id]<p.count&&r.Stocked(p.part));
-  ButtonSkin(BuildButton,built?"가동 중":"건설",home&&ready&&r.paid[id]>=p.count&&r.tokens>=p.price&&(id%6!=0||r.Completed(z)));
+  Plate(Donate,r.paid[id]>=p.count?"납품 완료":"재료 납품",home&&ready&&r.paid[id]<p.count&&r.Stocked(p.part));
+  Plate(BuildButton,built?"가동 중":"건설",home&&ready&&r.paid[id]>=p.count&&r.tokens>=p.price&&(id%6!=0||r.Completed(z)));
  }
 }

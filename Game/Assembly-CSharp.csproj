@@ -55,12 +55,14 @@
     <Compile Include="Assets\Loot.cs" />
     <Compile Include="Assets\InventoryView.cs" />
     <Compile Include="Assets\StationTests.cs" />
+    <Compile Include="Assets\SignalUI.cs" />
     <Compile Include="Assets\Departure.cs" />
     <Compile Include="Assets\RouteTests.cs" />
     <Compile Include="Assets\DepotUI.cs" />
     <Compile Include="Assets\VideoSettings.cs" />
     <Compile Include="Assets\PlansUI.cs" />
     <Compile Include="Assets\InventoryTests.cs" />
+    <Compile Include="Assets\DetailChecks.cs" />
     <Compile Include="Assets\CampaignTests.cs" />
     <Compile Include="Assets\Civilization.cs" />
     <Compile Include="Assets\Field.cs" />

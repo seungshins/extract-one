@@ -41,9 +41,10 @@ public partial class Floodline:MonoBehaviour {
   bool step=id=="foeStep"||id=="foeLeaf";
   bool threat=step||id=="raiderCall"||id=="twig"||id=="sword_draw"||id=="bush_rustle"||id=="chime";
   v.panStereo=threat?Direction(r.foe-r.x):0;
-  if(threat&&inventory)gain*=1.19f;
+  if(threat&&inventory)gain=Min(.98f,gain*(step?1.28f:1.12f));
+  if(inventory&&id=="cloth")gain*=.35f;
   if(id=="raiderCall")duck=.65f;
-  if(step){v.pitch*=.83f;id=id=="foeStep"?"stepB":"steps_leaves";}
+  if(step){v.pitch*=.9f;duck=Max(duck,.34f);}
   v.PlayOneShot(clips[id],gain);
   if(id=="chime"||id=="twig")duck=.44f;
  }
@@ -57,10 +58,10 @@ public partial class Floodline:MonoBehaviour {
   if(qa)return;
   if(MenuInput()||r.won||r.hp<=0)return;
   float d=Min(.05f,Time.deltaTime);duck-=d;
-  ambient.volume=MoveTowards(ambient.volume,duck>0?.045f:inventory||r.plant?.075f:.16f,d*.85f);
+  ambient.volume=MoveTowards(ambient.volume,duck>0?.025f:inventory?.042f:r.plant?.075f:.16f,d*.85f);
   Fade(d);
   if(inventory){
-   r.Tick(d,new Raid.Keys());
+   r.Tick(d,new Raid.Keys{bag=true});
    if(r.won||r.hp<=0)OpenBag(false);
    return;
   }
@@ -76,9 +77,8 @@ public partial class Floodline:MonoBehaviour {
   foreach(var c in r.caches){
    if(!c.Accessible||Abs(c.pos-r.x)>=79)continue;
    float px=c.pos-r.cam;
-   if(!new Rect(px-(c.body?95:30),Ground-55,c.body?194:60,66).Contains(mouse)&&
-     !new Rect(px-13,Ground-(c.body?82:59),26,26).Contains(mouse))continue;
-   if(new Rect(px-12,Ground-(c.body?81:58),24,24).Contains(mouse))return c;
+   if(Marker(c).Contains(mouse))return c;
+   if(!new Rect(px-(c.body?95:30),Ground-55,c.body?194:60,66).Contains(mouse))continue;
    float delta=Abs(mouse.x-px);
    if(delta<dist){best=c;dist=delta;}
   }

@@ -42,10 +42,15 @@ public partial class Floodline{
   if(wind&&r.feint)hold-=.4f*Exp(-Pow((r.P-.52f)*11,2));
   float release=enemy&&r.state==State.Rest?Clamp01(1-r.P*2.3f):!enemy&&r.swing>0?Clamp01(r.swing/.21f):1;
   float extend=swing<0?0:SmoothStep(0,1,swing)*release;
+  float elapsed=.42f-r.swing;
+  float cut=!enemy&&r.swing>0?Sin(PI*Clamp01((elapsed-.04f)/.29f)):0;
+  if(!enemy)extend=cut;
   float walk=pace*(1-run)*(1-low)*(1-guard)*(1-hurt)*(1-dodge)*(1-extend);
   float bob=Cos(phase*2);
   V hip=new V(-10*low,-92+39*low+pace*(3+(2+run*2)*bob)-walk*(7-1.2f*bob)+hurt*8+18*dodge);
   float lean=7-7*walk+pace*(5+13*run)+low*29+extend*17-33*hurt+16*dodge-hold*11;
+  hip+=new V(7*cut,cut*(r.rising?-2:6));
+  lean-=r.rising?cut*11:0;
   V up=new V(Sin(lean*Deg2Rad),-Cos(lean*Deg2Rad));
   V shoulder=hip+up*49;
   bool armor=enemy||r.protection>0;
@@ -57,6 +62,7 @@ public partial class Floodline{
    float dx=f<.5f?1-4*f:-1+2*SmoothStep(0,1,strideT)-Sin(strideT*2*PI)*.24f;
    float lift=Max(0,-Sin(f*PI*2));lift*=lift;
    V foot=new V(Lerp(side*(23+low*8),dx*reach,pace),-8-lift*(15-5*walk+run*23-low*8)*pace);
+   foot.x+=side*9*cut;
    foot+=new V(side*16,-(i==0?8:41))*jump;
    V knee=Joint(hip,foot,46,-1);
    Bone(8,hip,knee,26,shade);Bone(9,knee,foot,20,shade);
@@ -75,6 +81,7 @@ public partial class Floodline{
   Piece(15,shoulder+new V(-32,2+Sin(r.time*6)*3),63,21,pace*15-10);
   Piece(0,shoulder+up*21+new V(4,0),enemy?39:34,41,lean*.42f-5);
   V backHand=hip+new V(30-20*walk-Cos(phase-.18f)*22*pace,-18+16*walk-guard*19-run*11);
+  backHand=V.Lerp(backHand,hip+new V(-29,-5),cut);
   V elbow=Joint(shoulder,backHand,29,1);
   Bone(4,shoulder,elbow,18,.72f);Bone(5,elbow,backHand,16,.72f);Piece(6,backHand,15,14,0,.72f);
   V hand=hip+new V(35-10*walk+Cos(phase-.18f)*15*pace,-16+11*walk-run*5);
@@ -83,10 +90,9 @@ public partial class Floodline{
   hand=V.Lerp(hand,shoulder+new V(18,-40),hold);angle=Lerp(angle,-59,hold);
 
   if(enemy){hand=V.Lerp(hand,shoulder+new V(60,11),extend);angle=Lerp(angle,102,extend);}
-  else if(swing>=0){
-   float elapsed=.42f-r.swing;
-   float weight=SmoothStep(0,1,elapsed/.068f)*SmoothStep(0,1,r.swing/.165f);
-   var pose=CutPose(shoulder,elapsed);
+  else if(swing>=0||r.link>0){
+   float weight=(r.linked?1:SmoothStep(0,1,elapsed/.065f))*SmoothStep(0,1,r.link/.19f);
+   var pose=CutPose(shoulder,elapsed,r.rising);
    hand=V.Lerp(hand,pose.grip,weight);angle=Lerp(angle,pose.angle,weight);
   }
   hand=V.Lerp(hand,hip+new V(14,0),hurt);angle=Lerp(angle,151,hurt);
@@ -104,8 +110,16 @@ public partial class Floodline{
    }
    DrawSteel(shoulder,hand,blade,reach,.42f-r.swing);
   }
-  if(enemy||r.weapon>=0)Piece(12,hand+blade*(enemy?47:r.weapon==11?46:38),enemy?29:r.weapon==11?25:18,enemy?138:r.weapon==11?132:105,angle);
-  Piece(6,hand,18,16,angle);
+  if(enemy)Piece(12,hand+blade*47,29,138,angle);
+  else if(r.weapon>=0){
+   float length=r.weapon==11?132:105;
+   float width=r.weapon==11?25:19;
+   float turnEdge=SmoothStep(0,1,elapsed/.057f);
+   float roll=1-2*(r.rising?turnEdge:r.linked?1-turnEdge:0)*SmoothStep(0,1,r.link/.17f);
+   GUI.matrix=root*Matrix4x4.TRS(hand,Quaternion.Euler(0,0,angle),Vector3.one);
+   Pic("Rook12",-width*Max(.32f,Abs(roll))/2,-length*.81f,width*Max(.32f,Abs(roll)),length,1,1,0,roll<0);
+  }
+  Piece(6,hand,18,16,enemy?angle:angle-90);
   if(wind&&r.lit){
    V tip=hand+blade*115;
    float pulse=Clamp01(r.t/r.Timing);

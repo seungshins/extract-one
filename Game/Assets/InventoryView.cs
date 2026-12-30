@@ -245,18 +245,18 @@ public partial class Floodline {
  void DrawBag(){
   Fill(new Rect(0,0,1280,720),new Color(.018f,.036f,.038f,.93f));
   Box(46,98,1188,1,seam);Box(46,655,1188,1,seam);
-  if(!planning){Box(468,123,1,511,seam);Box(854,123,1,511,seam);}
+  if(!depot)Box(468,123,1,511,seam);if(!planning)Box(854,123,1,511,seam);
   Icon(1,45,29,56);
   Caption(114,37,194,depot?"폐역 기지":"장비와 가방",27,ivory);
-  ButtonSkin(StationTab,depot?"장비로 복귀":"폐역 기지");
-  ButtonSkin(PlanTab,planning?"보급 · 발전기":"시설 · 출격");
+  Plate(StationTab,depot?"장비로 복귀":"폐역 기지");
+  Plate(PlanTab,planning?"보급 · 발전기":"시설 · 출격");
   Caption(642,42,218,depot?"폐역   /   T"+r.Level:r.slots+" / "+r.gear.Capacity+" 칸",18,silver);
-  Caption(882,42,284,planning?r.tokens+" 토큰     $ "+r.dollars.ToString("N0"):"반출 가치    $ "+r.cash.ToString("N0"),18,amber);
+  Caption(882,42,284,depot?r.tokens+" 토큰     $ "+r.dollars.ToString("N0"):"반출 가치    $ "+r.cash.ToString("N0"),18,amber);
   ButtonSkin(CloseRect,"×");
   if(planning)DrawPlans();else if(depot)DrawStation();else {DrawEquipment();DrawRight();if(Inside!=null)DrawInner();}
   if(dragging&&grab!=null)DrawDrag();
   if(!depot&&!results&&r.Live&&alertUntil<=Time.unscaledTime){
-   Caption(48,667,420,Key(7)+"  방어     "+Key(8)+"  회피     "+Key(5)+"  공격",16,ivory);
+   Caption(48,667,420,"Esc  닫기      "+Key(7)+"  방어      "+Key(8)+"  회피",16,ivory);
   }
   if(alertUntil>Time.unscaledTime)Caption(48,667,1180,alert,16,gold,TextAnchor.MiddleCenter);
   else if(r.left>0||r.usingItem!=null)Caption(48,667,1180,"진행 중   "+Max(r.useTime,r.left).ToString("0.0")+"초",17,gold,TextAnchor.MiddleCenter);

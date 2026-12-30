@@ -48,3 +48,6 @@ OpenAI Sound 신규 효과 raiderCall. 생성 1.1초, 별도 시드·버전 미�
 생성 설명 — Isolated video game vocal sound effect. One short fierce nonverbal attack yell from a gritty adult male raider, explosive raspy guttural onset immediately, a single forceful breath lasting half a second, then silence. Dry close mono recording. No words, no other sounds, no music or reverb.
 
 적별 첫 추격·급습에 한 번 재생한다. 순찰과 추격 발걸음은 FoleyKit stepB와 steps_leaves를 낮은 음높이로 교대한다. 거리별 게인과 좌우 패닝을 적용하고 가방이 열리면 위협음을 19% 높이며 환경음을 줄인다. 패링은 기존 chime 신호에 맞춘다.
+
+## 012 · 접근음과 대응
+tools/footfalls.py는 기존 FoleyKit 0.3.0 CC0 steps_gravel(33), steps_leaves(41)에 land(4)를 0.64배로 더하고 모노로 압축한다. 44.1kHz 16비트 220ms 단발 두 종. 발소리 단독 청음 완료. 적 발소리는 이동 주기마다 좌우 패닝과 거리 게인을 적용한다. 가방을 열면 발소리 1.28배, 위협음 1.12배, 수색음 0.35배, 숲 환경음 0.042 이하. 수색으로 접근하는 적은 첫 인지 때 기합을 낸다. 실제 플레이에서 다른 소리와 섞일 때의 판별률은 미검증.

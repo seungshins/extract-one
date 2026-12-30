@@ -22,10 +22,10 @@ public partial class Floodline{
   Box(x-3,y-3,w+6,h+6,Color.black);Box(x-2,y-2,w+4,h+4,brass);
   Box(x-1,y-1,w+2,h+2,night);Box(x,y,w*Clamp01(n),h,c);
   Box(x,y,w*Clamp01(n),2,new Color(1,.91f,.72f,.42f));
-  Box(x,y+h-3,w*Clamp01(n),3,new Color(0,0,0,.21f));Stud(x+w+1,y+h/2,h*.68f,brass);
+  Box(x,y+h-3,w*Clamp01(n),3,new Color(0,0,0,.21f));
  }
  void Hint(string s,float x,float y,float w){
-  x=Clamp(x,w/2+10,1270-w/2);Frame(x-w/2,y,w,36);Text(x-w/2,y+2,w,s,16,paper);
+  w+=20;x=Clamp(x,w/2+10,1270-w/2);Signal(4,new Rect(x-w/2,y-4,w,45));Text(x-w/2,y+2,w,s,16,paper);
  }
  void Hud(){
   if(inventory){DrawBag();if(paused)Controls();return;}
@@ -37,14 +37,17 @@ public partial class Floodline{
   if(r.heal>0)Bar(76,138,120,6,r.heal/r.Treatment,gold);
   if(r.hidden)Hint("은폐 중",r.x-r.cam,Ground-206,115);
   if(r.blocking)Icon(3,25,151,38);
-  Frame(1091,32,99,35);Icon(1,1055,16,67);Text(1113,33,73,r.slots+" / "+r.gear.Capacity,16,paper);
+  Signal(4,new Rect(1085,29,115,42));Icon(1,1055,16,67);Text(1113,33,73,r.slots+" / "+r.gear.Capacity,16,paper);
   Icon(5,1208,23,48);
   if(Gear.Contains(mouse)&&!paused)Hint("설정",1208,87,105);
   if(Bag.Contains(mouse)&&!paused&&!inventory)Hint(Key(13)+"   가방",1112,87,155);
   if(muted)Text(1180,90,86,"무음",14,paper);
-  Box(543,41,194,4,night);Box(543,42,194,1,brass);
-  for(int i=0;i<4;i++)Stud(543+i*64.7f,43,8,i<=r.index?gold:night);
-  Icon(2,523+194*Clamp01(r.x/Raid.Exit),20,41);
+  Signal(5,new Rect(482,31,316,24));
+  for(int i=0;i<4;i++){
+   float node=511+i*86;bool lit=i<=r.index;
+   Signal(lit?6:7,new Rect(node-9,33,18,20));
+  }
+  Icon(2,490+258*Clamp01(r.x/Raid.Exit),22,42);
   if(r.district>0)Text(452,57,376,Raid.Areas[r.district]+"   /   "+r.Sector,16,paper);
   else if(r.plant)Text(477,57,326,"폐수력발전소   /   "+r.Sector,16,paper);
   if(r.Gate&&!r.won&&r.hp>0){
@@ -73,7 +76,7 @@ public partial class Floodline{
    }
   }else if(!r.hidden&&(!r.Live||r.Range>220)){
    var nearby=r.Near();
-   if(nearby!=null)Hint(Key(10)+(nearby.body?"   시체  ·  ":"   가방  ·  ")+nearby.Status,nearby.pos-r.cam,Ground-232,208);
+   if(nearby!=null)CacheLabel(nearby);
    else if(r.index==0&&Abs(r.x-r.C)<72)Hint(Key(3)+"   숨기",r.x-r.cam,Ground-229,147);
   }
   if(r.full>0)Hint("빈칸 부족",640,272,145);

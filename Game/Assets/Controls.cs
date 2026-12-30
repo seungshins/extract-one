@@ -39,6 +39,7 @@ public partial class Floodline {
  static Vector2 CursorInField(Vector2 px,float w,float h){
   float ratio=Min(w/1280f,h/720f);return new Vector2((px.x-w*.5f)/ratio+640,(h*.5f-px.y)/ratio+360);
  }
+ void DismissInventory()=>OpenBag(false);
  bool MenuInput(){
 
   mouse=CursorInField(Input.mousePosition,Screen.width,Screen.height);
@@ -56,8 +57,8 @@ public partial class Floodline {
    return true;
   }
   if(Input.GetKeyDown(K.Escape)||Down(17)){
-   if(inventory&&Inside!=null){innerBag=null;Unselect();return true;}
-   if(inventory&&!paused)OpenBag(false);else paused=!paused;return true;
+   if(inventory&&!paused){DismissInventory();return true;}
+   paused=!paused;return true;
   }
   if(paused){
    if(click){

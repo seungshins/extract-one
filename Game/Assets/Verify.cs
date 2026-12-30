@@ -126,7 +126,7 @@ public partial class Floodline{
    k=new Raid.Keys{dir=1};Step(85);yield return Shot(702);
    r.x=1950;r.cam=1390;r.index=2;r.state=State.Waiting;k=default;Step(38);yield return Shot(703);
   }
-  ResetRun();for(int i=0;i<10;i++)RouteTest(i,30<<(i%3));yield return CampaignTests();Debug.Log("CHECK done");
+  ResetRun();for(int i=0;i<10;i++)RouteTest(i,30<<(i%3));yield return CampaignTests();yield return DetailChecks();Debug.Log("CHECK done");
   if(show&&System.Array.IndexOf(System.Environment.GetCommandLineArgs(),"-play")>=0){qa=false;LoadBindings();ResetRun();yield break;}Application.Quit();
  }
 }

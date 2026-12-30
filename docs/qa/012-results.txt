@@ -1,0 +1,183 @@
+CHECK search-exposes PASS
+CHECK cancel PASS
+CHECK take PASS
+CHECK extract PASS
+CHECK death-loss PASS
+CHECK cover PASS
+CHECK counter PASS
+CHECK normal PASS
+CHECK corpse PASS
+CHECK hold PASS
+CHECK hit PASS
+CHECK heal PASS
+CHECK reinjury PASS
+CHECK pursuit PASS
+CHECK interrupted PASS
+CHECK acceleration PASS
+CHECK sprint PASS
+CHECK kneel PASS
+CHECK ambush PASS
+CHECK evade PASS
+CHECK leave-exit PASS
+CHECK bank-once PASS
+CHECK sprint-vulnerable PASS
+CHECK brake PASS
+CHECK glint PASS
+CHECK glint-parry PASS
+CHECK reaction-30 PASS
+CHECK reaction-60 PASS
+CHECK reaction-120 PASS
+CHECK swap-controls PASS
+CHECK reload-controls PASS
+CHECK restore-controls PASS
+CHECK approach-once PASS
+CHECK footstep-distance PASS
+CHECK loot-break-parry PASS
+CHECK steel-12 PASS
+CHECK steel-11 PASS
+CHECK pointer-2560 PASS
+CHECK pointer-1920 PASS
+CHECK pointer-3440 PASS
+CHECK starter-capacity PASS
+CHECK four-footprints PASS
+CHECK drag-overlap-rollback PASS
+CHECK drag-legal PASS
+CHECK drag-boundary PASS
+CHECK select-right-click PASS
+CHECK rotate PASS
+CHECK slot-mismatch PASS
+CHECK full-pack-locked PASS
+CHECK pack-attach PASS
+CHECK pack-detach PASS
+CHECK fragmented-no-fit PASS
+CHECK auto-pack PASS
+CHECK full-upgrade-preview PASS
+CHECK full-upgrade PASS
+CHECK downgrade-rollback PASS
+CHECK loot-start-delay PASS
+CHECK loot-abort PASS
+CHECK loot-wear PASS
+CHECK armor-stats PASS
+CHECK blade-stats PASS
+CHECK no-farming-starter PASS
+CHECK bank-grid-pages PASS
+CHECK stash-drag PASS
+CHECK no-double-withdraw PASS
+CHECK no-starter-deposit PASS
+CHECK unequip-then-return PASS
+CHECK no-field-bank PASS
+CHECK med-start PASS
+CHECK med-interrupt PASS
+CHECK med-complete PASS
+CHECK canteen PASS
+CHECK issued-no-laundering PASS
+CHECK drop-recover PASS
+CHECK successful-bank-reload PASS
+CHECK carried-loss-reload PASS
+CHECK random-grid-3600 PASS
+CHECK inventory-I PASS
+CHECK scaled-pointer-0.8 PASS
+CHECK scaled-pointer-0.9 PASS
+CHECK scaled-pointer-1 PASS
+CHECK click-corpse PASS
+CHECK hidden-loot PASS
+CHECK reveal PASS
+CHECK single-click-receive PASS
+CHECK pack-window PASS
+CHECK rotate-source-inner PASS
+CHECK protect-contents PASS
+CHECK no-loop PASS
+CHECK deposit-inner PASS
+CHECK occupied-reject PASS
+CHECK corpse-issued PASS
+CHECK corpse-revisit PASS
+CHECK inner-storage PASS
+CHECK restore-issued PASS
+CHECK corpse-marker-cleared PASS
+CHECK bank-inner-only PASS
+CHECK loss-inner PASS
+CHECK switch-cancel PASS
+CHECK switch-no-credit-yet PASS
+CHECK switch-paid PASS
+CHECK switch-loss PASS
+CHECK generator-gated PASS
+CHECK sale-confirm PASS
+CHECK sale-one PASS
+CHECK partial-delivery PASS
+CHECK delivery-exclusive PASS
+CHECK restore-once PASS
+CHECK supply-trade PASS
+CHECK no-remote-trade PASS
+CHECK armor-hit PASS
+CHECK cancel-equip PASS
+CHECK hit-cancel-equip PASS
+CHECK restart-confirm PASS
+CHECK restart-cancel PASS
+CHECK restart-clear PASS
+CHECK protect-report PASS
+CHECK gate-release PASS
+CHECK plant-bleed PASS
+CHECK plant-loss PASS
+CHECK route-0-30 PASS
+CHECK route-1-60 PASS
+CHECK route-2-120 PASS
+CHECK route-3-30 PASS
+CHECK route-4-60 PASS
+CHECK route-5-120 PASS
+CHECK route-6-30 PASS
+CHECK route-7-60 PASS
+CHECK route-8-120 PASS
+CHECK route-9-30 PASS
+CHECK district-0-run-6 PASS
+CHECK district-1-run-11 PASS
+CHECK district-2-run-17 PASS
+CHECK district-3-run-25 PASS
+CHECK district-4-run-36 PASS
+CHECK district-5-run-49 PASS
+CHECK campaign PASS
+CHECK locked-dispatch PASS
+CHECK unlocked-dispatch PASS
+CUE 0 0.017 raiderCall 0.86 0.78
+CUE 0 0.500 foeLeaf 0.49 0.76
+CUE 0 0.967 foeStep 0.54 0.70
+CUE 0 1.433 foeLeaf 0.59 0.64
+CUE 0 1.900 foeStep 0.64 0.59
+CUE 0 2.117 sword_draw 0.39 0.55
+CUE 0 2.733 chime 0.68 0.55
+WARNING 0 start=0.02 hit=3.00 lead=2.98 steps=4
+CHECK threat-0 PASS
+CUE 1 0.650 twig 0.42 0.78
+CUE 1 0.650 raiderCall 0.86 0.78
+CUE 1 0.650 foeStep 0.35 0.78
+CUE 1 0.733 foeLeaf 0.37 0.78
+CUE 1 1.050 foeStep 0.43 0.78
+CUE 1 1.367 foeLeaf 0.49 0.75
+CUE 1 1.700 foeStep 0.56 0.67
+CUE 1 2.017 foeLeaf 0.63 0.60
+CUE 1 2.267 sword_draw 0.39 0.55
+CUE 1 2.733 chime 0.68 0.55
+WARNING 1 start=0.65 hit=3.00 lead=2.35 steps=6
+CHECK threat-1 PASS
+CUE 2 0.783 twig 0.44 -0.78
+CUE 2 0.783 raiderCall 0.86 -0.78
+CUE 2 0.783 foeStep 0.35 -0.78
+CUE 2 1.000 foeLeaf 0.39 -0.78
+CUE 2 1.317 foeStep 0.46 -0.78
+CUE 2 1.650 foeLeaf 0.52 -0.72
+CUE 2 1.967 foeStep 0.59 -0.64
+CUE 2 2.283 foeLeaf 0.65 -0.57
+CUE 2 2.400 sword_draw 0.39 -0.55
+CUE 2 3.017 chime 0.68 -0.55
+WARNING 2 start=0.78 hit=3.28 lead=2.50 steps=6
+CHECK threat-2 PASS
+CHECK marker-click PASS
+CHECK swing-keeps-pose PASS
+CHECK escape-all PASS
+CHECK bench-link PASS
+CHECK stroke-1-0 PASS
+CHECK stroke-1-1 PASS
+CHECK stroke--1-0 PASS
+CHECK stroke--1-1 PASS
+CHECK done
+STORAGE write PASS
+STORAGE read PASS
