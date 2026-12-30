@@ -12,6 +12,11 @@ public partial class Floodline {
   Steps(49,new Raid.Keys{enter=true});Assert("entry",r.outdoor&&!r.plant&&!r.won);
   if(!r.outdoor){Raid.EraseTest(prefix);yield break;}
   Steps(40);
+  for(int m=0;m<Arsenal.Models;m++){
+   int id=Arsenal.Gun(m);Assert("model-"+m,Loadout.Book[id].slot==Z.Rifle&&Arsenal.Cycle(id)>0&&Arsenal.Damage(id)>0&&Arsenal.Range(id)>0&&Arsenal.Mobility(id)>0);
+  }
+  Assert("center",r.foot-r.YardCam==new V(640,388));
+  Assert("building",!Raid.ClearSpot(new V(410,200))&&Raid.RayStop(new V(200,210),V.right,550)==75);
   if(show)yield return Shot(1700);
   Steps(1,new Raid.Keys{search=true});Steps(76,new Raid.Keys{bag=true});
   Assert("pickup",r.Pick(0)&&r.GunId==67&&r.Pick(1)&&r.gear.Count(63)==1);r.Cancel();
@@ -38,7 +43,14 @@ public partial class Floodline {
   Assert("facility",r.Invest(3)&&!r.Invest(3));
   r.dollars=400;Assert("workshop",r.Install(3,Raid.Layout[2]));
   Assert("craft",r.Make(4)&&r.Make(6)&&r.stash[65]==1&&r.stash[67]==1&&r.FitPart(2,1)&&r.GunId==79);
-  if(show){Visit(1);benchOpen=true;recipe=4;yield return Shot(1703);benchOpen=false;yield return Shot(1704);OpenBag(false);}
+  r.stash[67]++;r.stash[62]++;
+  OpenMod(67,null);mouse=Supply(1).center;ModInput(true,false);mouse=Socket(1).center;ModInput(false,true);
+  Assert("wrong-slot",modGun==67&&r.stash[62]==1);
+  mouse=Supply(1).center;ModInput(true,false);mouse=Socket(0).center;ModInput(false,true);
+  Assert("drop",modGun==69&&r.stash[67]==1&&r.stash[69]==1&&r.stash[62]==0&&r.GunId==79);
+  ModInput(true,false);Assert("detach",modGun==67&&r.stash[67]==2&&r.stash[62]==1);
+  modGun=-1;r.stash[67]--;r.stash[62]--;r.SaveHome();
+  if(show){Visit(1);benchOpen=true;recipe=4;yield return Shot(1703);OpenMod(r.GunId,r.gear.At(Z.Rifle));yield return Shot(1706);modGun=-1;benchOpen=false;yield return Shot(1704);OpenBag(false);}
   Reload();Assert("save",r.GunId==79&&r.stash[67]==1&&r.FitPart(1,0)&&r.stash[63]==1&&r.FitPart(1,1));
   home=false;r.BeginRaid();r.state=Raid.State.Clear;r.index=3;r.x=2490;Steps(50,new Raid.Keys{enter=true});
   Assert("redeploy",r.outdoor&&r.GunId==79);
@@ -49,6 +61,12 @@ public partial class Floodline {
   r.BeginRaid();r.EnterYard();r.gear.Receive(61,false,Z.Pouch);r.hp=.001f;r.bleed=true;r.bleedLeft=10;Steps(2);
   Reload();Assert("loss",r.injured&&r.stash[61]==1&&r.GunId<0&&r.stash[79]==0&&r.stash[67]==1);
   Raid.EraseTest(prefix);ResetRun();
+  for(int m=0;m<Arsenal.Models;m++){
+   r=new Raid(2);r.EnterYard();r.gear.Receive(Arsenal.Gun(m),false,Z.Rifle);
+   Steps(36);Steps(1,new Raid.Keys{attack=true,cursor=r.foot+new V(510,-42)});
+   Assert("fire-"+m,r.rounds==1&&r.cd>0&&r.shine>0&&V.Distance(r.trace,r.origin)<=Arsenal.Range(r.GunId)+1);
+  }
+  ResetRun();
   for(int z=1;z<6;z++){
    bool gun=false,part=false;
    for(int seed=0;seed<60;seed++){

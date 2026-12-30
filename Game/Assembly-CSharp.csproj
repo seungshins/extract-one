@@ -86,6 +86,7 @@
     <Compile Include="Assets\Body.cs" />
     <Compile Include="Assets\Steel.cs" />
     <Compile Include="Assets\Rarity.cs" />
+    <Compile Include="Assets\Refit.cs" />
     <Compile Include="Assets\GradeChecks.cs" />
     <Compile Include="Assets\Controls.cs" />
     <Compile Include="Assets\Loadout.cs" />

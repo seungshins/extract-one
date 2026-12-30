@@ -408,6 +408,10 @@ public partial class Floodline{
   if(grab==null||floating)return;
   if((mouse-downAt).sqrMagnitude>(grab.Info.slot==Z.Back?144:25))dragging=true;
   if(release){
+   if(!dragging&&home&&!trading&&grab.id>=Arsenal.Base&&chosenLoot<0&&
+      (chosenBank>=0?bankRects[chosenBank].Contains(mouse):Under(mouse)==grab)&&pendingGun<0){
+    pendingGun=grab.id;pendingItem=chosenBank>=0?null:grab;pendingUntil=Time.unscaledTime+.38f;
+   }else pendingGun=-1;
    if(dragging){
     lastTap=null;
     if(chosenBank<0&&chosenLoot<0&&grab.qty>1&&!ToVault&&DropTarget(out var dz,out int dx,out int dy,out _)&&SplitCarried(dz,dx,dy))return;

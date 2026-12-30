@@ -10,7 +10,7 @@ public sealed partial class Raid {
   public bool moving;
   public Watch(float x,float y){pos=anchor=new V(x,y);}
  }
- public static readonly Rect[] walls={new(340,290,126,65),new(480,618,155,63),new(714,435,123,72),new(900,213,166,62),new(1070,685,129,65),new(1282,393,153,67),new(1510,632,140,70),new(1665,240,126,64)};
+ public static readonly Rect[] walls={new(340,290,126,65),new(480,618,155,63),new(714,435,123,72),new(900,213,166,62),new(1070,685,129,65),new(1282,393,153,67),new(1510,632,140,70),new(1665,240,126,64),new(275,158,240,115),new(664,664,278,148),new(1190,152,251,142),new(1580,702,283,144)};
  public bool outdoor,signalOff;
  public Watch[] watchers;
  public V foot,aim,trace,origin,move,dash;
@@ -21,7 +21,7 @@ public sealed partial class Raid {
  public int marks;
  public readonly Dictionary<Cache,V> sites=new();
  public static readonly V plantDoor=new(1850,510),boat=new(120,810),tower=new(1020,347);
- public V YardCam=>new V(Clamp(foot.x-567,0,extent-1280),Clamp(foot.y-370,0,depth-720));
+ public V YardCam=>foot-new V(640,388);
  public void Scatter(V at,int a,int b,bool body=false){
   var c=new Cache(at.x,body,a,b);sites[c]=at;caches.Add(c);
  }
@@ -29,6 +29,8 @@ public sealed partial class Raid {
   outdoor=true;deployed=true;entry=.55f;foot=new V(145,460);aim=V.right;velocity=evac=crossing=buffer=swing=guard=step=0;
   caches.Clear();sites.Clear();Cancel();watchers=new[]{new Watch(683,339),new Watch(1150,548),new Watch(1620,416)};
   Scatter(new V(185,478),Arsenal.Gun(0),63);
+  Scatter(new V(245,585),Arsenal.Gun(2),1);
+  Scatter(new V(845,556),Arsenal.Gun(3),64);
   Scatter(new V(563,210),61+roll%6,16);
   Scatter(new V(1230,794),65,3);
   Scatter(new V(1750,582),Arsenal.Gun(1),66);
@@ -63,14 +65,14 @@ public sealed partial class Raid {
   float rad=Sin(rounds*74.21f+time*17)*spread*Deg2Rad;
   V dir=new V(aim.x*Cos(rad)-aim.y*Sin(rad),aim.x*Sin(rad)+aim.y*Cos(rad));
   bloom=Min(7,bloom+Arsenal.Kick(id)*1.7f);origin=foot;
-  float dist=RayStop(origin,dir,820);blockedShot=dist<820;Watch victim=null;
+  float range=Arsenal.Range(id),dist=RayStop(origin,dir,range);blockedShot=dist<range;Watch victim=null;
   foreach(var e in watchers){
    if(e.hp<=0)continue;var rel=e.pos-origin;float along=V.Dot(rel,dir);
    if(rel.magnitude<630){e.alert=5;e.last=foot;}
    if(along>0&&along<dist&&(rel-dir*along).sqrMagnitude<27*27){victim=e;dist=along;}
   }
   trace=origin+dir*dist;
-  Sound(Arsenal.Model(id)==0?"yardCrack":"yardBurst",.8f);
+  Sound(Arsenal.Model(id) switch{0=>"yardCrack",2=>"yardSide",3=>"yardHunt",4=>"yardPulse",_=>"yardBurst"},.8f);
   if(victim!=null){
    victim.hp-=Arsenal.Damage(id);victim.hurt=.14f;markHit=.16f;blockedShot=false;
    Sound("yardHit",.7f);

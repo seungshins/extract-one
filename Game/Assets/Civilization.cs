@@ -201,7 +201,7 @@ public sealed partial class Raid {
   }
   if(district>0||plant){
    var extra=caches[(route+district)%3];
-   if(roll%4==0)extra.Put(Arsenal.Gun(district>=3?1:0),0,0,false,false);
+   if(roll%4==0)extra.Put(Arsenal.Gun(district>=4&&roll%12==0?4:district>=3?1:roll%12==0?3:roll%8==0?2:0),0,0,false,false);
    if(roll%3!=1)caches[(route+district+1)%3].Put(61+(route+roll+district)%6,0,0,false,false);
   }
  }

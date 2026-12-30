@@ -67,9 +67,21 @@ public partial class Floodline {
   mouse=CursorInField(Input.mousePosition,Screen.width,Screen.height);
   mouse=ScalePointer(mouse,uiScale);
   bool click=Input.GetMouseButtonDown(0);
+  if(inventory&&!paused&&modGun>=0){
+   if(Input.GetKeyDown(K.Escape)||Down(13)||Down(17)||click&&(ModClose.Contains(mouse)||CloseRect.Contains(mouse)))modGun=-1;
+   else ModInput(click,Input.GetMouseButtonUp(0));
+   return true;
+  }
+  if(pendingGun>=0){
+   if(!inventory||paused||dragging||Input.GetKeyDown(K.Escape))pendingGun=-1;
+   else if(Time.unscaledTime>=pendingUntil&&!Input.GetMouseButton(0)){
+    OpenMod(pendingGun,pendingItem);pendingGun=-1;return true;
+   }
+  }
   if(benchOpen&&inventory&&!paused){
    if(Input.GetKeyDown(K.Escape)||Down(13)||Down(17)||click&&CloseRect.Contains(mouse))benchOpen=false;
    else if(click)BenchClick();
+   else if(mouse.x>500&&Input.mouseScrollDelta.y!=0)shelfRow+=Input.mouseScrollDelta.y<0?1:-1;
    return true;
   }
   if(wiping){ResetInput(click,Input.GetKeyDown(K.Escape));return true;}

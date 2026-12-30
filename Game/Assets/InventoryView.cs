@@ -118,7 +118,7 @@ public partial class Floodline {
  void OpenBag(bool on){
   if(!on&&r.active!=null)r.Cancel();
   if(on&&r.hit>0&&!results)return;
-  benchOpen=false;confirmUnarmed=false;quickGear=null;lastExternal=-1;routeMenu=trading=false;lastTap=null;innerBag=null;inventory=on;depot=planning=false;rowOffset=stashPage=filter=0;Unselect();alertUntil=0;
+  modGun=pendingGun=-1;benchOpen=false;confirmUnarmed=false;quickGear=null;lastExternal=-1;routeMenu=trading=false;lastTap=null;innerBag=null;inventory=on;depot=planning=false;rowOffset=stashPage=filter=0;Unselect();alertUntil=0;
  }
  Thing innerBag;
  Loadout Inside=>innerBag!=null&&innerBag.zone<Z.Weapon&&r.gear.items.Contains(innerBag)?innerBag.inner:null;
@@ -367,9 +367,11 @@ public partial class Floodline {
   else if(!Wide)Caption(642,42,218,depot?"폐역   /   T"+r.Level:r.slots+" / "+r.gear.Capacity+" 칸",18,silver);
   if(depot||Wide)Wallet();else Caption(882,42,284,"반출 가치    $ "+r.cash.ToString("N0"),18,amber);
   ButtonSkin(CloseRect,"×");
-  if(benchOpen){DrawBench();return;}
-  if(Selling){DrawEquipment();Vault();if(Inside!=null)DrawInner();}
+  if(benchOpen)DrawBench();
+  else if(modGun>=0){DrawMod();return;}
+  else if(Selling){DrawEquipment();Vault();if(Inside!=null)DrawInner();}
   else if(planning)DrawPlans();else if(depot)DrawStation();else {DrawEquipment();if(Wide)Vault();else DrawRight();if(Inside!=null)DrawInner();}
+  if(benchOpen){if(modGun>=0)DrawMod();return;}
   if(splitMax>0){DrawSplit();return;}
   if(dragging&&grab!=null)DrawDrag();
   if(!depot&&!results&&r.Live&&alertUntil<=Time.unscaledTime){

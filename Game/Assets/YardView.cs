@@ -53,7 +53,7 @@ public partial class Floodline {
   else Piece(3,shoulder,52,35);
   float angle=Atan2(dir.y,Abs(dir.x))*Rad2Deg;
   V joint=p+new V(3*face,-42-bob*.5f)-dir*Max(0,flash)*28;
-  V tip=joint+dir*45;
+  V tip=joint+dir*(player&&Arsenal.Model(r.GunId)==2?20:45);
   int gunId=player?r.GunId:94;
   void Head()=>Piece(0,shoulder+new V(5,-21),44,47,angle*.32f,pain>0?.45f:1);
   if(dir.y>=0)Head();
@@ -68,22 +68,26 @@ public partial class Floodline {
   if(dir.y<0)Head();
   GUI.matrix=old;
   if(flash>0){
-   LightPool(tip,101,72,new Color(1,.64f,.1f,.94f));
-   Streak(tip,tip+dir*31,6,ivory);
-   for(int j=-1;j<=1;j++)Streak(tip,tip+dir*16+new V(dir.y,-dir.x)*11*j,3,gold);
+   bool laser=Arsenal.Model(gunId)==4;
+   int frame=Clamp((int)((1-flash/(player?.105f:.14f))*16),0,15);
+   LightPool(tip,66,36,laser?new Color(.12f,.93f,1,.75f):new Color(1,.6f,.17f,.7f));
+   GUI.matrix=old*Matrix4x4.TRS(tip,Quaternion.Euler(0,0,Atan2(dir.y,dir.x)*Rad2Deg),Vector3.one);
+   Pic("Flare1_"+frame,-10,-23,64,46,1,1,0,false,laser?new Color(.3f,1,2,.9f):new Color(1.3f,.94f,.69f,.9f));
+   GUI.matrix=old;
   }
  }
  void YardView(Matrix4x4 basis){
   V cam=r.YardCam;
   V kick=r.shine>0?-r.aim*(r.shine*48):V.zero;
   GUI.matrix=basis*Matrix4x4.Translate(kick-cam);
+  Pic("Canopy",-670,-410,3300,1800,1,1,0,false,new Color(.65f,.7f,.7f));
   Pic("Sluice",-9,-10,Raid.extent+18,Raid.depth+35);
   for(int j=0;j<14;j++){
    float tx=j*148;
    Pic("Marsh",tx-38,-96+Sin(j*8)*32,218,237,2,2,3);
    Pic("Marsh",tx-29,871+Cos(j*4)*31,210,226,2,2,3);
   }
-  for(int j=0;j<6;j++){
+  for(int j=-1;j<7;j++){
    Pic("Marsh",-122,95+j*133,177,199,2,2,3);
    Pic("Marsh",1890,54+j*149,184,218,2,2,3);
   }
@@ -119,34 +123,54 @@ public partial class Floodline {
   foreach(int i in wallOrder){
    var b=Raid.walls[i];People(from,b.yMax);from=b.yMax;
    LightPool(new V(b.center.x,b.yMax),b.width+42,44,new Color(0,0,0,.78f));
+   if(i>=8){
+    bool fade=r.foot.x>b.x-35&&r.foot.x<b.xMax+35&&r.foot.y>b.y-101&&r.foot.y<b.yMax;
+    LightPool(new V(b.center.x+33,b.yMax-20),b.width+106,110,new Color(0,0,0,.8f));
+    Pic("PumpHouses",b.x-11,b.y-112,b.width+22,b.height+135,2,2,i-8,false,new Color(1,1,1,fade?.32f:1));
+    continue;
+   }
    int piece=i%3;
    Pic("Marsh",b.x-5,b.y-(piece==0?51:39),b.width+10,b.height+(piece==0?68:49),2,2,piece,i%2==1);
    if(i==7||i==2||i==1)Pic("Marsh",b.x-12,b.y-140,b.width+25,202,2,2,3,false,new Color(1,1,1,V.Distance(r.foot,b.center)<140?.42f:1));
   }
   People(from,1200);
   if(r.shine>0){
-   Streak(r.origin+up+r.aim*39,r.trace+up,2,new Color(1,.84f,.42f,r.shine*9));
+   V a=r.origin+up+r.aim*(r.GunId>=0&&Arsenal.Model(r.GunId)==2?18:39);
+   bool laser=r.GunId>=0&&Arsenal.Model(r.GunId)==4;
+   if(laser)Streak(a,r.trace+up,10,new Color(.04f,.79f,1,r.shine*3));
+   Streak(a,r.trace+up,2,laser?Color.cyan:new Color(1,.84f,.42f,r.shine*9));
    if(r.markHit>0||r.blockedShot)for(int i=0;i<9;i++){
     V d=new V(Cos(i*2.4f),Sin(i*2.4f));
     Streak(r.trace+up+d*(1-r.shine*8)*22,r.trace+up+d*28,2,r.blockedShot?gold:ivory);
    }
   }
-  if(r.cd>0&&r.GunId>=0){
+  if(r.cd>0&&r.GunId>=0&&Arsenal.Model(r.GunId)!=4){
    float elapsed=Arsenal.Cycle(r.GunId)-r.cd;
    if(elapsed<.3f){V brassAt=r.origin+up+new V(-elapsed*148,950*elapsed*elapsed-174*elapsed);Streak(brassAt,brassAt+new V(5,3),3,gold);}
   }
   GUI.matrix=basis;
   if(r.hit>0)Box(0,0,1280,720,new Color(.77f,.06f,.02f,r.hit));
-  Surface(new Rect(24,22,268,76),3);Caption(42,26,226,"저수지 마당    "+CeilToInt(Max(0,r.hp))+" HP",17,ivory);
-  Bar(43,65,226,8,r.hp/100,red);Bar(43,81,226,3,r.energy/100,jade);
-  Surface(new Rect(865,616,385,79),3);
+  Banner(new Rect(28,631,291,64));
+  Badge(0,new Rect(12,634,55,55));
+  Bar(72,648,181,11,r.hp/100,red);Bar(72,668,181,6,r.energy/100,jade);
+  Text(252,642,53,CeilToInt(Max(0,r.hp)).ToString(),18,ivory);
+  Banner(new Rect(913,626,340,71));
+  Badge(3,new Rect(1213,635,53,53));
   if(r.GunId>=0){
-   DrawArt(Loadout.Book[r.GunId].picture,new Rect(875,624,146,59));
-   Caption(1030,622,217,Loadout.Book[r.GunId].name,17,ivory);
-   Bar(1031,672,190,4,1-r.cd/Arsenal.Cycle(r.GunId),gold);
-  }else Caption(894,635,334,"보급함에서 총기 획득",18,gold);
-  Surface(new Rect(393,21,503,46),3);
-  Text(404,26,478,"↙ 정비선 반출       "+(r.signalOff?"경보 차단":"저수지 마당")+"       발전소 진입 →",16,ivory);
+   DrawArt(Loadout.Book[r.GunId].picture,new Rect(930,632,122,56));
+   Caption(1057,634,156,Arsenal.names[6+Arsenal.Model(r.GunId)],16,ivory);
+   Bar(1058,675,135,4,1-r.cd/Arsenal.Cycle(r.GunId),gold);
+  }else Text(925,643,284,"보급함에서 총기 획득",17,gold);
+  Banner(new Rect(443,12,394,58),true);
+  Text(516,22,248,r.signalOff?"중계기 차단":"저수지 마당",18,ivory);
+  void Guide(V goal,string label,Color tone){
+   V d=goal-r.foot;
+   if(Abs(d.x)<540&&d.y<320&&d.y> -315)return;
+   V v=new V(640,360)+d/Max(Abs(d.x)/565,Abs(d.y)/232);
+   Badge(2,new Rect(v.x-19,v.y-19,38,38));
+   Text(v.x-68,v.y+14,136,label,16,tone);
+  }
+  Guide(Raid.boat,"정비선",mint);Guide(Raid.plantDoor,"발전소",gold);
   string tip=V.Distance(r.foot,Raid.plantDoor)<82?"발전소 진입":V.Distance(r.foot,Raid.boat)<79?"정비선 반출":V.Distance(r.foot,Raid.tower)<80&&!r.signalOff?"경보 차단":r.YardCache(r.foot)!=null?"수색":"";
   if(tip!="")Hint(Key(10)+(tip.Contains("진입")||tip.Contains("반출")?" 길게   ":"   ")+tip,640,601,232);
   if(r.confirm>0)Bar(552,645,176,6,r.confirm/(tip.Contains("진입")?.75f:2),gold);
@@ -163,5 +187,5 @@ public partial class Floodline {
   if(r.hp<=0)Hint("부상  ·  폐역으로 귀환 중",640,300,310);
   if(paused)Controls();if(askLeave)ExitPrompt();
  }
- readonly int[] wallOrder={3,7,0,5,2,1,6,4};
+ readonly int[] wallOrder={8,3,10,7,0,5,2,1,6,4,9,11};
 }

@@ -19,3 +19,15 @@ Nanum Gothic Bold (NHN Corporation) - SIL Open Font License 1.1. See NanumGothic
 Floodline 0.12 - Randall, generator, enamel interface textures and station icon atlas generated with OpenAI image generation. Nanum Gothic Bold remains under SIL OFL.
 Floodline 0.12.1 - Currency atlas generated with OpenAI image generation. Knot-inspired in-game tokens and illustrated fictional dollar notes.
 Extract One 0.14.0 - Original synthesized effects (tools/yard_audio.py), generated environment art (OpenAI image generation), original procedural firearm UI.
+
+Carbine.png: U.S. Navy, Dragunova, ZStoler, public domain.
+https://commons.wikimedia.org/wiki/File:M4-Transparent.png
+ServiceRifle.png: Offspring 18 87, CC BY-SA 4.0.
+https://commons.wikimedia.org/wiki/File:M16A4.png
+https://creativecommons.org/licenses/by-sa/4.0/
+Source PNGs unmodified. In-game tints, cropped icons and variations of the latter image are likewise available under CC BY-SA 4.0.
+Sidearm.png: Jan Hrdonka (Hrd10), CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:1911A1-JH01_NoBG.png
+The flipped/tinted sprite is also CC BY-SA 4.0 https://creativecommons.org/licenses/by-sa/4.0/
+Hunting.png: Armémuseum (The Swedish Army Museum), CC0. https://commons.wikimedia.org/wiki/File:Mosin-Nagant_M1891.png
+Flare1_0 to Flare1_15: OpenAssets / OpenVFX, Heavy muzzle flash (wave27-2d-vfx-beams-lasers-projectiles), CC0 https://openvfx.ai/assets/
+PumpHouses, FieldMetal, Canopy: OpenAI image generation. yardHunt, yardSide and yardPulse: original procedural audio.
