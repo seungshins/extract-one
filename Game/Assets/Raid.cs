@@ -33,7 +33,17 @@ public sealed partial class Raid {
  void Sound(string key,float volume)=>cue?.Invoke(key,volume);
  void FX(string id,float position,float stop){freeze=stop;effect?.Invoke(id,position,stop);}
  void To(State s,float duration){state=s;t=span=duration;}
+ bool called;
+ void Approach(float previous){
+  if(!Live||Range>620)return;
+  if(!called&&(state==State.Chase||state==State.Ambush||state==State.Wind&&!lit&&t>.68f)){
+   called=true;Sound("raiderCall",Lerp(.36f,.68f,InverseLerp(580,115,Range)));
+  }
+  if((state==State.Chase||state==State.Patrol)&&Floor(previous*2)!=Floor(enemyStride*2))
+   Sound((int)Floor(enemyStride*2)%2==0?"foeStep":"foeLeaf",Lerp(.12f,.59f,InverseLerp(610,115,Range)));
+ }
  void Advance(bool quiet){
+  called=false;
   if(quiet)passes++;else {kills++; Drop(foe);}
   if(hunter)hunter=false;else index++;life=90;flinch=turn=0;follow=false;enemyPace=0;y=0;hidden=false;
   To(index==3?State.Clear:State.Waiting,0);
@@ -73,6 +83,8 @@ public sealed partial class Raid {
  }
  void Land(){
   if(!Live||y>88||Range>(weapon<0?111:166)||(foe-x)*face<0)return;
+  // Freeze on the exact blade contact pose even when a slow frame crossed it.
+  swing=.26f;
   bool critical=heavy&&state==State.Open;
   life-=critical?counter:damage;if(!critical)normalHits++;
   flinch=.2f;Sound("cutBody",.77f);Sound(critical?"mace_hit":"sword_clash",critical?.59f:.22f);
@@ -167,7 +179,9 @@ public sealed partial class Raid {
    case State.Clear:
     break;
   }
+  float previous=enemyStride;
   enemyStride+=Abs(foe-last)/(state==State.Chase?195:145);
+  Approach(previous);
   enemyPace=MoveTowards(enemyPace,state==State.Chase||state==State.Patrol?1:0,d*10);
  }
 }

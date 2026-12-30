@@ -34,15 +34,22 @@ public partial class Floodline:MonoBehaviour {
   r=new Raid(qa?0:Random.Range(0,6));r.Load(!qa);r.cue=Sound;r.effect=Impact;
   paused=false;OpenBag(false);fx=shake=flash=duck=0;
  }
+ static float Direction(float delta)=>Sign(delta)*Lerp(.45f,.78f,Clamp01(Abs(delta)/430));
  void Sound(string id,float gain){
   if(qa)return;
   var v=voices[voice++%voices.Length];v.pitch=Random.Range(.94f,1.06f);
-  v.panStereo=(id=="twig"||id=="sword_draw"||id=="bush_rustle")?Clamp((r.foe-r.x)/460,-.72f,.72f):0;
+  bool step=id=="foeStep"||id=="foeLeaf";
+  bool threat=step||id=="raiderCall"||id=="twig"||id=="sword_draw"||id=="bush_rustle"||id=="chime";
+  v.panStereo=threat?Direction(r.foe-r.x):0;
+  if(threat&&inventory)gain*=1.19f;
+  if(id=="raiderCall")duck=.65f;
+  if(step){v.pitch*=.83f;id=id=="foeStep"?"stepB":"steps_leaves";}
   v.PlayOneShot(clips[id],gain);
   if(id=="chime"||id=="twig")duck=.44f;
  }
  void Impact(string id,float pos,float stop){
   if(id=="hurt")OpenBag(false);
+  attachHit=id=="cut"||id=="riposte";sparkLeft=(attachHit?r.face:r.enemyFace)<0;impactY=attachHit?Ground-110:Ground-108;
   fx=.43f;effect=id;fxX=pos;shake=stop*106;duck=.4f;if(id=="hurt")flash=.37f;
  }
  void Fade(float d){if(r.freeze<=0){fx-=d;shake=Max(0,shake-d*48);flash-=d;}}
@@ -50,7 +57,7 @@ public partial class Floodline:MonoBehaviour {
   if(qa)return;
   if(MenuInput()||r.won||r.hp<=0)return;
   float d=Min(.05f,Time.deltaTime);duck-=d;
-  ambient.volume=MoveTowards(ambient.volume,duck>0?.045f:.16f,d*.85f);
+  ambient.volume=MoveTowards(ambient.volume,duck>0?.045f:inventory?.075f:.16f,d*.85f);
   Fade(d);
   if(inventory){
    r.Tick(d,new Raid.Keys());

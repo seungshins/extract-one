@@ -73,6 +73,10 @@ public partial class Floodline {
   if(!inventory&&Down(16)){RequestExit(false);return true;}
   if(Down(15)){muted=!muted;AudioListener.volume=muted?0:1;}
   if(Down(13)||!inventory&&click&&Bag.Contains(mouse)){OpenBag(!inventory);return true;}
+  // Mouse gestures belong to the grid. Keyboard combat cancels a search in the same tick.
+  if(inventory&&!results&&!depot&&(Down(0)||Down(1)||Down(5)||Down(7)||Down(8))){
+   OpenBag(false);return false;
+  }
   if(inventory&&IsLoot){if(Down(11))r.Pick(0);else if(Down(12))r.Pick(1);}
   if(inventory){if(Down(10)&&r.active!=null){r.Cancel();OpenBag(false);return true;}BagInput();if(!inventory)return true;}
   return false;

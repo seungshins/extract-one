@@ -67,6 +67,7 @@
     <Compile Include="Assets\Hud.cs" />
     <Compile Include="Assets\Raid.cs" />
     <Compile Include="Assets\Body.cs" />
+    <Compile Include="Assets\Steel.cs" />
     <Compile Include="Assets\Controls.cs" />
     <Compile Include="Assets\Loadout.cs" />
     <Compile Include="Assets\Station.cs" />

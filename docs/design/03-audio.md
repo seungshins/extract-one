@@ -41,3 +41,10 @@ FoleyKit 0.3.0 채택. 코드 MIT, 출력 CC0. 생성한 파일 9개는 Game/Ass
 FoleyKit 0.3.0 CC0 10종 추가. tools/audio.py의 P0 표에서 ID·시드·길이를 재현한다. 일반 방어는 shield_block, 반격은 heavy_axe_swing과 punch_hit, 몸체 타격은 punch_hit과 sword_clash를 겹친다. twig_snap은 후방 추적, dash는 도약·회피, land는 착지, steps_gravel은 교차 발소리, ricochet은 검끝 예고, leaves_rustle은 수색, armor_fall은 쓰러짐에 쓴다. 재생 채널 12개로 피치 간섭을 줄이고 접근 방향을 좌우로 구별한다. 충돌·나뭇가지·검끝 신호 때 환경음을 잠시 낮춘다. 생성 피크와 실행 경로 확인. 실제 청음 비교는 TODO에 남긴다.
 
 004 수정. 검끝 고음 게인 0.22→0.68, 같은 순간의 휘두르기는 0.40→0.27. 검끝이 처음 밝아지는 시점과 패링 허용 구간 시작을 동기화했다.
+
+## 009 · 수색 중 접근음
+OpenAI Sound 신규 효과 raiderCall. 생성 1.1초, 별도 시드·버전 미지정. FoleyKit의 CC0 표기와 구분한다. 원본 WAV는 프로젝트 상위 폴더에 보존한다. tools/raider.py로 모노 합산, 피크 26000, 꼬리 정리 및 양끝 페이드. 48 kHz 16 bit 0.627초 단발. 원본 및 편집본 청음에서 짧은 기합을 확인했다. 게임 내 동시 재생은 청음 미검증.
+
+생성 설명 — Isolated video game vocal sound effect. One short fierce nonverbal attack yell from a gritty adult male raider, explosive raspy guttural onset immediately, a single forceful breath lasting half a second, then silence. Dry close mono recording. No words, no other sounds, no music or reverb.
+
+적별 첫 추격·급습에 한 번 재생한다. 순찰과 추격 발걸음은 FoleyKit stepB와 steps_leaves를 낮은 음높이로 교대한다. 거리별 게인과 좌우 패닝을 적용하고 가방이 열리면 위협음을 19% 높이며 환경음을 줄인다. 패링은 기존 chime 신호에 맞춘다.

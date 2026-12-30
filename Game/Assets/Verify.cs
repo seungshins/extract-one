@@ -83,6 +83,36 @@ public partial class Floodline{
    inventory=true;r.gear.Add(0);r.gear.Add(1);yield return Shot(313);inventory=false;
   }
   for(int i=0;i<keys.Length;i++)PlayerPrefs.DeleteKey(ControlPrefix+i);PlayerPrefs.Save();
+  ResetRun();
+  int calls=0,footfalls=0;float near=0,far=1;
+  r.cue=(id,vol)=>{
+   if(id=="raiderCall")calls++;
+   if(id=="foeLeaf"||id=="foeStep"){footfalls++;near=Mathf.Max(near,vol);far=Mathf.Min(far,vol);}
+  };
+  r.state=State.Chase;r.foe=r.x+490;
+  k=new Raid.Keys();Step(96);
+  Check("approach-once",calls==1&&clips.ContainsKey("raiderCall"));
+  Check("footstep-distance",footfalls>=3&&near>far&&Direction(-240)<0&&Direction(240)>0);
+  ResetRun();r.x=580;r.foe=710;r.state=State.Wind;r.span=.87f;r.t=.17f;
+  r.active=new Raid.Cache(580,true,0,1){opened=true};OpenBag(true);r.Pick(0);
+  OpenBag(false);k=new Raid.Keys{press=true,block=true};Step();k.press=false;Step(12);
+  Check("loot-break-parry",r.active==null&&r.cash==0&&r.parries==1&&r.hp==100);
+  foreach(int weapon in new[]{12,11}){
+   ResetRun();r.x=560;r.cam=50;r.foe=695;r.state=State.Rest;r.t=r.span=1;
+   if(weapon==11)r.gear.Receive(11,false,Loadout.Zone.Weapon);
+   k=new Raid.Keys{attack=true};Step();k.attack=false;Step(6);
+   if(show)yield return Shot(weapon==12?601:603);
+   Step(4);
+   if(show)yield return Shot(weapon==12?602:604);
+   var pose=CutPose(Vector2.zero,.16f);float rad=pose.angle*Mathf.Deg2Rad;
+   Vector2 axis=new Vector2(Mathf.Sin(rad),-Mathf.Cos(rad));
+   var point=Contact(pose.grip,axis,BladeLength(weapon),135);
+   Check("steel-"+weapon,r.normalHits==1&&Vector2.Distance(point,pose.grip)<=BladeLength(weapon)+.01f&&Mathf.Abs(Vector2.Dot(point-pose.grip,Vector2.Perpendicular(axis)))<.001f);
+  }
+  if(show){
+   ResetRun();r.x=675;r.cam=50;r.foe=540;r.face=-1;r.enemyFace=1;r.state=State.Rest;r.t=r.span=1;
+   k=new Raid.Keys{attack=true};Step();k.attack=false;Step(10);yield return Shot(605);
+  }
   yield return InventoryTests();yield return StationTests();for(int i=0;i<6;i++)RouteTest(i,30<<(i%3));Debug.Log("CHECK done");
   if(show&&System.Array.IndexOf(System.Environment.GetCommandLineArgs(),"-play")>=0){qa=false;LoadBindings();ResetRun();yield break;}Application.Quit();
  }

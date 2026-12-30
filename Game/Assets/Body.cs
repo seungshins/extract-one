@@ -81,15 +81,29 @@ public partial class Floodline{
   float angle=106+walk*17+Sin(phase)*pace*6+run*9;
   hand=V.Lerp(hand,shoulder+new V(39,17),guard);angle=Lerp(angle,14,guard);
   hand=V.Lerp(hand,shoulder+new V(18,-40),hold);angle=Lerp(angle,-59,hold);
-  if(!enemy&&swing>=0){float draw=Sin(PI*swing);hand=V.Lerp(hand,shoulder+new V(21,-30),draw);angle=Lerp(angle,-17,draw);}
-  hand=V.Lerp(hand,shoulder+new V(60,11),extend);angle=Lerp(angle,102,extend);
+
+  if(enemy){hand=V.Lerp(hand,shoulder+new V(60,11),extend);angle=Lerp(angle,102,extend);}
+  else if(swing>=0){
+   float elapsed=.42f-r.swing;
+   float weight=SmoothStep(0,1,elapsed/.068f)*SmoothStep(0,1,r.swing/.165f);
+   var pose=CutPose(shoulder,elapsed);
+   hand=V.Lerp(hand,pose.grip,weight);angle=Lerp(angle,pose.angle,weight);
+  }
   hand=V.Lerp(hand,hip+new V(14,0),hurt);angle=Lerp(angle,151,hurt);
   if(enemy&&r.state==State.Open){float recover=SmoothStep(0,1,r.P*5);angle=Lerp(44,147,recover);hand=V.Lerp(shoulder+new V(27,21),hip+new V(24,0),recover);}
-  if(!enemy&&r.state==State.Open&&r.P<.17f){angle=32;hand=shoulder+new V(24,20);}
+  if(!enemy&&swing<0&&r.state==State.Open&&r.P<.17f){angle=32;hand=shoulder+new V(24,20);}
   elbow=Joint(shoulder,hand,30,1);
   Bone(4,shoulder,elbow,22,1);Bone(5,elbow,hand,18,1);
   if(armor)Piece(7,shoulder,30,30,lean);
   V blade=new V(Sin(angle*Deg2Rad),-Cos(angle*Deg2Rad));
+  if(!enemy&&r.weapon>=0&&swing>=0){
+   float reach=BladeLength(r.weapon);
+   if(attachHit&&fx>0){
+    V point=Contact(hand,blade,reach,(fxX-r.x)*sign);
+    fxX=r.x+sign*point.x;impactY=Ground+point.y;attachHit=false;
+   }
+   DrawSteel(shoulder,hand,blade,reach,.42f-r.swing);
+  }
   if(enemy||r.weapon>=0)Piece(12,hand+blade*(enemy?47:r.weapon==11?46:38),enemy?29:r.weapon==11?25:18,enemy?138:r.weapon==11?132:105,angle);
   Piece(6,hand,18,16,angle);
   if(wind&&r.lit){

@@ -8,3 +8,4 @@ Unity 복도뷰의 최신 규칙은 docs/design/05-combat.md와 docs/qa/003.md�
 최신 회귀 검사는 docs/qa/004.md에 기록한다. GUI와 질주는 05-combat의 004 규칙을 따른다.
 장비와 반출 작업은 docs/design/06-inventory.md 및 docs/qa/005.md부터 007.md까지 확인한다. qa.ps1의 저장 검증에는 분리된 테스트 키를 유지한다.
 v0.5의 출력은 Build-v05이며 008.md의 화면 전환 검사와 06-inventory.md의 기본 I키 및 수납 규칙을 우선한다.
+009 이후 출력은 Build-v06, 수색 및 검격은 docs/qa/009.md 참조.
