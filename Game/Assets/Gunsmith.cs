@@ -85,8 +85,8 @@ public partial class Floodline{
   else{
    DrawArt(B.Book[id].picture,new Rect(529,198,321,99));
    Caption(873,187,330,B.Book[id].name,20,gold);
-   Caption(873,230,333,"위력 "+Arsenal.Damage(id)+"    /    발사 간격 "+Arsenal.Cycle(id).ToString("0.00")+"초",16,paper);
-   Caption(873,265,336,"기동 "+RoundToInt(Arsenal.Mobility(id)*100)+"%    /    반동 "+Arsenal.Kick(id).ToString("0.0"),16,silver);
+   Caption(873,230,333,"위력 "+r.ShotDamage(id)+"    /    발사 간격 "+r.ShotCycle(id).ToString("0.00")+"초",16,paper);
+   Caption(873,265,336,"기동 "+RoundToInt(Arsenal.Mobility(id)*100)+"%    /    반동 "+r.ShotKick(id).ToString("0.0"),16,silver);
   }
   Caption(508,335,660,"폐역 창고    /    개조할 총기 선택",19,paper);
   shelf.Clear();
@@ -99,7 +99,8 @@ public partial class Floodline{
    if(tile.Contains(mouse))Rim(tile,gold);
   }
   if(shelf.Count==0)Text(510,461,700,"보관 중인 총기가 없습니다.",17,silver);
-  if(shelf.Count>6)Text(770,609,445,"휠로 더 보기   "+(shelfRow+1)+" / "+((shelf.Count+2)/3-1),15,silver);
+  Caption(509,610,435,"시설   ·   원거리 +"+r.RangedPower+"%   반동 −"+(r.Built(3)?12:0)+"%   탄 퍼짐 −"+(r.Built(13)?20:0)+"%",14,jade);
+  if(shelf.Count>6)Text(955,609,260,"휠로 더 보기   "+(shelfRow+1)+" / "+((shelf.Count+2)/3-1),15,silver);
   Caption(53,665,1180,benchNote==""?(recipe<6?Arsenal.effects[recipe]:"총기를 클릭해 개조   ·   장비 창에서 더블클릭해 장착"):benchNote,17,gold);
  }
 }

@@ -63,12 +63,12 @@ public sealed partial class Raid {
  }
  void Shoot(bool focus){
   int id=GunId;if(id<0||cd>0)return;
-  rounds++;cd=Arsenal.Cycle(id);shine=.105f;
-  float spread=Arsenal.Spread(id,move.sqrMagnitude>0,focus)+bloom*(focus?.52f:1);
+  rounds++;cd=ShotCycle(id);shine=.105f;
+  float spread=ShotSpread(id,move.sqrMagnitude>0,focus)+bloom*(focus?.52f:1);
   float rad=Sin(rounds*74.21f+time*17)*spread*Deg2Rad;
   V dir=new V(aim.x*Cos(rad)-aim.y*Sin(rad),aim.x*Sin(rad)+aim.y*Cos(rad));
-  bloom=Min(7,bloom+Arsenal.Kick(id)*1.7f);origin=foot;
-  float range=Arsenal.Range(id),dist=RayStop(origin,dir,range);blockedShot=dist<range;Watch victim=null;
+  bloom=Min(7,bloom+ShotKick(id)*1.7f);origin=foot;
+  float range=ShotRange(id),dist=RayStop(origin,dir,range);blockedShot=dist<range;Watch victim=null;
   foreach(var e in watchers){
    if(e.hp<=0)continue;var rel=e.pos-origin;float along=V.Dot(rel,dir);
    if(rel.magnitude<630){e.alert=5;e.last=foot;}
@@ -77,7 +77,7 @@ public sealed partial class Raid {
   trace=origin+dir*dist;
   Sound(Arsenal.Model(id) switch{0=>"yardCrack",2=>"yardSide",3=>"yardHunt",4=>"yardPulse",_=>"yardBurst"},.8f);
   if(victim!=null){
-   victim.hp-=Arsenal.Damage(id);victim.hurt=.14f;markHit=.16f;blockedShot=false;
+   victim.hp-=ShotDamage(id);victim.hurt=.14f;markHit=.16f;blockedShot=false;
    Sound("yardHit",.7f);
    if(victim.hp<=0){kills++;marks++;Scatter(victim.pos,61+(roll+marks)%6,marks==2?Arsenal.Gun(1):1,true);Sound("collapse",.4f);}
   }else if(blockedShot)Sound("yardPing",.44f);

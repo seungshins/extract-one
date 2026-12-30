@@ -13,7 +13,9 @@ $lines=if($CaptureQHD){
  Invoke-RaidCheck "raid-qhd" "-monitor 1 -testDisplay -capture -screen-fullscreen 1 -window-mode borderless -screen-width 2560 -screen-height 1440"
 }else{Invoke-RaidCheck "raid" "-screen-fullscreen 0"}
 $required=@("campaign","campaign-paid-recovery","tree-36","vault-sorted-save","sale-only-separated","build-states","auto-yard-confirm","yard-strafe","yard-extract","yard-save","yard-loss","yard-redeploy","yard-variants","yard-craft","yard-quiet-entry","vault-wheel-row")
-$required+=@("yard-center","yard-zoom-pick","yard-building","yard-wrong-slot","yard-drop","yard-detach")
+if(!$CaptureQHD){$required+="video-window"}
+foreach($scene in "forest","TollHall","EastStrip","DeepStrip","HighStrip","Sluice","Platform"){$required+="detail-$scene"}
+$required+=@("video-default","video-restore","yard-field-bag","yard-upgrades","yard-upgrade-hit","yard-center","yard-zoom-pick","yard-building","yard-wrong-slot","yard-drop","yard-detach")
 foreach($model in 0..4){$required+="yard-fire-$model"}
 foreach($district in 2..5){$required+="deep-route-$district"}
 if($CaptureQHD){

@@ -7,6 +7,24 @@ public partial class Floodline{
   var k=new Raid.Keys();
   void Step(int count=1){for(int i=0;i<count;i++){Fade(.016f);r.Tick(.016f,k);}}
   void Check(string name,bool ok){Debug.Log("CHECK "+name+" "+(ok?"PASS":"FAIL"));}
+  string videoKey="qa.video."+System.Guid.NewGuid()+".";
+  var fresh=ReadVideo(videoKey);
+  Check("video-default",!fresh.full&&fresh.size==new Vector2Int(1920,1080)&&fresh.scale==100);
+  SaveVideo(videoKey,new Vector2Int(2560,1440),true,85);
+  var restored=ReadVideo(videoKey);
+  Check("video-restore",restored.full&&restored.size==new Vector2Int(2560,1440)&&restored.scale==85);
+  foreach(string key in new[]{"w","h","full","ui"})PlayerPrefs.DeleteKey(videoKey+key);
+  PlayerPrefs.Save();
+  if(!show){
+   ApplyScreen(fresh.size,false);
+   yield return new WaitForSecondsRealtime(.8f);
+   var work=Screen.mainWindowDisplayInfo.workArea;
+   Check("video-window",!Screen.fullScreen&&Screen.width<=1920&&Screen.height<=1080&&Screen.width<=work.width&&Screen.height<=work.height);
+  }
+  foreach(string key in new[]{"forest","TollHall","EastStrip","DeepStrip","HighStrip","Sluice","Platform"}){
+   var image=SceneArt(key);
+   Check("detail-"+key,image.width>=2560&&image.height>=1440);
+  }
   // A hidden Unity player may not have a drawable back buffer until the first mode switch.
   if(show){
    if(System.Array.IndexOf(System.Environment.GetCommandLineArgs(),"-testDisplay")>=0){

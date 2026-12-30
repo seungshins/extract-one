@@ -82,6 +82,7 @@
     <Compile Include="Assets\Floodline.cs" />
     <Compile Include="Assets\Hud.cs" />
     <Compile Include="Assets\Raid.cs" />
+    <Compile Include="Assets\SceneDetail.cs" />
     <Compile Include="Assets\Reservoir.cs" />
     <Compile Include="Assets\Body.cs" />
     <Compile Include="Assets\Steel.cs" />
@@ -92,6 +93,9 @@
     <Compile Include="Assets\Loadout.cs" />
     <Compile Include="Assets\Station.cs" />
     <Compile Include="Assets\YardChecks.cs" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="Assets\Resources\SceneDetail.shader" />
   </ItemGroup>
   <ItemGroup>
     <Reference Include="UnityEngine">

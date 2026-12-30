@@ -25,7 +25,7 @@ public partial class Floodline{
   int cols=zone?2:1,rows=zone?3:1,frame=zone?r.district-1:0;
   float height=turbine?795:zone?750:736;
   float top=zone?(r.district==4?-30:-17):-8;
-  var atlas=art[r.Hall?"TollHall":zone?"Districts":turbine?"Turbine":"forest"];
+  var atlas=SceneArt(r.Hall?"TollHall":zone?"Districts":turbine?"Turbine":"forest");
   if(r.Deep){atlas=art["DeepZones"];frame=r.district-2;rows=2;top=r.district<4?-36:-6;height=r.district<4?760:808;}
   // Mirror a safe interior crop. The world-space contact line stays at Ground at every zoom.
   const float w=1450;

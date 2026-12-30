@@ -64,7 +64,7 @@ public partial class Floodline {
    Control(CheckKit,"장비 확인",1,true,18);
    Control(GoBare,"맨손 출격",0,true,18);return;
   }
-  Caption(827,489,394,open?"동쪽에서 반출하거나 추가 경로로 진입합니다.":Raid.Plans[z*6].name+" 건설 필요",16,open?silver:gold);
+  Caption(827,489,394,open?z==0?"동쪽 수문  "+Key(10)+" 길게 → 저수지 마당 (쿼터뷰)":"동쪽에서 반출하거나 추가 경로로 진입합니다.":Raid.Plans[z*6].name+" 건설 필요",16,open?silver:gold);
   Control(Dispatch,open?Raid.Areas[z]+" 출격":"공방에서 해금 조건 보기",1,r.AtCamp&&!results,19);
  }
  int planZone,planId;
@@ -213,7 +213,11 @@ public partial class Floodline {
   GUI.matrix=matrix;
   Caption(826,176,250,p.name,22,ivory);
   Caption(826,210,250,p.benefit.Replace("귀환","동쪽 탈출"),16,jade);
-  Caption(826,236,245,Raid.Wings[wingId]+"    "+level+" / 6",14,silver);
+  string ranged=id switch{
+   3=>"총기 반동 −12%",9=>"원거리 위력 +8%",13=>"탄 퍼짐 −20%",
+   21=>"발사 간격 −10%",25=>"총기 사거리 +15%",31=>"원거리 위력 +10%",_=>null};
+  if(ranged!=null)Caption(826,232,250,ranged,15,built?jade:gold);
+  else Caption(826,236,245,Raid.Wings[wingId]+"    "+level+" / 6",14,silver);
   Box(826,275,385,1,seam);
   if(id==1){
    Caption(826,300,390,"침수림 차단기 조사 후 반출",17,ivory);

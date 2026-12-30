@@ -315,7 +315,7 @@ public partial class Floodline{
    }
    return;
   }
-  if(home&&!trading&&Inside==null&&leftDown&&ArsenalTab.Contains(p)){Unselect();benchOpen=true;recipe=6;return;}
+  if(BaseMenu&&home&&!trading&&Inside==null&&leftDown&&ArsenalTab.Contains(p)){Unselect();benchOpen=true;recipe=6;return;}
   if(Wide&&leftDown&&Inside==null){
    for(int i=0;i<categories.Length;i++)if(CategoryTab(i).Contains(mouse)){SetCategory(i);return;}
    if(VaultTrack.Contains(mouse)){SlideVault();return;}
@@ -354,13 +354,13 @@ public partial class Floodline{
    ShowInside(selectedItem);return;
   }
   if(leftDown&&CloseRect.Contains(mouse)){OpenBag(false);return;}
-  if(leftDown&&PlanTab.Contains(mouse)){
+  if(BaseMenu&&leftDown&&PlanTab.Contains(mouse)){
    trading=false;Unselect();innerBag=null;depot=true;planning=routeMenu=!routeMenu;alertUntil=0;
    planZone=routeMenu?r.DepartureZone:r.district;planId=planZone*6+6;confirmUnarmed=false;if(!routeMenu)Workshop();return;
   }
   if(planning&&leftDown&&StationTab.Contains(mouse)){routeMenu=depot=planning=false;return;}
   if(planning){if(leftDown)PlanClick();return;}
-  if(leftDown&&StationTab.Contains(mouse)){trading=false;planning=false;innerBag=null;Unselect();depot=!depot;if(depot)Workshop();alertUntil=0;return;}
+  if(BaseMenu&&leftDown&&StationTab.Contains(mouse)){trading=false;planning=false;innerBag=null;Unselect();depot=!depot;if(depot)Workshop();alertUntil=0;return;}
   if(depot&&!Selling){if(leftDown)DepotClick();return;}
   if(home&&!Selling&&leftDown&&grab==null&&r.gear.pouchSize<8&&ExpandRect.Contains(mouse)&&!(Inside!=null&&InnerPanel.Contains(mouse))){
    Notice(r.ExpandPouch()?"파우치 확장 완료    "+r.gear.pouchSize+" / 8":"토큰이 부족하거나 작업 중입니다.");return;
@@ -390,8 +390,8 @@ public partial class Floodline{
    Unselect();
    if(IsLoot){
     for(int i=0;i<r.active.items.Length;i++)if(WorldRect(i).Contains(mouse)&&r.active.items[i]>=0){chosenLoot=i;if(leftDown&&r.CanEdit){FromSource(r.active.items[i],r.active.issued||r.active.free[i]);rot=r.active.turned[i];inverted=r.active.reversed[i];offset=(mouse-WorldRect(i).position)/LootCell;}return;}
-   }else if(r.active==null){
-    ArrangeStash();if(!Wide&&pageCount>1&&leftDown&&PageButton.Contains(mouse)){stashPage=(stashPage+1)%pageCount;return;}
+   }else if(Wide){
+    ArrangeStash();
     for(int id=0;id<r.stash.Length;id++)if(r.stash[id]>0&&bankRects[id].Contains(mouse)){chosenBank=id;if(leftDown&&r.CanEdit&&r.AtCamp){FromSource(id,false);offset=(mouse-bankRects[id].position)/(Wide?48:56);}return;}
    }
    selectedItem=Under(mouse);

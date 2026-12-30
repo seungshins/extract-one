@@ -31,6 +31,9 @@ public partial class Floodline:MonoBehaviour {
  AudioSource[] voices=new AudioSource[12];int voice;
  Raid r;bool muted,paused,qa,show,inventory;
  float fx,fxX,shake,flash,duck;string effect;
+ void Awake(){
+  if(System.Array.IndexOf(System.Environment.GetCommandLineArgs(),"-raidQA")<0)RestoreDisplay();
+ }
  void Start(){
   Application.runInBackground=true;Application.targetFrameRate=120;QualitySettings.vSyncCount=0;
   var camera=new GameObject("Field").AddComponent<Camera>();camera.clearFlags=CameraClearFlags.SolidColor;camera.backgroundColor=Color.black;
@@ -48,7 +51,7 @@ public partial class Floodline:MonoBehaviour {
   show=System.Array.IndexOf(System.Environment.GetCommandLineArgs(),"-play")>=0;
   if(qa&&System.Array.IndexOf(System.Environment.GetCommandLineArgs(),"-capture")>=0)show=true;
   if(StorageProbe())return;
-  if(!qa)RestoreDisplay();
+
   LoadBindings();ResetRun();if(qa)StartCoroutine(Test());
  }
  void ResetRun(){
@@ -149,7 +152,7 @@ public partial class Floodline:MonoBehaviour {
  }
  void Pic(string name,float a,float b,float w,float h,int cols=1,int rows=1,int frame=0,bool flip=false,Color? tint=null){
   GUI.color=tint??Color.white;
-  GUI.DrawTextureWithTexCoords(new Rect(a,b,w,h),art[name],new Rect((frame%cols+(flip?1:0))/(float)cols,1-(1+frame/cols)/(float)rows,(flip?-1f:1)/cols,1f/rows));
+  GUI.DrawTextureWithTexCoords(new Rect(a,b,w,h),SceneArt(name),new Rect((frame%cols+(flip?1:0))/(float)cols,1-(1+frame/cols)/(float)rows,(flip?-1f:1)/cols,1f/rows));
   GUI.color=Color.white;
  }
 

@@ -28,7 +28,10 @@ public partial class Floodline{
   w+=20;x=Clamp(x,w/2+10,1270-w/2);Signal(4,new Rect(x-w/2,y-4,w,45));Text(x-w/2,y+2,w,s,16,paper);
  }
  // Shared frame is authored at 2172 x 724. Insets follow the two recessed channels.
- void Vitals(float x,float y){
+ void Vitals(float startX,float startY){
+  var original=GUI.matrix;
+  GUI.matrix=original*Matrix4x4.TRS(new Vector2(startX,startY),Quaternion.identity,new Vector3(.84f,.84f,1));
+  const float x=0,y=0;
   float hp=Clamp01(r.hp/100),energy=Clamp01(r.energy/100);
   float pulse=.5f+.5f*Sin(Time.unscaledTime*7);
   Pic("VitalFrame",x,y,347.52f,115.84f);
@@ -50,9 +53,10 @@ public partial class Floodline{
   Gauge(y+37,23,hp,new Color(.42f,.021f,.035f),new Color(.96f,.21f,.12f));
   Gauge(y+68,10,energy,new Color(.01f,.28f,.25f),new Color(.2f,.94f,.77f));
   if(hp<=.25f&&hp>0)LightPool(new Vector2(x+44,y+54),96,88,new Color(1,.07f,.05f,.58f*pulse));
-  Text(x+85,y+33,239,CeilToInt(Clamp(r.hp,0,100))+"  /  100",16,ivory);
-  if(r.bleed){Icon(4,x+17,y+100,35);Text(x+58,y+101,215,(r.gear.Count(15)>0?Key(9)+" 지혈":"붕대 없음")+"  "+CeilToInt(r.bleedLeft)+"초",16,paper,TextAnchor.MiddleLeft);}
-  if(r.heal>0)Bar(x+58,y+138,120,6,r.heal/r.Treatment,gold);
+  Text(x+85,y+33,239,CeilToInt(Clamp(r.hp,0,100))+"  /  100",17,ivory);
+  GUI.matrix=original;
+  if(r.bleed){Icon(4,startX+17,startY+92,35);Text(startX+58,startY+93,215,(r.gear.Count(15)>0?Key(9)+" 지혈":"붕대 없음")+"  "+CeilToInt(r.bleedLeft)+"초",16,paper,TextAnchor.MiddleLeft);}
+  if(r.heal>0)Bar(startX+58,startY+130,120,6,r.heal/r.Treatment,gold);
  }
  void Hud(){
   if(inventory){DrawBag();if(paused)Controls();return;}

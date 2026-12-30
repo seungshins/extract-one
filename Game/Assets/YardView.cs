@@ -6,7 +6,7 @@ public partial class Floodline {
  string StripName=>SkyDock||r.Hall?null:r.district==0?r.plant?"DeepStrip":null:r.Deep?r.district==5?"HighStrip":"DeepStrip":r.district<=3?"EastStrip":"HighStrip";
  void Strip(float scroll){
   int panel=r.district==0?2:r.Deep?r.district==5?2:r.district-2:r.district<=3?r.district-1:r.district-4;
-  var tex=art[StripName];
+  var tex=SceneArt(StripName);
   float v=panel==0?0:panel==1?.334f:.667f;
   float bottom=panel==0?.329f:panel==1?.659f:.996f;
   if(StripName=="DeepStrip"){v=panel==0?0:panel==1?.33f:.666f;bottom=panel==0?.323f:panel==1?.658f:.996f;}
@@ -146,7 +146,7 @@ public partial class Floodline {
    }
   }
   if(r.cd>0&&r.GunId>=0&&Arsenal.Model(r.GunId)!=4){
-   float elapsed=Arsenal.Cycle(r.GunId)-r.cd;
+   float elapsed=r.ShotCycle(r.GunId)-r.cd;
    if(elapsed<.3f){V brassAt=r.origin+up+new V(-elapsed*148,950*elapsed*elapsed-174*elapsed);Streak(brassAt,brassAt+new V(5,3),3,gold);}
   }
   GUI.matrix=basis;
@@ -157,7 +157,7 @@ public partial class Floodline {
   if(r.GunId>=0){
    DrawArt(Loadout.Book[r.GunId].picture,new Rect(930,632,122,56));
    Caption(1057,634,156,Arsenal.names[6+Arsenal.Model(r.GunId)],16,ivory);
-   Bar(1058,675,135,4,1-r.cd/Arsenal.Cycle(r.GunId),gold);
+   Bar(1058,675,135,4,1-r.cd/r.ShotCycle(r.GunId),gold);
   }else Text(925,643,284,"보급함에서 총기 획득",17,gold);
   Banner(new Rect(443,12,394,58),true);
   Text(516,22,248,r.signalOff?"중계기 차단":"저수지 마당",18,ivory);

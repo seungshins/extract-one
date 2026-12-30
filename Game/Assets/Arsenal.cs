@@ -40,6 +40,13 @@ public static class Arsenal {
  }
 }
 public sealed partial class Raid {
+ public int RangedPower=>(Built(9)?8:0)+(Built(31)?10:0);
+ public int ShotDamage(int id)=>RoundToInt(Arsenal.Damage(id)*(100+RangedPower)/100f);
+ public float ShotCycle(int id)=>Arsenal.Cycle(id)*(Built(21)?.9f:1);
+ public float ShotKick(int id)=>Arsenal.Kick(id)*(Built(3)?.88f:1);
+ public float ShotSpread(int id,bool moving,bool focus)=>Arsenal.Spread(id,moving,focus)*(Built(13)?.8f:1);
+ public int ShotRange(int id)=>RoundToInt(Arsenal.Range(id)*(Built(25)?1.15f:1));
+ public string WeaponSummary(int id)=>"위력 "+ShotDamage(id)+" · "+ShotCycle(id).ToString("0.00")+"초 · 사거리 "+ShotRange(id);
  public int GunId=>gear.Worn(Z.Rifle);
  public bool Make(int i){
   if(i<0||i>=Arsenal.names.Length||!AtCamp||!CanEdit||!Built(Arsenal.facilities[i]))return false;

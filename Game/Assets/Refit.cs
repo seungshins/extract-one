@@ -36,9 +36,10 @@ public partial class Floodline {
   Box(0,0,1280,720,new Color(0,0,0,.8f));
   Surface(new Rect(140,62,1000,602),3,16);
   Caption(183,84,528,B.Book[modGun].name+"    /    "+(modItem==null?"폐역 창고":"소지 장비"),22,gold);
-  Caption(669,85,395,"위력 "+Arsenal.Damage(modGun)+"     발사 간격 "+Arsenal.Cycle(modGun).ToString("0.00")+"초     반동 "+Arsenal.Kick(modGun).ToString("0.0"),16,ivory);
+  Caption(669,85,395,"위력 "+r.ShotDamage(modGun)+"     발사 간격 "+r.ShotCycle(modGun).ToString("0.00")+"초     반동 "+r.ShotKick(modGun).ToString("0.0"),16,ivory);
   ButtonSkin(ModClose,"×");
   DrawArt(B.Book[modGun].picture,new Rect(271,145,738,158));
+  Text(173,303,930,"사거리 "+r.ShotRange(modGun)+"    ·    시설 보정 포함    ·    탄 퍼짐 −"+(r.Built(13)?20:0)+"%",14,paper);
   for(int s=0;s<3;s++){
    Rect b=Socket(s);int n=Arsenal.Mod(modGun,s);
    bool match=partDrag>=0&&partDrag/2==s;

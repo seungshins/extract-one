@@ -18,11 +18,20 @@ public partial class Floodline{
  static Vector2 ScalePointer(Vector2 p,float zoom){
   var mid=new Vector2(640,360);return mid+(p-mid)/zoom;
  }
+ static (Vector2Int size,bool full,int scale) ReadVideo(string prefix){
+  var size=new Vector2Int(PlayerPrefs.GetInt(prefix+"w",1920),PlayerPrefs.GetInt(prefix+"h",1080));
+  if(size.x<640||size.y<360)size=new Vector2Int(1920,1080);
+  return (size,PlayerPrefs.GetInt(prefix+"full",0)==1,Mathf.Clamp(PlayerPrefs.GetInt(prefix+"ui",100),80,100));
+ }
+ static void SaveVideo(string prefix,Vector2Int size,bool full,int scale){
+  PlayerPrefs.SetInt(prefix+"w",size.x);PlayerPrefs.SetInt(prefix+"h",size.y);
+  PlayerPrefs.SetInt(prefix+"full",full?1:0);PlayerPrefs.SetInt(prefix+"ui",scale);
+  PlayerPrefs.Save();
+ }
  void RestoreDisplay(){
-  uiScale=Mathf.Clamp(PlayerPrefs.GetInt("video.ui",100),80,100)/100f;
-  var requested=new Vector2Int(PlayerPrefs.GetInt("video.w",1920),PlayerPrefs.GetInt("video.h",1080));
-  if(requested.x<640||requested.y<360)requested=new Vector2Int(1920,1080);
-  ApplyScreen(requested,PlayerPrefs.GetInt("video.full",1)==1);
+  var saved=ReadVideo("video.");
+  uiScale=saved.scale/100f;
+  ApplyScreen(saved.size,saved.full);
  }
  void BeginDisplay(){
   sizes.Clear();
@@ -49,10 +58,7 @@ public partial class Floodline{
   }
   if(!VideoButton(1).Contains(mouse))return;
   var sz=sizes[resolution];
-  if(!qa){
-  PlayerPrefs.SetInt("video.w",sz.x);PlayerPrefs.SetInt("video.h",sz.y);
-  PlayerPrefs.SetInt("video.full",fullscreen?1:0);PlayerPrefs.SetInt("video.ui",percent);
-  PlayerPrefs.Save();}
+  if(!qa)SaveVideo("video.",sz,fullscreen,percent);
   displayMenu=false;uiScale=percent/100f;
   ApplyScreen(sz,fullscreen);
  }
@@ -68,7 +74,7 @@ public partial class Floodline{
    ButtonSkin(Arrow(i,-1),"‹");ButtonSkin(Arrow(i,1),"›");
   }
   var actual=Fitted(sz,fullscreen);
-  Caption(312,460,674,actual!=sz?"창 테두리와 작업 영역에 맞춰 "+actual.x+" × "+actual.y+" 적용":"FHD 기본   ·   QHD에서 전투 시야 20% 확장   ·   UI 크기는 별도 적용",15,actual!=sz?gold:silver);
+  Caption(312,460,674,actual!=sz?"창 테두리와 작업 영역에 맞춰 "+actual.x+" × "+actual.y+" 적용":"해상도에 따라 UI 자동 조정   ·   다음 실행에도 설정 유지",15,actual!=sz?gold:silver);
   ButtonSkin(VideoButton(0),"취소");Control(VideoButton(1),"적용 및 저장",1);
  }
 }

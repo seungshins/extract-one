@@ -25,7 +25,11 @@ public partial class Floodline {
   }
   Steps(1,new Raid.Keys{search=true});Steps(76,new Raid.Keys{bag=true});
   Assert("pickup",r.Pick(0)&&r.GunId==67&&r.Pick(1)&&r.gear.Count(63)==1);r.Cancel();
-  if(show){OpenBag(true);yield return Shot(1701);OpenBag(false);}
+  OpenBag(true);
+  Interact(StationTab.center,true,false,false,false);Interact(PlanTab.center,true,false,false,false);
+  Assert("field-bag",!BaseMenu&&!Wide&&!depot&&!planning&&chosenBank<0);
+  if(show)yield return Shot(1701);
+  OpenBag(false);
   if(show){
    var before=r.foot;var look=r.aim;
    r.foot=new V(459,453);r.aim=V.right;
@@ -70,6 +74,14 @@ public partial class Floodline {
   Assert("variants",r.stash[79]==1&&r.stash[67]==1&&r.Withdraw(79,Z.Rifle));
   r.BeginRaid();r.EnterYard();r.gear.Receive(61,false,Z.Pouch);r.hp=.001f;r.bleed=true;r.bleedLeft=10;Steps(2);
   Reload();Assert("loss",r.injured&&r.stash[61]==1&&r.GunId<0&&r.stash[79]==0&&r.stash[67]==1);
+  Raid.EraseTest(prefix);
+  foreach(int site in new[]{3,9,13,21,25,31})PlayerPrefs.SetInt(prefix+"facility."+site,-1);
+  Reload();
+  Assert("upgrades",r.ShotDamage(67)==57&&r.ShotCycle(67)<.39f&&r.ShotKick(67)<1.33f&&r.ShotRange(67)==943&&r.ShotSpread(67,true,false)<3.7f);
+  r.EnterYard();r.gear.Receive(67,false,Z.Rifle);Steps(36);
+  var target=r.watchers[0];target.pos=r.foot+V.right*170;target.hp=84;
+  Steps(1,new Raid.Keys{attack=true,cursor=target.pos-V.up*Raid.SightHeight});
+  Assert("upgrade-hit",target.hp==27&&Mathf.Approximately(r.cd,r.ShotCycle(67)));
   Raid.EraseTest(prefix);ResetRun();
   for(int m=0;m<Arsenal.Models;m++){
    r=new Raid(2);r.EnterYard();r.gear.Receive(Arsenal.Gun(m),false,Z.Rifle);

@@ -55,8 +55,12 @@ public partial class Floodline{
   var m=new MonitorPx{size=Marshal.SizeOf<MonitorPx>()};
   if(hwnd==System.IntPtr.Zero||!GetWindowRect(hwnd,out var b)||!MonitorWork(MonitorFromWindow(hwnd,2),ref m))return false;
   var a=m.work;
-  int x=(a.left+a.right-b.right+b.left)/2,y=(a.top+a.bottom-b.bottom+b.top)/2;
-  return SetWindowPos(hwnd,System.IntPtr.Zero,x,y,0,0,0x15);
+  int w=b.right-b.left,h=b.bottom-b.top;
+  int frameX=Max(0,w-Screen.width),frameY=Max(0,h-Screen.height);
+  var client=FitArea(new V2(Screen.width,Screen.height),a.right-a.left-frameX,a.bottom-a.top-frameY);
+  w=client.x+frameX;h=client.y+frameY;
+  int x=a.left+(a.right-a.left-w)/2,y=a.top+(a.bottom-a.top-h)/2;
+  return SetWindowPos(hwnd,System.IntPtr.Zero,x,y,w,h,0x14);
  }
 #endif
 }
