@@ -6,7 +6,7 @@ def run(*args):
 a=Path('Game/Assets')
 r=a/'Resources'
 p=Path('.deps')
-out=p/'Story50'
+out=p/'Story51'
 out.mkdir(exist_ok=True)
 s=(a/'ArrivalFilm.cs').read_text('utf8')
 lines=re.findall(r'^   "(.*?)",?$',s,re.M)
@@ -30,11 +30,11 @@ for j,(ids,frames) in enumerate(json.loads(Path('tools/cuts49.json').read_text()
   vf=vf.replace("ACT 07   ","").replace(":t=fill",":t=fill:enable='lt(t,60)'")+":enable='lt(t,60)'"
   vol="'if(lt(t,60),0.39,0.64)':eval=frame"
  name='Ending.mp4' if j==6 else f'ACT-0{j+1}.mp4'
- run('-i',a/f'StreamingAssets/Act{j+1}.mp4','-i',r/f'EpisodeVoice{j}.wav','-stream_loop','-1','-i',r/('Coda50.wav' if j==6 else f'Battle{j}.wav' if j else 'Overture.wav'),'-filter_complex',f'[2:a]volume={vol},afade=out:st={d-1}:d=1[b];[1:a][b]amix=inputs=2:normalize=0:duration=longest,alimiter=limit=0.95[a]','-map','0:v','-map','[a]','-vf',vf,'-c:v','libx264','-threads','4','-preset','veryfast','-crf','17','-c:a','aac','-ar','48000','-ac','2','-b:a','192k','-t',str(d),'-movflags','+faststart',out/name)
+ run('-i',a/f'StreamingAssets/Act{j+1}.mp4','-i',r/f'EpisodeVoice{j}.wav','-stream_loop','-1','-i',r/('Coda50.wav' if j==6 else f'Battle{j}.wav' if j else 'Overture.wav'),'-filter_complex',f'[2:a]volume={vol},afade=out:st={d-1}:d=1[b];[1:a][b]amix=inputs=2:normalize=0:duration=longest,alimiter=limit=0.89:level=0[a]','-map','0:v','-map','[a]','-vf',vf,'-c:v','libx264','-threads','4','-preset','veryfast','-crf','13','-r','60','-c:a','aac','-ar','48000','-ac','2','-b:a','320k','-t',str(d),'-movflags','+faststart',out/name)
  listing+='file '+name+'\n'
  meta+=f'[CHAPTER]\nTIMEBASE=1/1000\nSTART={t*1000}\nEND={(t+d)*1000}\ntitle=ACT {j+1} {names[j]}\n'
  t+=d
 assert not lines
 (out/'chapters.txt').write_text(meta.replace('ACT 7 에필로그','에필로그'),'utf8')
 (out/'list.txt').write_text(listing)
-run('-f','concat','-safe','0','-i',out/'list.txt','-i',out/'chapters.txt','-map_metadata','1','-map_chapters','1','-c','copy','-movflags','+faststart',out/'ExtractOne-Story50.mp4')
+run('-f','concat','-safe','0','-i',out/'list.txt','-i',out/'chapters.txt','-map_metadata','1','-map_chapters','1','-c','copy','-movflags','+faststart',out/'ExtractOne-Story51.mp4')

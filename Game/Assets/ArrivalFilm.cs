@@ -4,12 +4,13 @@ using static UnityEngine.Mathf;
 
 public partial class Floodline {
  float actTime=-1;
- bool prologue,ending;
+ bool prologue,ending,waitingForFilm;
+ float filmWait;
  void StartEnding(){
   r.victoryPending=false;
   ending=true;prologue=false;actTime=0;
   if(qa)return;
-  broadcast.Stop();score.Stop();score.clip=clips["Coda50"];score.volume=.39f*Level(1);score.Play();PlayEpisode();
+  broadcast.Stop();score.Stop();score.clip=clips["Coda50"];score.volume=.39f*Level(1);PlayEpisode();
  }
  VideoPlayer movie;
  static readonly string[] arrivalCues={"twig","sword_draw","train_horn","mace_hit","chime","yardPulse"};
@@ -40,7 +41,7 @@ public partial class Floodline {
    "표를 발급한 곳은 구도심 징수청이었다.\n이미 폐쇄된 곳이었다.",
    "명찰을 대자 승차권이 나왔다.\n누군가 날 기다리고 있었다.",
    "열차표와 함께 그날 밤의\n근무 기록이 나왔다.",
-   "대피로를 잠근 건 사람이었다.\n징수관 강태욱.",
+   "그날 대피로를 막은 사람은\n징수관 강태욱이었다.",
    "AI에 충성을 맹세한 자들은\n주민을 넘기고 토큰을 받았다.",
    "그자는 지금도 징수청\n지하 금고를 지킨다."
   },
@@ -87,8 +88,8 @@ public partial class Floodline {
   new[]{
    "놈은 쓰러져서도 같은 말을 반복했다.",
    "나는 그 목소리가 새어 나오는 곳에 손을 뻗었다.",
-   "서윤을 죽인 기계가, 마침내 입을 다물었다.",
-   "마지막 관리자 권한이 내게 넘어왔다.",
+   "서윤을 죽인 기계가 드디어 조용해졌다.",
+   "이제 도시의 모든 수문을\n내 손으로 열 수 있었다.",
    "저 위의 사람들에게 똑같이 갚아 줄 수도 있었다.",
    "그날 서윤이 문을 두드릴 때, 내가 바란 게 뭐였더라.",
    "문을 열어 달라고, 누군가에게 빌 필요가 없는 세상.",
@@ -115,11 +116,24 @@ public partial class Floodline {
    movie.timeUpdateMode=VideoTimeUpdateMode.UnscaledGameTime;
   }
   movie.url=System.IO.Path.Combine(Application.streamingAssetsPath,"Act"+(ending?7:r.district+1)+".mp4");
-  movie.Play();
-  if(qa)return;
+  if(qa){movie.Play();return;}
+  waitingForFilm=true;filmWait=0;
+  movie.Prepare();
+ }
+ void BeginPlayback(){
+  waitingForFilm=false;
+  if(movie.isPrepared)movie.Play();
+  else movie.Stop();
+  if(ending)score.Play();
   narration.clip=clips[ending?"EpisodeVoice6":r.district==2&&!r.TraitorDown?"Bypass49":"EpisodeVoice"+r.district];narration.volume=.95f*Level(4);narration.Play();
  }
  void AdvanceArrival(float dt,bool skip){
+  if(waitingForFilm){
+   filmWait+=dt;
+   if(skip)waitingForFilm=false;
+   else if(movie.isPrepared||filmWait>=3){BeginPlayback();return;}
+   else return;
+  }
   if(ending){
    if(actTime<60&&actTime+dt>=60&&narration)narration.Stop();
    actTime+=dt;
@@ -135,9 +149,10 @@ public partial class Floodline {
   if(prologue&&before<70&&actTime>=70)Sound("yardPulse",.42f);
  }
  void ArrivalFilm(){
+  if(waitingForFilm){Box(0,0,1280,720,Color.black);return;}
   int z=ending?6:r.district;
   float t=actTime;
-  if(movie&&movie.isPlaying&&movie.texture!=null&&Abs((float)movie.time-actTime)<.20f){
+  if(movie&&movie.isPlaying&&movie.texture!=null){
    t=(float)movie.time;
    GUI.DrawTexture(new Rect(0,0,1280,720),movie.texture);
   }else{

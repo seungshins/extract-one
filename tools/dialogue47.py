@@ -41,6 +41,21 @@ cuts[33]=take("Cry49")[240000:480000]
 choice=take("Choice50")
 for k,(a,b) in enumerate([(2.39,5.3),(5.3,10.55),(10.55,15.84),(15.84,21.1),(21.1,26.44),(26.44,32)]):
     cuts['h'+str(k)]=choice[round(48000*a):round(48000*b)]
+# Keep the clearest diction for 프로그램 and 인공지능 across the pickup.
+close=take("Opening51c")
+cuts["o1"]=close[int(10.6*48000):int(15.75*48000)]
+cuts["o2"]=close[int(15.75*48000):]
+station=take("Station51")
+end=take("End51b")
+above=take("Above51")
+for j,k in enumerate(order[1]):
+    cuts[k]=station[j*264000:(j+1)*264000]
+def span51(track,a,b):return track[round(48000*a):round(48000*b)]
+cuts["s5"]=span51(end,38.55,44)
+for k,j in zip(["w0","w1","w2","h0"],[0,1,5,4]):
+    cuts[k]=span51(end,5.5*j+.15,5.5*j+5.4)
+cuts[13]=span51(above,11,16.2)
+cuts["h1"]=span51(above,16.2,21.65)
 for z,sequence in enumerate(order):
     dst=[]
     for key in sequence:

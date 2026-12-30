@@ -96,3 +96,5 @@ Original epilogue and credits music via OpenAI Sound
 Requiem50 6b353120f3c26a259ddb5e4e813c3780
 Credits50 6b35313822c733d2c5204200f0c6e806
 Scene panels, performance frames and boss modules by OpenAI ImageGen.
+
+051 — Original Motion51 scene drawings generated with OpenAI ImageGen. Additional Korean narration generated with OpenAI Sound using an approved fictional voice.

@@ -76,7 +76,7 @@ public partial class Floodline:MonoBehaviour {
  void ResetRun(){
   r=new Raid(qa?0:Random.Range(0,600),qa);r.Load(!qa);broadcast.Stop();r.taunt=Speak;r.cue=Sound;r.effect=Impact;r.damaged=DismissInventory;
   if(movie)movie.Stop();if(narration)narration.Stop();
-  ending=prologue=false;actTime=-1;forkOpen=false;contract=0;journey=0;passage=0;
+  waitingForFilm=ending=prologue=false;actTime=-1;forkOpen=false;contract=0;journey=0;passage=0;
   unarmedTip=arrivalTag=0;suggestLayout=false;placing=placed=0;room=-1;home=!qa;arrival=0;walkTo=-1;position=new V(640,459);
   paused=false;OpenBag(false);fx=shake=flash=duck=0;
  }
