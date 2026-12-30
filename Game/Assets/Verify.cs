@@ -75,6 +75,18 @@ public partial class Floodline{
    Check("reaction-"+rate,r.parries==1&&r.hp==100);
   }
   ResetRun();keys=(KeyCode[])defaults.Clone();
+  foreach(int blade in new[]{-1,12,20,26,11,21,22,27}){
+   ResetRun();r.gear.items.Clear();
+   if(blade>=0)r.gear.Receive(blade,false,Loadout.Zone.Weapon);
+   r.x=450;k=new Raid.Keys();
+   for(int i=0;i<300&&!r.lit;i++)Step();
+   WeaponDefense(ref k,r.weapon,true,true);Step();
+   bool dodge=blade<0||blade==12;
+   bool routed=dodge?r.step>0&&!k.press:!k.evade&&r.step<=0&&k.press;
+   k=default;WeaponDefense(ref k,r.weapon,true,false);Step(20);
+   Check("weapon-defense-"+blade,routed&&!k.press&&!k.evade&&(dodge||k.block&&r.parries==1&&r.hp==100));
+  }
+  ResetRun();
   Check("evade-defaults",keys[8]==KeyCode.Space&&keys[20]==KeyCode.Mouse1&&keys[6]==KeyCode.K&&Row(20).yMax<Row(9).y+1);
   keys[6]=KeyCode.Mouse1;keys[7]=KeyCode.Space;keys[8]=KeyCode.K;SaveBindings();PlayerPrefs.DeleteKey(ControlPrefix+20);
   LoadBindings();Check("evade-migrate",keys[6]==KeyCode.K&&keys[8]==KeyCode.Space&&keys[20]==KeyCode.Mouse1);

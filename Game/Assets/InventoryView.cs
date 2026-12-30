@@ -355,7 +355,7 @@ public partial class Floodline {
   if(splitMax>0){DrawSplit();return;}
   if(dragging&&grab!=null)DrawDrag();
   if(!depot&&!results&&r.Live&&alertUntil<=Time.unscaledTime){
-   Caption(48,667,420,"Esc  닫기      "+(r.weapon<0?"맨손      ":Key(6)+"  방어      ")+Key(8)+"  회피",16,ivory);
+   Caption(48,667,420,"Esc  닫기      "+(r.weapon<0||r.weapon==12?Key(20)+"  회피      ":Key(20)+"  패링      ")+Key(8)+"  회피",16,ivory);
   }
   if(alertUntil>Time.unscaledTime)Caption(48,667,1180,alert,16,gold,TextAnchor.MiddleCenter);
   else if(r.left>0||r.usingItem!=null)Caption(48,667,1180,"진행 중   "+Max(r.useTime,r.left).ToString("0.0")+"초",17,gold,TextAnchor.MiddleCenter);

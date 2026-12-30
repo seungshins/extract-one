@@ -3,9 +3,13 @@ using static UnityEngine.Mathf;
 using K=UnityEngine.KeyCode;
 public partial class Floodline {
  readonly K[] defaults={K.A,K.D,K.LeftShift,K.S,K.Mouse0,K.J,K.K,K.LeftControl,K.Space,K.H,K.F,K.Alpha1,K.Alpha2,K.I,K.G,K.M,K.R,K.P,K.Q,K.E,K.Mouse1};
- readonly string[] actions={"왼쪽 이동","오른쪽 이동","달리기","웅크리기 · 은폐","공격","공격 보조","방어 · 패링","방어 보조","회피","지혈","조사 · 닫기","첫 물품 획득","둘째 물품 획득","가방 · 창고","가방 물품 회전","음소거","출격 재시작","일시 정지","왼쪽으로 회전","오른쪽으로 회전","회피 보조"};
+ readonly string[] actions={"왼쪽 이동","오른쪽 이동","달리기","웅크리기 · 은폐","공격","공격 보조","방어 · 패링","방어 보조","회피","지혈","조사 · 닫기","첫 물품 획득","둘째 물품 획득","가방 · 창고","가방 물품 회전","음소거","출격 재시작","일시 정지","왼쪽으로 회전","오른쪽으로 회전","무기별 패링 / 회피"};
  readonly K[] allowed=(K[])System.Enum.GetValues(typeof(K));
  K[] keys;int edit=-1;Vector2 mouse;
+ static void WeaponDefense(ref Raid.Keys input,int weapon,bool held,bool pressed){
+  if(weapon<0||weapon==12){input.evade|=pressed;return;}
+  input.block|=held;input.press|=pressed;
+ }
  bool Down(int i)=>Input.GetKeyDown(keys[i]);
  bool Held(int i)=>Input.GetKey(keys[i]);
  string Key(int i){
