@@ -40,7 +40,7 @@ public partial class Floodline {
     else{Take(i,0);if(i==2)Take(i,1);}
     if(walk.active!=null)Tick(new Raid.Keys{search=true});
    }
-   Must(walk.gear.Capacity==24&&walk.gear.Valid(),"larger pack");
+   Must(walk.gear.Capacity==28&&walk.gear.Valid(),"larger pack");
    Walk(2310);Tick(new Raid.Keys{search=true});
    for(int i=0;i<2*hz;i++)Tick();
    Must(walk.inspected,"inspect");
@@ -69,7 +69,7 @@ public partial class Floodline {
    var camp=new Raid(seed);camp.Load(true,key);
    Must(camp.tokens==walk.tokens,"saved-bonus");
    Must(camp.Deliver(0)&&camp.Deliver(0)&&camp.Deliver(2)&&camp.RestorePower(),"repair");
-   Must(camp.Withdraw(8,Loadout.Zone.Back)&&camp.gear.Capacity==24,"reequip");
+   Must(camp.Withdraw(8,Loadout.Zone.Back)&&camp.gear.Capacity==28,"reequip");
    Debug.Log($"CHECK route-{seed}-{hz} PASS");
   }catch(Exception err){Debug.Log($"CHECK route-{seed}-{hz} FAIL {err.Message}");}
   finally{Raid.EraseTest(key);}

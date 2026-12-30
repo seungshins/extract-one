@@ -4,8 +4,18 @@ using V=UnityEngine.Vector2;
 public partial class Floodline {
  bool attachHit,sparkLeft;
  float impactY;
- static bool TwoHanded(int id)=>id==11||id==21||id==22;
- static float BladeLength(int id)=>TwoHanded(id)?107:id==12?58:85;
+ static bool TwoHanded(int id)=>Raid.Great(id);
+ static readonly Rect[] weaponCrops={new(110,58,1030,177),new(14,295,1227,247),new(0,572,1254,279)};
+ void BladeSprite(Rect src,Rect dest,float opacity=1){
+  GUI.color=new Color(1,1,1,opacity);
+  GUI.DrawTextureWithTexCoords(dest,art["BladeRig"],new Rect(src.x/1254,1-src.yMax/1254,src.width/1254,src.height/1254));
+  GUI.color=Color.white;
+ }
+ void Grip(V at,float angle,bool lower){
+  GUI.matrix=root*Matrix4x4.TRS(at,Quaternion.Euler(0,0,angle),Vector3.one);
+  BladeSprite(new Rect(lower?832:234,945,224,224),new Rect(-9,-8,16,16));
+ }
+ static float BladeLength(int id)=>id==27?117:id==26?95:TwoHanded(id)?107:id==12?58:85;
  static (V grip,float angle) StrikePose(int id,V shoulder,float elapsed,bool rising){
   if(id!=12)return CutPose(shoulder,elapsed,rising);
   float reach=SmoothStep(0,1,(elapsed-.06f)/.1f)*SmoothStep(0,1,(.335f-elapsed)/.15f);

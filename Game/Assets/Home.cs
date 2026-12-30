@@ -18,20 +18,39 @@ public partial class Floodline{
   V dir=new V((Held(1)?1:0)-(Held(0)?1:0),(Held(3)?1:0)-(Input.GetKey(KeyCode.W)?1:0)).normalized;
   if(dir!=V.zero)walkTo=-1;
   var cursor=CursorInField(Input.mousePosition,Screen.width,Screen.height);
+  int tile=SiteAt(cursor);
+  if(tile>0&&Input.GetMouseButtonDown(0)){
+   int id=System.Array.IndexOf(r.site,tile);
+   if(id>0){StartPlacement(id);return;}
+  }
   for(int i=0;i<4;i++){
    if(Input.GetMouseButtonDown(0)&&Mathf.Abs(cursor.x-stops[i].x)<145&&
      (i==3?cursor.y>535:cursor.y>115&&cursor.y<395))walkTo=i;
    if(Down(10)&&V.Distance(position,stops[i])<95){Visit(i);return;}
   }
   if(walkTo>=0){
-   var gap=stops[walkTo]-position;
-   if(gap.magnitude<12){Visit(walkTo);return;}
+   V goal=stops[walkTo];
+   if(r.BuildCount>0&&walkTo==3&&Mathf.Abs(position.x-640)>46)goal=new V(640,363);
+   if(r.BuildCount>0&&walkTo!=3&&position.y>372)goal=new V(640,363);
+   var gap=goal-position;
+   if(gap.magnitude<12&&goal==stops[walkTo]){Visit(walkTo);return;}
    dir=gap.normalized;
   }
   if(dir.x!=0)r.face=dir.x>0?1:-1;
   r.pace=Mathf.MoveTowards(r.pace,dir.magnitude,dt*10);
   var delta=dir*dt*(Held(2)?370:244);delta.y*=.79f;
-  position+=delta;position.x=Mathf.Clamp(position.x,217,1130);position.y=Mathf.Clamp(position.y,343,584);
+  V previous=position;position+=delta;position.x=Mathf.Clamp(position.x,217,1130);position.y=Mathf.Clamp(position.y,343,584);
+  if(walkTo>=0&&r.BuildCount>0&&position.y>372){
+   if(position.y-delta.y<=372&&Mathf.Abs(position.x-640)>60)position.y=372;
+   else position.x=Mathf.Clamp(position.x,580,700);
+  }
+  if(walkTo<0&&r.BuildCount>0){
+   var next=position;position=previous;
+   bool Occupied(V q){int n=SiteAt(q);return n!=0&&System.Array.IndexOf(r.site,n)>0;}
+   if(!Occupied(new V(next.x,position.y)))position.x=next.x;
+   if(!Occupied(new V(position.x,next.y)))position.y=next.y;
+  }
+  delta=position-previous;
   float before=r.stride;r.run=Mathf.MoveTowards(r.run,Held(2)&&dir!=V.zero?1:0,dt*8);r.stride+=delta.magnitude/Mathf.Lerp(88,118,r.run);
   if((int)(before*2)!=(int)(r.stride*2))Sound("cloth",.15f);
  }
@@ -41,62 +60,98 @@ public partial class Floodline{
   GUI.matrix=old*Matrix4x4.TRS(feet,Quaternion.identity,new Vector3(s,s,1))*Matrix4x4.Translate(new Vector3(r.cam-(npc?r.foe:r.x),-Ground));
   Actor(npc);GUI.matrix=old;
  }
- // Atlas index is stable. Each installation follows its own saved facility flag.
- static readonly (int id,float x,float bottom,float size)[] props={
-  (4,18,359,160),(10,412,296,178),(15,1139,444,135),
-  (11,107,444,105),(23,4,441,110),(21,1120,315,148),
-  (2,752,332,97),(8,1143,544,111),(6,416,342,100)
- };
- readonly bool[] mounted=new bool[props.Length];
- readonly float[] mountedAt=new float[props.Length];
- void SyncProps(){
-  for(int i=0;i<props.Length;i++){mounted[i]=r.Built(props[i].id);mountedAt[i]=-5;}
- }
- void DrawProps(){
-  var mousePos=CursorInField(Input.mousePosition,Screen.width,Screen.height);
-  for(int i=0;i<props.Length;i++){
-   var (id,x,bottom,size)=props[i];
-   if(!r.Built(id))continue;
-   if(!inventory&&!mounted[i]){
-    mounted[i]=true;mountedAt[i]=Time.unscaledTime;
-    arrivalTag=Time.unscaledTime+2.5f;arrivalLabel=Raid.Plans[id].name+" 설치 완료";
-   }
-   float t=inventory?1:Mathf.Clamp01((Time.unscaledTime-mountedAt[i])/.65f);
-   float y=bottom-size-38*(1-t)*(1-t)+6*Mathf.Sin(t*12)*t*(1-t);
-   Pic("StationProps",x,y,size,size,3,3,i,false,new Color(1,1,1,Mathf.Min(1,t*3)));
-   if(!inventory&&new Rect(x,y,size,size).Contains(mousePos)){
-    var info=Raid.Plans[id];
-    Surface(new Rect(418,25,444,49),3);
-    Text(418,33,444,info.name+"    ·    "+info.benefit,16,paper);
-   }
-  }
- }
- int shownStage;
- float installedAt;
+ int placing,placed;
+ float placedAt;
  static int Stage(Raid game)=>game.Built(31)||game.Built(25)?4:game.Built(13)?3:game.Built(3)?2:game.powered?1:0;
- void Workshop(){
-  int stage=Stage(r);
-  if(stage==0)return;
-  if(!inventory&&stage!=shownStage){
-   shownStage=stage;installedAt=Time.unscaledTime;
-   arrivalTag=installedAt+2.5f;
-   arrivalLabel=new[]{"","발전기","수동공방","정밀공방","자동 가공대"}[stage]+" 설치 완료";
+ static Rect SiteRect(int site){
+  int n=site-1;
+  return new Rect((n%10<5?215:725)+n%5*68,377+n/10*51,68,51);
+ }
+ static int SiteAt(V p){
+  for(int i=1;i<=Raid.Sites;i++)if(SiteRect(i).Contains(p))return i;
+  return 0;
+ }
+ void StartPlacement(int id){
+  if(!r.CanInstall(id)){Notice("선행 조건과 납품 수량, 토큰을 확인하세요.");return;}
+  home=true;OpenBag(false);walkTo=-1;placing=id;arrivalTag=0;position=new V(640,363);r.pace=r.run=0;
+ }
+ void ConfirmSite(int tile){
+  if(placing==0||!r.Install(placing,tile))return;
+  placed=placing;placing=0;placedAt=Time.unscaledTime;arrivalTag=placedAt+2;
+  arrivalLabel=Raid.Plans[placed].name+" 배치 완료";Sound("cloth",.45f);
+ }
+ void PlacementInput(){
+  if(Input.GetKeyDown(KeyCode.Escape)||Input.GetMouseButtonDown(1)){
+   int id=placing;placing=0;Visit(2);planning=id!=1;planZone=(id-1)/6;planId=id;return;
   }
-  float p=inventory?1:Mathf.Clamp01((Time.unscaledTime-installedAt)/.65f);
-  void Mount(int frame,float x,float width,float bottom,bool fresh){
-   float t=fresh?p:1;
-   float y=bottom-width-44*(1-t)*(1-t)+Mathf.Sin(t*12)*6*t*(1-t);
-   Pic("BenchStages",x,y,width,width,2,2,frame,false,new Color(1,1,1,Mathf.Min(1,t*3)));
+  if(Input.GetMouseButtonDown(0))ConfirmSite(SiteAt(CursorInField(Input.mousePosition,Screen.width,Screen.height)));
+ }
+ // Negative values are workshop sprites, 0..8 station props, 10..25 industrial props.
+ static readonly int[] propArt={0,-1,6,-2,0,10,8,11,7,12,1,3,13,-3,14,2,15,16,17,18,19,5,20,4,21,-4,22,6,23,11,24,-4,16,19,5,8,25};
+ void Structure(int id,V center,float size,float alpha){
+  int frame=propArt[id],cols=frame<0?2:frame<10?3:4;
+  string atlas=frame<0?"BenchStages":frame<10?"StationProps":"YardMachines";
+  var color=id>26?new Color(.74f,.91f,1,alpha):new Color(1,1,1,alpha);
+  Pic(atlas,center.x-size/2,center.y-size/2,size,size,cols,cols,frame<0?-frame-1:frame>=10?frame-10:frame,false,color);
+ }
+ void DrawSites(){
+  V p=CursorInField(Input.mousePosition,Screen.width,Screen.height);
+  if(qa&&placing!=0)p=SiteRect(38).center;
+  int hover=SiteAt(p),focus=0;
+  for(int i=1;i<=Raid.Sites;i++){
+   Rect tile=SiteRect(i);int id=System.Array.IndexOf(r.site,i);
+   bool empty=id<0||id==placing;
+   if(placing>0){
+    var tint=empty?jade:red;
+    Fill(Inset(tile,2),new Color(tint.r,tint.g,tint.b,i==hover?.52f:.17f));
+    Rim(Inset(tile,2),tint,i==hover?3:1);
+   }
+   if(empty)continue;
+   float t=id==placed?Mathf.Clamp01((Time.unscaledTime-placedAt)/.42f):1;
+   Box(tile.x+5,tile.yMax-9,60,7,new Color(.02f,.04f,.035f,.39f));
+   Structure(id,tile.center+new V(0,-4-26*(1-t)*(1-t)),59,t);
+   if(hover==i)focus=id;
   }
-  Mount(0,855,92,350,stage==1);
-  if(stage>=2)Mount(stage-1,952,149,348,true);
+  if(placing!=0){
+   bool valid=r.Available(placing,hover);
+   Structure(placing,hover==0?p:SiteRect(hover).center-new V(0,4),59,valid?.92f:.62f);
+   Surface(new Rect(310,24,660,52),0);
+   Text(310,34,660,Raid.Plans[placing].name+"   /   "+(hover==0?"녹색 타일을 선택하세요":valid?"클릭하여 배치":"사용 중인 타일")+"    ·    우클릭 취소",18,valid?jade:paper);
+  }else if(focus>0&&!inventory&&arrivalTag<=Time.unscaledTime){
+   var info=Raid.Plans[focus];Surface(new Rect(310,24,660,52),0);
+   Text(310,34,660,info.name+"   ·   "+info.benefit+"    /    클릭하여 이동",17,paper);
+  }
+ }
+ Rect FullCare=>new Rect(418,578,216,47);
+ Rect FieldCare=>new Rect(646,578,216,47);
+ void RecoveryInput(){
+  if(!Input.GetMouseButtonDown(0))return;
+  var p=CursorInField(Input.mousePosition,Screen.width,Screen.height);
+  bool paid=FullCare.Contains(p);
+  if((paid||FieldCare.Contains(p))&&r.Recover(paid)){
+   arrivalTag=Time.unscaledTime+3;
+   arrivalLabel=paid?"치료 완료    ·    체력 100":"응급 처치    ·    체력 30";
+  }
+ }
+ void RecoveryPanel(){
+  Box(0,0,1280,720,new Color(.015f,.022f,.02f,.42f));
+  Surface(new Rect(407,173,466,119),0,16);
+  Text(407,189,466,"구조 완료    /    중상",24,gold);
+  Text(407,237,466,"손실  $ "+r.lost.ToString("N0")+"     ·     파우치 "+r.rescued+"개 창고 회수",16,paper);
+  Resident(new V(702,421),false);
+  Surface(new Rect(385,466,510,184),0,16);
+  Text(385,481,510,"보유  $ "+r.dollars.ToString("N0")+(r.Built(4)?"    ·    의무실 할인":""),18,gold);
+  Text(385,526,510,r.dollars<r.Fee?"치료비가 부족합니다. 무료 응급 처치를 받으세요.":"완전 치료  100 HP      /      응급 처치  30 HP",16,paper);
+  ButtonSkin(FullCare,"완전 치료   $ "+r.Fee,r.dollars>=r.Fee);
+  ButtonSkin(FieldCare,"무료 응급 처치   30 HP");
  }
  void DrawHome(){
   Pic("Platform",0,0,1280,720);
   Pic("Randall",142,221,211,141,2,2,1);
-  DrawProps();Workshop();
+  if(!r.injured)DrawSites();
+  if(r.injured){RecoveryPanel();return;}
   Resident(position,false);
-  if(inventory)return;
+  if(inventory||placing!=0)return;
   Surface(new Rect(36,25,247,48),2);Label(37,33,244,"폐역 기지    /    T"+r.Level,19,night);
   Surface(new Rect(897,22,294,53),0);Emblem(8,911,31,33);Emblem(7,1017,31,36);
   Text(949,33,64,r.tokens.ToString(),17,paper);Text(1055,33,128,"$ "+r.dollars.ToString("N0"),17,gold);

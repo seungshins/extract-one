@@ -111,7 +111,7 @@ public sealed partial class Raid {
   }
  }
  void Land(){
-  if(!Live||y>88||Range>(weapon<0?111:166)||(foe-x)*face<0)return;
+  if(!Live||y>88||Range>Reach||(foe-x)*face<0)return;
   // Freeze on the exact blade contact pose even when a slow frame crossed it.
   swing=.26f;
   bool critical=heavy&&state==State.Open;
@@ -140,8 +140,8 @@ public sealed partial class Raid {
    aidBuffer=0;
    heal+=d;if(heal>=Treatment){gear.TakeOne(gear.Find(15));heal=0;bleed=false;Sound("cloth",.6f);}
   }else {heal=0;aidBuffer-=d;}
-  if(k.evade&&stepCD<=0&&energy>=24&&hit<=0&&swing<=0){
-   stepDir=k.dir!=0?k.dir:-face;step=.26f;stepCD=.69f;energy-=24;delay=.54f;Sound("air",.39f);
+  if(k.evade&&stepCD<=0&&energy>=DodgeCost&&hit<=0&&swing<=0){
+   stepDir=k.dir!=0?k.dir:-face;step=.26f;stepCD=weapon==12?.48f:Great(weapon)?.82f:.69f;energy-=DodgeCost;delay=.54f;Sound("air",.39f);
   }
   bool free=hit<=0&&step<=0&&swing<=0&&heal==0&&usingItem==null;
     bool burst=k.run&&k.dir!=0&&!k.low&&free&&energy>2&&(!k.block||sprinting);
@@ -150,7 +150,7 @@ public sealed partial class Raid {
   if(k.press&&weapon>=0&&free&&exposed<=0&&lockout<=0){guard=Timing;lockout=.43f;Sound("cloth",.33f);}
   blocking=k.block&&weapon>=0&&free&&exposed<=0;
   if(buffer>0&&free&&guard<=0){
-   heavy=state==State.Open&&Range<=175;
+   heavy=state==State.Open&&Range<=Reach;
    linked=!heavy&&weapon>=0&&link>0;
    rising=linked&&!rising;
    link=.66f;swing=.42f;buffer=0;blocking=false;

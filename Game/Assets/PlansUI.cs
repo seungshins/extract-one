@@ -45,13 +45,13 @@ public partial class Floodline {
   for(int i=0;i<6;i++)if(FacilityButton(i).Contains(mouse)){
    planId=planZone*6+i+1;alertUntil=0;return;
   }
-  if(planId==1&&BuildButton.Contains(mouse)){planning=false;return;}
+  if(planId==1&&BuildButton.Contains(mouse)){if(r.powered)StartPlacement(1);else planning=false;return;}
   if(planId==1)return;
   if(!r.AtCamp||results){Notice("출격 전 폐역 입구에서만 변경할 수 있습니다.");return;}
   if(Donate.Contains(mouse)){
    Notice(r.Invest(planId)?"보유 재료를 필요한 수량만큼 납품했습니다.":"선행 시설과 창고의 재료를 확인하세요.");
   }else if(BuildButton.Contains(mouse)){
-   Notice(r.Construct(planId)?Raid.Plans[planId].name+" 가동   ·   "+Raid.Plans[planId].benefit:"선행 조건과 납품 수량, 토큰을 확인하세요.");
+   StartPlacement(planId);
   }
  }
  string Requirements(){
@@ -96,7 +96,7 @@ public partial class Floodline {
    Caption(826,300,390,"침수림 차단기 조사 후 반출",17,ivory);
    Caption(826,355,390,"구리선 2개   ·   코일 1개   ·   3 토큰",16,silver);
    Caption(826,398,390,"부족    구리선 "+Mathf.Max(0,2-r.copper-r.stash[0])+"    코일 "+Mathf.Max(0,1-r.coil-r.stash[2]),16,amber);
-   Control(BuildButton,"발전기 관리",1);return;
+   Control(BuildButton,built?"위치 변경":"발전기 관리",1);return;
   }
   Caption(826,292,390,!open?Raid.Plans[z*6].name+" 필요":"선행   /   "+Requirements(),15,built||ready?jade:amber);
   if(id%6==0)Caption(826,334,390,Raid.Missions[z]+(r.Completed(z)?"    완료":z==0?"   ·   세 번째 가방":"   ·   동쪽 단말기 조사 후 반출"),15,r.Completed(z)?jade:gold);
@@ -111,6 +111,6 @@ public partial class Floodline {
   Caption(826,482,395,"수급   /   "+sources,14,silver);
   Caption(826,526,380,"건설 비용   "+p.price+" 토큰",17,r.tokens>=p.price?jade:gold);
   Plate(Donate,r.paid[id]>=p.count?"납품 완료":"재료 납품",home&&ready&&r.paid[id]<p.count&&r.Stocked(p.part));
-  Plate(BuildButton,built?"가동 중":"건설",home&&ready&&r.paid[id]>=p.count&&r.tokens>=p.price&&(id%6!=0||r.Completed(z)));
+  Plate(BuildButton,built?"위치 변경":"설치",home&&r.CanInstall(id));
  }
 }

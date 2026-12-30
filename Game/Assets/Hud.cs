@@ -36,6 +36,7 @@ public partial class Floodline{
   if(r.bleed){Icon(4,31,99,35);Text(76,99,215,(r.gear.Count(15)>0?Key(9)+" 지혈":"붕대 없음")+"  "+CeilToInt(r.bleedLeft)+"초",16,paper,TextAnchor.MiddleLeft);}
   if(r.heal>0)Bar(76,138,120,6,r.heal/r.Treatment,gold);
   if(r.hidden)Hint("은폐 중",(r.x-r.cam)/WorldSpan,Ground-206/WorldSpan,115);
+  if(r.weapon<0&&unarmedTip>Time.unscaledTime&&!results)Hint("맨손   ·   "+Key(8)+" 회피   /   패링은 무기 필요",640,238,362);
   if(r.blocking)Icon(3,25,151,38);
   Signal(4,new Rect(1085,29,115,42));Icon(1,1055,16,67);Text(1113,33,73,r.slots+" / "+r.gear.Capacity,16,paper);
   Icon(5,1208,23,48);
@@ -85,6 +86,7 @@ public partial class Floodline{
    Frame(430,248,420,196);
    Text(430,267,420,r.won?"반출 성공":"출격 실패",33,gold);
    Text(430,327,420,r.won?"반출 가치   $ "+r.cash:"전리품 손실   $ "+r.lost,20,paper);
+   if(!r.won)Text(430,354,420,"파우치   "+r.rescued+"개 창고 회수",15,mint);
    if(r.won&&(r.inspected||r.bonus>0))Text(430,354,420,(r.inspected?"조사 완료   ":"")+"+"+(r.bonus+(r.inspected&&r.district==0?3:0))+" 토큰",15,mint);
    Text(430,385,420,"폐역으로 귀환 중     ·     Enter  건너뛰기",16,mint);
   }

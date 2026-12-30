@@ -53,7 +53,7 @@ public partial class Floodline:MonoBehaviour {
  }
  void ResetRun(){
   r=new Raid(qa?0:Random.Range(0,600),qa);r.Load(!qa);broadcast.Stop();r.taunt=Speak;r.cue=Sound;r.effect=Impact;r.damaged=DismissInventory;
-  SyncProps();shownStage=Stage(r);installedAt=-5;home=!qa;arrival=0;walkTo=-1;position=new V(640,459);
+  unarmedTip=0;placing=placed=0;home=!qa;arrival=0;walkTo=-1;position=new V(640,459);
   paused=false;OpenBag(false);fx=shake=flash=duck=0;
  }
  static float Direction(float delta)=>Sign(delta)*Lerp(.45f,.78f,Clamp01(Abs(delta)/430));
@@ -75,8 +75,11 @@ public partial class Floodline:MonoBehaviour {
   fx=.43f;effect=id;fxX=pos;shake=stop*106;duck=.4f;if(id=="hurt")flash=.37f;
  }
  void Fade(float d){if(r.freeze<=0){fx-=d;shake=Max(0,shake-d*48);flash-=d;}}
+ float unarmedTip;
  void Update(){
   if(qa)return;
+  if(home&&placing!=0){PlacementInput();return;}
+  if(home&&r.injured){RecoveryInput();return;}
   if(results&&!paused){
    arrival+=Time.deltaTime;
    if(arrival>1.65f||Input.GetKeyDown(KeyCode.Return)||Down(16)){
@@ -100,6 +103,7 @@ public partial class Floodline:MonoBehaviour {
    if(r.won||r.hp<=0)OpenBag(false);
    return;
   }
+  if(r.weapon<0&&(Down(6)||Down(7)))unarmedTip=Time.unscaledTime+2;
   var clicked=Input.GetMouseButtonDown(0)?PointedCache():null;
   r.Tick(d,new Raid.Keys{
    enter=Held(10),target=clicked,dir=(Held(1)?1:0)-(Held(0)?1:0),low=Held(3),run=Held(2),

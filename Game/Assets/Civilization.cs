@@ -83,10 +83,37 @@ public sealed partial class Raid {
   if(qty<=0)return false;
   stash[p.part]-=qty;total-=qty*Loadout.Book[p.part].price;paid[id]+=qty;SaveBank();return true;
  }
+ public const int Sites=40;
+ public readonly int[] site=new int[37]; // one-based, zero means no placement
+ public bool Available(int id,int tile)=>tile>0&&tile<=Sites&&(site[id]==tile||Array.IndexOf(site,tile)<0);
+ int Vacancy(){
+  for(int n=1;n<=Sites;n++)if(Array.IndexOf(site,n)<0)return n;
+  return 0;
+ }
+ void ReadSites(){
+  for(int id=1;id<=36;id++)if(Built(id)){
+   int n=PlayerPrefs.GetInt(bankKey+"site."+id);
+   if(Available(id,n))site[id]=n;
+  }
+  for(int id=1;id<=36;id++)if(Built(id)&&site[id]==0)site[id]=Vacancy();
+ }
+ public bool CanInstall(int id){
+  if(!AtCamp||!CanEdit||id<1||id>36)return false;
+  if(Built(id))return true;
+  if(id==1)return CanPower;
+  return Ready(id)&&paid[id]>=Plans[id].count&&tokens>=Plans[id].price&&(id%6!=0||Completed(id/6-1));
+ }
+ public bool Install(int id,int tile){
+  if(!CanInstall(id)||!Available(id,tile))return false;
+  site[id]=tile;
+  if(Built(id)){SaveBank();return true;}
+  return id==1?RestorePower():Construct(id);
+ }
  public bool Construct(int id){
   if(!AtCamp||!CanEdit||!Ready(id))return false;
   var p=Plans[id];
   if(paid[id]<p.count||tokens<p.price||id%6==0&&!Completed(id/6-1))return false;
+  if(site[id]==0)site[id]=Vacancy();
   tokens-=p.price;made[id]=true;SaveBank();Sound("sword_clash",.28f);return true;
  }
  void Facilities(bool write){

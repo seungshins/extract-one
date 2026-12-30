@@ -4,6 +4,47 @@ using Z=Loadout.Zone;
 public partial class Floodline{
  IEnumerator GradeChecks(){
   void Assert(string name,bool ok)=>Debug.Log($"CHECK {name} "+(ok?"PASS":"FAIL"));
+  var key="qa.grid."+System.Guid.NewGuid().ToString("N")+".";
+  Raid Reload(){var game=new Raid(0);game.Load(true,key);return game;}
+  var test=Reload();test.tokens=20;test.dollars=125;
+  Assert("base-eight",test.gear.Capacity==8&&test.gear.pouchSize==4&&test.gear.Add(4));
+  Assert("locked-pouch",!test.gear.Receive(0,false,Z.Pouch,0,1)&&!test.gear.Receive(7,false,Z.Pouch));
+  for(int size=5;size<=8;size++)Assert("upgrade-"+size,test.ExpandPouch()&&test.gear.pouchSize==size&&!test.gear.Receive(0,false,Z.Pouch,(size-4)%4,size==8?2:1,true,true));
+  Assert("max-pouch",!test.ExpandPouch()&&test.tokens==0);
+  test.gear.Receive(12,false,Z.Weapon);test.gear.Receive(7,false,Z.Back);
+  test.gear.Receive(5,false,Z.Pouch,3,1);test.gear.Receive(5,false,Z.Pouch,3,1);
+  test.gear.Sort();test.SaveHome();test=Reload();
+  Assert("reload-pouch",test.gear.At(Z.Pouch,3,1)?.qty==2&&test.weapon==12&&test.gear.pouchSize==8);
+  test.BeginRaid();test.hp=.001f;test.bleed=true;test.Tick(.02f,default);test=Reload();
+  Assert("protected-loss",test.injured&&test.lost==650&&test.stash[5]==2&&test.stash[4]==0&&test.stash[7]==0&&test.weapon<0&&!test.CanEdit);
+  if(show){ResetRun();home=true;r=test;yield return Shot(995);}
+  Assert("paid-care",test.Recover(true)&&test.hp==100&&test.dollars==25&&!test.Recover(true));
+  test=Reload();Assert("recover-reload",!test.injured&&test.stash[5]==2&&test.dollars==25);
+  test.BeginRaid();test.hp=.001f;test.bleed=true;test.Tick(.02f,default);test=Reload();
+  Assert("free-care",!test.Recover(true)&&test.Recover(false)&&Reload().hp==30);
+  Raid.EraseTest(key);
+  ResetRun();home=true;OpenBag(true);r.tokens=3;r.gear.Add(5);
+  var chip=r.gear.Find(5);var start=ItemRect(chip).center;var end=PouchRect.position+new Vector2(15,15);
+  Interact(start,true,false,false,false);Interact(end,false,false,false,false);Interact(end,false,false,true,false);
+  Assert("drag-pouch",chip.zone==Z.Pouch);
+  if(show)yield return Shot(994);
+  Interact(ExpandRect.center,true,false,false,false);Assert("click-expand",r.gear.pouchSize==5&&r.tokens==1);
+  ResetRun();
+  foreach(int id in new[]{-1,12,26,27}){
+   var duel=new Raid(0);
+   if(id>=0)duel.gear.Receive(id,false,Z.Weapon);
+   duel.Tick(.016f,new Raid.Keys{press=true,block=true});
+   Assert("guard-"+id,duel.blocking==(id>=0)&&(duel.guard>0)==(id>=0));
+   duel.Tick(.016f,new Raid.Keys{evade=true});
+   Assert("dodge-"+id,duel.step>0&&duel.energy==100-duel.DodgeCost);
+   foreach(int gap in new[]{-1,1}){
+    var trial=new Raid(0);
+    if(id>=0)trial.gear.Receive(id,false,Z.Weapon);
+    trial.foe=trial.x+trial.Reach+gap;trial.state=Raid.State.Rest;trial.t=trial.span=1;
+    for(int f=0;f<12;f++)trial.Tick(.016f,new Raid.Keys{attack=f==0});
+    Assert("reach-"+id+"-"+gap,trial.normalHits==(gap<0?1:0));
+   }
+  }
   var meds=new Raid(0);
   for(int i=0;i<6;i++)meds.gear.Add(15);
   Assert("bandage-cap",meds.gear.Find(15).qty==5&&meds.gear.Count(15)==6);
@@ -25,7 +66,7 @@ public partial class Floodline{
   int rares=0,bags=0,armed=0,empty=0;
   for(int seed=0;seed<600;seed++){
    var sim=new Raid(seed);sim.Load(false);
-   if(sim.gear.items.Count==0&&sim.gear.Capacity==4)empty++;
+   if(sim.gear.items.Count==0&&sim.gear.Capacity==8)empty++;
    for(int i=0;i<3;i++){
     sim.state=Raid.State.Down;sim.t=0;sim.Tick(.016f,default);
    }

@@ -12,7 +12,11 @@ public partial class Floodline {
   cell=new(.08f,.113f,.105f,.86f),amber=new(.9f,.70f,.36f),jade=new(.42f,.83f,.69f);
  readonly Z[] wornSlots={Z.Weapon,Z.Armor,Z.Back};
  readonly string[] slotTitle={"주머니","배낭","근접 무기","몸통","배낭"};
- Rect PocketRect=>new Rect(492-ShiftX,167,2*Unit,2*Unit);
+ const int SmallCell=40;
+ int CellSize(Z z)=>z==Z.Pouch||z==Z.Pocket?SmallCell:Unit;
+ Rect PocketRect=>new Rect(492-ShiftX,162,4*SmallCell,2*SmallCell);
+ Rect PouchRect=>new Rect(664-ShiftX,162,4*SmallCell,2*SmallCell);
+ Rect ExpandRect=>new Rect(664-ShiftX,249,160,36);
  Rect PackRect=>new Rect(492-ShiftX,366,r.gear.Width(Z.Pack)*Unit,r.gear.Height(Z.Pack)*Unit);
  Rect EquipRect(Z z)=>z==Z.Weapon?new Rect(276-ShiftX,164,176,84):new Rect(276-ShiftX,290+((int)z-3)*184,176,145);
  Rect CloseRect=>new Rect(1186,38,52,44);
@@ -127,17 +131,17 @@ public partial class Floodline {
  void DrawInner(){
   var b=InnerPanel;
   Fill(b,new Color(.034f,.057f,.05f,.99f));Rim(b,brass,2);
-  Caption(60,174,220,innerBag.Info.name+"   "+Inside.Used()+" / "+(Inside.Capacity-4),17,ivory);
+  Caption(60,174,220,innerBag.Info.name+"   "+Inside.Used()+" / "+(Inside.Capacity),17,ivory);
   ButtonSkin(InnerClose,"×");var grid=InnerGrid;
   for(float y=grid.y;y<grid.yMax;y+=Unit)for(float x=grid.x;x<grid.xMax;x+=Unit){
    var tile=new Rect(x,y,Unit,Unit);Surface(tile,3,6);
   }
   foreach(var a in Inside.items)PaintItem(a);
  }
- Rect Grid(Z z)=>z==Z.Pack?PackRect:PocketRect;
+ Rect Grid(Z z)=>z==Z.Pouch?PouchRect:z==Z.Pack?PackRect:PocketRect;
  Rect ItemRect(Thing a){
   if(a.zone>=Z.Weapon)return EquipRect(a.zone);
-  var grid=Nested(a)?InnerGrid:Grid(a.zone);return new Rect(grid.x+a.x*Unit,grid.y+a.y*Unit,Unit*a.W,Unit*a.H);
+  var grid=Nested(a)?InnerGrid:Grid(a.zone);int u=CellSize(a.zone);return new Rect(grid.x+a.x*u,grid.y+a.y*u,u*a.W,u*a.H);
  }
  Thing Under(Vector2 p){
   if(Inside!=null&&InnerPanel.Contains(p)){foreach(var a in Inside.items)if(ItemRect(a).Contains(p))return a;return null;}
@@ -157,6 +161,14 @@ public partial class Floodline {
   Control(b,name,0,enabled);
  }
  void DrawArt(string key,Rect box,bool turn=false,float alpha=1,bool reverse=false){
+  if(key.StartsWith("Blade")){
+   var src=weaponCrops[key[5]-48];
+   float size=Min((turn?box.height:box.width)/src.width,(turn?box.width:box.height)/src.height);
+   var matrix=GUI.matrix;
+   GUI.matrix=matrix*Matrix4x4.TRS(box.center,Quaternion.Euler(0,0,(turn?90:0)+(reverse?180:0)),Vector3.one);
+   BladeSprite(src,new Rect(-src.width*size/2,-src.height*size/2,src.width*size,src.height*size),alpha);
+   GUI.matrix=matrix;return;
+  }
   if(key.StartsWith("Grade")){
    int i=key[5]-48;Rect s=gradedSprites[i];
    float scale=Min((turn?box.height:box.width)/s.width,(turn?box.width:box.height)/s.height);
@@ -176,8 +188,12 @@ public partial class Floodline {
  void DrawGrid(Z z){
   Rect area=Grid(z);
   for(int j=0;j<r.gear.Height(z);j++)for(int i=0;i<r.gear.Width(z);i++){
-   var b=new Rect(area.x+i*Unit,area.y+j*Unit,Unit,Unit);
-   Surface(b,3,6);
+   int u=CellSize(z);
+   var b=new Rect(area.x+i*u,area.y+j*u,u,u);
+   if(z==Z.Pouch&&j*4+i>=r.gear.pouchSize){
+    Fill(Inset(b,1),ink);Rim(Inset(b,2),seam);Text(b.x,b.y+2,u,"×",14,silver);continue;
+   }
+   Surface(b,3,6);if(z==Z.Pouch)Rim(Inset(b,1),brass);
    Box(b.x+4,b.y+4,3,1,seam);Box(b.x+5,b.y+3,1,3,seam);
   }
  }
@@ -187,12 +203,15 @@ public partial class Floodline {
   bool picked=selectedItem==a;
   bool ghost=a==grab&&dragging;
   QualityFrame(b,a.id,picked||hover);
-  if(a.zone<Z.Weapon){
+  if(a.zone==Z.Pack){
    for(int i=1;i<a.W;i++){Box(b.x+i*Unit-2,b.y,1,5,silver);Box(b.x+i*Unit-2,b.yMax-5,1,5,silver);}
    for(int j=1;j<a.H;j++){Box(b.x,b.y+j*Unit-2,5,1,silver);Box(b.xMax-5,b.y+j*Unit-2,5,1,silver);}
   }
   DrawArt(a.Info.picture,Inset(b,a.zone>=Z.Weapon?6:4),a.turned,ghost?.24f:1,a.zone<Z.Weapon&&a.reversed);
-  if(a.Limit>1){
+  if(a.Limit>1&&b.width<45){
+   Fill(new Rect(b.xMax-18,b.yMax-15,18,15),ink);
+   Caption(b.xMax-19,b.yMax-23,19,a.qty.ToString(),12,ivory,TextAnchor.MiddleCenter);
+  }else if(a.Limit>1){
    Fill(new Rect(b.xMax-43,b.yMax-23,42,22),ink);
    Caption(b.xMax-44,b.yMax-27,44,a.qty+"/"+a.Limit,13,ivory,TextAnchor.MiddleCenter);
   }
@@ -209,17 +228,16 @@ public partial class Floodline {
    int emptyIcon=z==Z.Back?7:z==Z.Armor?10:12;
    if(r.gear.At(z)==null)DrawArt(B.Book[emptyIcon].picture,Inset(b,19),false,.22f);
   }
-  var pocket=PocketRect;
-  Caption(492-ShiftX,126,200,"주머니",19,ivory);
-  Caption(575-ShiftX,128,48,r.gear.Used(Z.Pocket)+" / 4",15,silver,TextAnchor.MiddleRight);
-  DrawGrid(Z.Pocket);
-  Caption(660-ShiftX,164,163,"생명력",15,silver);
-  Caption(660-ShiftX,164,155,CeilToInt(Max(0,r.hp))+" / 100",15,ivory,TextAnchor.MiddleRight);
-  Box(661-ShiftX,201,154,4,seam);Box(661-ShiftX,201,154*Clamp01(r.hp/100),4,r.bleed?red:jade);
-  Caption(660-ShiftX,216,158,"공격력",15,silver);Caption(660-ShiftX,216,155,r.damage.ToString(),17,ivory,TextAnchor.MiddleRight);
-  Caption(660-ShiftX,250,152,"피해 감소",15,silver);Caption(660-ShiftX,250,155,r.protection.ToString(),17,ivory,TextAnchor.MiddleRight);
+  Caption(492-ShiftX,123,160,"주머니    "+r.gear.Used(Z.Pocket)+" / 8",16,ivory);
+  Caption(664-ShiftX,123,163,"보호 파우치   "+r.gear.Used(Z.Pouch)+" / "+r.gear.pouchSize,16,gold);
+  DrawGrid(Z.Pocket);DrawGrid(Z.Pouch);
+  Caption(492-ShiftX,248,160,"체력   "+CeilToInt(Max(0,r.hp))+" / 100",15,ivory);
+  Bar(492-ShiftX,282,156,4,Clamp01(r.hp/100),r.bleed?red:jade);
+  Caption(492-ShiftX,285,170,"공격 "+r.damage+"    방어 "+r.protection,14,silver);
+  if(home&&!Selling&&r.gear.pouchSize<8)ButtonSkin(ExpandRect,"+1칸   "+r.ExpandCost+" 토큰");
+  Caption(664-ShiftX,285,163,"사망 시 창고 회수",14,gold);
   var pack=r.gear.At(Z.Back);
-  Caption(492-ShiftX,318,236,pack==null?"배낭 미착용":pack.Info.name+"    "+r.gear.Used(Z.Pack)+" / "+(r.gear.Capacity-4),18,ivory);
+  Caption(492-ShiftX,318,236,pack==null?"배낭 미착용":pack.Info.name+"    "+r.gear.Used(Z.Pack)+" / "+(r.gear.Capacity-8),18,ivory);
   ButtonSkin(SortRect,"자동 정리",!results);
   if(pack!=null)DrawGrid(Z.Pack);
   else{
@@ -326,7 +344,7 @@ public partial class Floodline {
   else if(planning)DrawPlans();else if(depot)DrawStation();else {DrawEquipment();if(Wide)Vault();else DrawRight();if(Inside!=null)DrawInner();}
   if(dragging&&grab!=null)DrawDrag();
   if(!depot&&!results&&r.Live&&alertUntil<=Time.unscaledTime){
-   Caption(48,667,420,"Esc  닫기      "+Key(7)+"  방어      "+Key(8)+"  회피",16,ivory);
+   Caption(48,667,420,"Esc  닫기      "+(r.weapon<0?"맨손      ":Key(7)+"  방어      ")+Key(8)+"  회피",16,ivory);
   }
   if(alertUntil>Time.unscaledTime)Caption(48,667,1180,alert,16,gold,TextAnchor.MiddleCenter);
   else if(r.left>0||r.usingItem!=null)Caption(48,667,1180,"진행 중   "+Max(r.useTime,r.left).ToString("0.0")+"초",17,gold,TextAnchor.MiddleCenter);

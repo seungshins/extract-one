@@ -52,11 +52,14 @@ public sealed partial class Raid {
  public Cache active;
  public int weapon=>gear.Worn(Zone.Weapon);
  public int protection=>(gear.Worn(Zone.Armor) switch{23=>5,9=>10,24=>14,25=>18,_=>0})+(Built(19)?3:0)+(Built(29)?4:0);
- public int damage=>(weapon switch{12=>34,20=>40,11=>46,21=>54,22=>62,_=>23})+ExtraDamage;
- public int counter=>(weapon switch{12=>104,20=>112,11=>120,21=>136,22=>152,_=>20})+(Built(14)?15:0)+(Built(33)?20:0);
+ public static bool Great(int id)=>id==11||id==21||id==22||id==27;
+ public int Reach=>weapon switch{12=>148,20=>166,26=>176,27=>198,-1=>111,_=>188};
+ public int DodgeCost=>weapon==12?16:Great(weapon)?30:24;
+ public int damage=>(weapon switch{12=>34,26=>43,27=>51,20=>40,11=>46,21=>54,22=>62,_=>23})+ExtraDamage;
+ public int counter=>(weapon switch{12=>104,26=>116,27=>130,20=>112,11=>120,21=>136,22=>152,_=>20})+(Built(14)?15:0)+(Built(33)?20:0);
  public bool AtCamp=>state==State.Waiting&&index==0&&x<218&&!deployed;
  public bool Busy=>inspection>0||usingItem!=null||left>0||swing>0||hit>0||step>0||heal>0;
- public bool CanEdit=>!Busy&&!won&&hp>0;
+ public bool CanEdit=>!injured&&!Busy&&!won&&hp>0;
  public bool deployed;
  bool save,settled;
  Loadout medicineBag;
@@ -96,6 +99,7 @@ public sealed partial class Raid {
   int a=hunter?15:Captain?11:index==0?9:index==1?11:5;
   int b=Captain?9:index==0?3:index==1?4:2;
   if(!hunter&&index==0&&district<=1&&!plant)a=blade?20:23;
+  if(!hunter&&district>0&&index==1)a=blade?27:26;
   if(Captain&&district>=3){
    a=blade?21:24;
    if(district==5)b=blade?25:22;
@@ -103,7 +107,7 @@ public sealed partial class Raid {
   }
   if(!plant&&!hunter&&district==0){
    if(index==0){a=12;b=15;}
-   if(index==1){a=roll>=8&&roll<20?11:route%2==0?20:23;b=14;}
+   if(index==1){a=roll>=8&&roll<20?11:route%3==0?26:route%3==1?20:23;b=14;}
   }
   caches.Add(new Cache(at,true,a,b));
  }
@@ -113,7 +117,28 @@ public sealed partial class Raid {
   return best;
  }
  public void Cancel(){active=null;searchAge=left=wait=0;usingItem=null;useTime=0;}
- void Lose(){BeginRaid();lost=cash;gear.items.Clear();Cancel();}
+ public bool injured;
+ public int rescued;
+ public int Fee=>Built(4)?75:100;
+ public int ExpandCost=>2*(gear.pouchSize-3);
+ public bool ExpandPouch(){
+  if(!AtCamp||!CanEdit||gear.pouchSize>=8||tokens<ExpandCost)return false;
+  tokens-=ExpandCost;gear.pouchSize++;SaveHome();return true;
+ }
+ public bool Recover(bool paid){
+  if(!AtCamp||!injured||hp<=0||paid&&dollars<Fee)return false;
+  if(paid)dollars-=Fee;
+  hp=paid?100:30;injured=false;rescued=lost=0;SaveHome();return true;
+ }
+ void Lose(){
+  if(settled)return;
+  settled=true;inField=deployed=true;lost=cash;rescued=0;
+  foreach(var a in gear.items)if(a.zone==Zone.Pouch){
+   stash[a.id]+=a.qty;rescued+=a.qty;
+   int value=a.Info.price*a.qty;total+=value;lost-=value;
+  }
+  gear.items.Clear();Cancel();injured=true;SaveBank();
+ }
  void Bank(){
   if(settled||hp<=0)return;
   settled=true;Rewards();

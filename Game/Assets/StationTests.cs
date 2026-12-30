@@ -9,7 +9,17 @@ public partial class Floodline{
   if(at<0||args.Length<=at+2||!Guid.TryParseExact(args[at+2],"N",out _))return false;
   string key="qa.grid."+args[at+2]+".";
   var trial=new Raid(0);trial.Load(true,key);bool ok=false;
-  if(args[at+1]=="write"){
+  if(args[at+1]=="death"){
+   trial.tokens=2;trial.dollars=135;
+   ok=trial.ExpandPouch()&&trial.gear.Receive(27,false,Loadout.Zone.Weapon)&&trial.gear.Receive(5,false,Loadout.Zone.Pouch,0,1);
+   trial.BeginRaid();trial.hp=.001f;trial.bleed=true;trial.Tick(.02f,default);
+   ok&=trial.injured;
+  }else if(args[at+1]=="rescue"){
+   ok=trial.injured&&trial.rescued==1&&trial.lost==510&&trial.stash[5]==1&&trial.weapon<0&&trial.Recover(true);
+  }else if(args[at+1]=="healed"){
+   ok=!trial.injured&&trial.hp==100&&trial.dollars==35&&trial.stash[5]==1&&trial.gear.pouchSize==5;
+   Raid.EraseTest(key);
+  }else if(args[at+1]=="write"){
    trial.stash[0]=2;trial.stash[2]=1;trial.stash[3]=1;trial.total=560;
    trial.report=true;trial.tokens=3;
    ok=trial.Sell(3)&&trial.Deliver(0)&&trial.Deliver(0)&&trial.Deliver(2)&&trial.RestorePower();
@@ -34,7 +44,7 @@ public partial class Floodline{
     trial.stash[21]==0&&trial.stash[8]==0&&trial.stash[3]==2&&trial.cells[3]==94;
    Raid.EraseTest(key);
   }else if(args[at+1]=="read"){
-   ok=trial.powered&&trial.tokens==0&&trial.report&&trial.copper==2&&trial.coil==1&&trial.dollars==340&&trial.stash[8]==1&&trial.total==560;
+   ok=trial.powered&&trial.site[1]>0&&trial.tokens==0&&trial.report&&trial.copper==2&&trial.coil==1&&trial.dollars==340&&trial.stash[8]==1&&trial.total==560;
    Raid.EraseTest(key);
   }
   Debug.Log("STORAGE "+args[at+1]+" "+(ok?"PASS":"FAIL"));Application.Quit();return true;
@@ -67,6 +77,12 @@ public partial class Floodline{
   int old=r.Cost(14);
   Check("delivery-exclusive",r.Deliver(0)&&!r.Sell(0)&&!r.Deliver(0)&&r.Deliver(2)&&!r.Withdraw(2));
   Interact(StartPower.center,true,false,false,false);
+  Check("preview-generator",placing==1&&!r.powered&&r.tokens==3);
+  ConfirmSite(0);Check("reject-road",placing==1&&!r.powered);
+  bool clear=SiteAt(new Vector2(640,495))==0;
+  for(int n=1;n<=Raid.Sites;n++)clear&=SiteAt(SiteRect(n).center)==n&&SiteRect(n).yMax<590;
+  Check("yard-tiles",clear);
+  ConfirmSite(7);
   Check("restore-once",r.powered&&r.tokens==0&&!r.RestorePower()&&r.Cost(14)<old);
   int cost=r.Cost(14);
   Check("supply-trade",r.Buy(14)&&r.dollars==340-cost&&r.stash[14]==1&&r.total==125);
@@ -76,11 +92,11 @@ public partial class Floodline{
   ResetRun();r.x=312;r.active=new Raid.Cache(312,false,8,9){opened=true};var box=r.active;
   bool request=r.Pick(0,Loadout.Zone.Back);
   r.Tick(.016f,new Raid.Keys{attack=true});
-  Check("attack-after-equip",request&&box.items[0]<0&&r.gear.Capacity==24);
+  Check("attack-after-equip",request&&box.items[0]<0&&r.gear.Capacity==28);
   ResetRun();r.x=450;r.active=new Raid.Cache(450,false,8,0){opened=true};box=r.active;
   r.state=Raid.State.Wind;r.t=.075f;r.span=.8f;r.foe=558;r.enemyFace=-1;
   OpenBag(true);request=r.Pick(0,Loadout.Zone.Back);Step(10);
-  Check("hit-after-equip",request&&!inventory&&r.hp<100&&r.active==null&&box.items[0]<0&&r.gear.Capacity==24);
+  Check("hit-after-equip",request&&!inventory&&r.hp<100&&r.active==null&&box.items[0]<0&&r.gear.Capacity==28);
   ResetRun();r.x=450;r.gear.Add(8);OpenBag(true);ShowInside(r.gear.Find(8));
   r.active=box=new Raid.Cache(450,true,1,0){opened=true};
   Interact(WorldRect(0).center,true,false,false,false);

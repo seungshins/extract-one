@@ -35,7 +35,7 @@ public partial class Floodline{
   if(combatSheet){
    Box(0,0,1280,720,new Color(.44f,.49f,.48f));
    for(int j=0;j<3;j++){
-    int weapon=j==0?12:j==1?11:21;
+    int weapon=j==0?12:j==1?26:27;
     r.gear.items.Clear();r.gear.Receive(weapon,false,Loadout.Zone.Weapon);
     for(int i=0;i<5;i++){
      r.face=1;r.brace=i==1?1:0;r.swing=i<2?0:i==2?.35f:i==3?.26f:.15f;r.link=i<2?0:.4f;

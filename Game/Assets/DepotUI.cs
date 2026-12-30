@@ -10,7 +10,7 @@ public partial class Floodline {
   if(Bench.Contains(mouse)){planning=true;routeMenu=false;SelectZone(r.district);return;}
   if(!r.AtCamp||results)return;
   if(!trading&&StartPower.Contains(mouse)){
-   if(r.RestorePower())Notice("발전기 가동  ·  보급품 구매 비용이 내려갔습니다.");
+   if(r.CanInstall(1))StartPlacement(1);
    else Notice("차단기 조사 후 반출하고 부품과 토큰을 준비하세요.");
   }
   for(int i=0;i<2&&!trading;i++)if(Delivery(i).Contains(mouse)){
@@ -38,7 +38,7 @@ public partial class Floodline {
   }
   Emblem(8,884,429,34);
   Caption(928,429,273,r.powered?"가동 중   ·   보급품 할인 적용":"복구 비용    3 토큰",17,amber);
-  Plate(StartPower,r.powered?"복구 완료":"발전기 복구",r.CanPower);
+  Plate(StartPower,r.powered?"위치 변경":"발전기 설치",r.CanInstall(1));
   Caption(883,565,350,!r.AtCamp?"입구에서 시설을 관리할 수 있습니다.":r.powered?"작업대에서 시설을 확장하세요.":r.report?"부품을 납품해 전력을 복구하세요.":"침수림 수문 옆 차단기를 조사하세요.",15,ivory);
   Caption(883,599,350,r.report?"납품한 재료는 사망해도 유지됩니다.":"기록을 반출하면 3토큰을 받습니다.",15,silver);
   Control(Bench,"시설 관리    "+r.BuildCount+" / 36",1);

@@ -7,13 +7,14 @@ public sealed partial class Raid {
  public bool CanPower=>AtCamp&&CanEdit&&!powered&&report&&tokens>=3&&copper==2&&coil==1;
  public bool Need(int id)=>id==0?copper<2:id==2&&coil<1;
  public bool Stocked(int id)=>id>=0&&id<stash.Length&&stash[id]>0;
- static readonly string[] events={"dollars","tokens","copper","coil","report","generator"};
+ static readonly string[] events={"dollars","tokens","copper","coil","report","generator","pouch","injured","rescued","loss"};
  public static void EraseTest(string prefix){
   if(!prefix.StartsWith("qa.grid."))return;
   ClearSave(prefix);
  }
  public void ResetProgress(){if(save)ClearSave(bankKey);}
  static void ClearSave(string prefix){
+  for(int id=1;id<=36;id++)PlayerPrefs.DeleteKey(prefix+"site."+id);
   PlayerPrefs.DeleteKey(prefix+"kit");
   for(int i=0;i<Loadout.Book.Length;i++){PlayerPrefs.DeleteKey(prefix+i);PlayerPrefs.DeleteKey(prefix+"cell."+i);}
   PlayerPrefs.DeleteKey(prefix+"missions");for(int i=2;i<=36;i++)PlayerPrefs.DeleteKey(prefix+"facility."+i);
@@ -24,11 +25,14 @@ public sealed partial class Raid {
   Facilities(false);
   int Read(string key)=>PlayerPrefs.GetInt(bankKey+key);
   dollars=Read(events[0]);tokens=Read(events[1]);copper=Read(events[2]);coil=Read(events[3]);
-  report=Read(events[4])==1;powered=Read(events[5])==1;
+  gear.pouchSize=Mathf.Clamp(Read("pouch"),4,8);
+  injured=Read("injured")==1;rescued=Read("rescued");lost=Read("loss");
+  report=Read(events[4])==1;powered=Read(events[5])==1;ReadSites();
  }
  void SaveBase(){
   Facilities(true);
-  int[] values={dollars,tokens,copper,coil,report?1:0,powered?1:0};
+  for(int id=1;id<=36;id++)if(Built(id))PlayerPrefs.SetInt(bankKey+"site."+id,site[id]);
+  int[] values={dollars,tokens,copper,coil,report?1:0,powered?1:0,gear.pouchSize,injured?1:0,rescued,lost};
   for(int i=0;i<events.Length;i++)PlayerPrefs.SetInt(bankKey+events[i],values[i]);
  }
  public static int Resale(Loadout.Thing a)=>a.issued?Mathf.Max(1,a.Info.price/20):a.Info.price;
@@ -56,6 +60,7 @@ public sealed partial class Raid {
  }
  public bool RestorePower(){
   if(!CanPower)return false;
+  if(site[1]==0)site[1]=Vacancy();
   powered=true;tokens-=3;Sound("sword_clash",.25f);SaveBank();return true;
  }
  bool Inspect(float d, Keys k){

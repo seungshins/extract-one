@@ -16,12 +16,14 @@ public partial class Floodline{
   if(Inside!=null&&InnerPanel.Contains(mouse)&&!into)return false;
   if(!into)foreach(var area in wornSlots)if(EquipRect(area).Contains(mouse)){z=area;preview=EquipRect(area);return true;}
   if(into||PackRect.Contains(mouse))z=Z.Pack;
+  else if(PouchRect.Contains(mouse))z=Z.Pouch;
   else if(!ToWorld&&!PocketRect.Contains(mouse))return false;
   var b=ToWorld?SourceGrid:into?InnerGrid:Grid(z);
   int w=rot?grab.Info.h:grab.Info.w,h=rot?grab.Info.w:grab.Info.h;
-  x=Max(0,FloorToInt((mouse.x-b.x)/Unit)-Min(w-1,(int)offset.x));
-  y=Max(0,FloorToInt((mouse.y-b.y)/Unit)-Min(h-1,(int)offset.y));
-  preview=new Rect(b.x+x*Unit,b.y+y*Unit,w*Unit,h*Unit);
+  int u=ToWorld?Unit:CellSize(z);
+  x=Max(0,FloorToInt((mouse.x-b.x)/u)-Min(w-1,(int)offset.x));
+  y=Max(0,FloorToInt((mouse.y-b.y)/u)-Min(h-1,(int)offset.y));
+  preview=new Rect(b.x+x*u,b.y+y*u,w*u,h*u);
   return true;
  }
  bool Transfer(Z area,int x,int y,bool preview){
@@ -69,9 +71,11 @@ public partial class Floodline{
    Fill(b,ok?new Color(.26f,.78f,.51f,.25f):new Color(.86f,.21f,.15f,.31f));
    Rim(b,ok?jade:red,2);
    string msg=ToVault?(ok?(chosenBank>=0?"자리 이동":"창고 보관"):"배치 불가"):ok?(area>=Z.Weapon?"장착":"이동"):(area>=Z.Weapon&&area!=grab.Info.slot?"호환되지 않음":"공간 부족");
+   if(area==Z.Pouch)msg=ok?"사망 보호":grab.Info.Wearable?"장비 보관 불가":"빈칸 필요";
    Hint(msg,mouse.x,Clamp(mouse.y-104,100,610),145);
   }
-  float w=(rot?grab.Info.h:grab.Info.w)*Unit,h=(rot?grab.Info.w:grab.Info.h)*Unit;
+  int size=PouchRect.Contains(mouse)||PocketRect.Contains(mouse)?SmallCell:Unit;
+  float w=(rot?grab.Info.h:grab.Info.w)*size,h=(rot?grab.Info.w:grab.Info.h)*size;
   DrawArt(grab.Info.picture,new Rect(mouse.x-w/2,mouse.y-h/2,w,h),rot,.91f,inverted);
  }
  void Act(int index){
@@ -167,6 +171,9 @@ public partial class Floodline{
   if(planning){if(leftDown)PlanClick();return;}
   if(leftDown&&StationTab.Contains(mouse)){trading=false;planning=false;innerBag=null;Unselect();depot=!depot;alertUntil=0;return;}
   if(depot&&!Selling){if(leftDown)DepotClick();return;}
+  if(home&&!Selling&&leftDown&&grab==null&&r.gear.pouchSize<8&&ExpandRect.Contains(mouse)&&!(Inside!=null&&InnerPanel.Contains(mouse))){
+   Notice(r.ExpandPouch()?"파우치 확장 완료    "+r.gear.pouchSize+" / 8":"토큰이 부족하거나 작업 중입니다.");return;
+  }
   if(selectedItem!=null&&!Nested(selectedItem)&&!r.gear.items.Contains(selectedItem)||chosenLoot>=0&&(!IsLoot||r.active.items[chosenLoot]<0))Unselect();
   if(!Selling&&leftDown&&CanTurn(selectedItem)&&TurnButton.Contains(mouse)){rotate=true;leftDown=false;lastTap=null;}
   if(Selling)rotate=false;
@@ -204,7 +211,7 @@ public partial class Floodline{
    }
    if(leftDown&&selectedItem!=null&&r.CanEdit){
     grab=selectedItem;rot=grab.turned;inverted=grab.reversed;downAt=mouse;
-    offset=grab.zone>=Z.Weapon?Vector2.zero:(mouse-ItemRect(grab).position)/Unit;
+    offset=grab.zone>=Z.Weapon?Vector2.zero:(mouse-ItemRect(grab).position)/CellSize(grab.zone);
    }
   }
   if(grab==null||floating)return;
