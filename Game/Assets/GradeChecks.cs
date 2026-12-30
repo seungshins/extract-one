@@ -4,6 +4,34 @@ using Z=Loadout.Zone;
 public partial class Floodline{
  IEnumerator GradeChecks(){
   void Assert(string name,bool ok)=>Debug.Log($"CHECK {name} "+(ok?"PASS":"FAIL"));
+  int rares=0,bags=0,armed=0,empty=0;
+  for(int seed=0;seed<600;seed++){
+   var sim=new Raid(seed);sim.Load(false);
+   if(sim.gear.items.Count==0&&sim.gear.Capacity==4)empty++;
+   for(int i=0;i<3;i++){
+    sim.state=Raid.State.Down;sim.t=0;sim.Tick(.016f,default);
+   }
+   foreach(var c in sim.caches)foreach(int item in c.items){
+    if(item==8)bags++;
+    if(item>=0&&Loadout.Book[item].Rank==2)rares++;
+   }
+  }
+  Assert("forest-empty-600",empty==600);
+  Assert("forest-blue-180-of-9000",rares==180&&bags==48);
+  foreach(int hz in new[]{30,60,120})for(int seed=0;seed<6;seed++){
+   var sim=new Raid(seed);sim.Load(false);
+   for(int j=0;j<hz*15&&sim.index==0&&sim.hp>0;j++){
+    float distance=sim.foe-sim.x;
+    sim.Tick(1f/hz,new Raid.Keys{dir=distance>101?1:0,attack=sim.Live&&distance<=110});
+   }
+   if(sim.index!=1)continue;
+   var body=sim.caches[3];
+   for(int i=0;i<hz&&Mathf.Abs(body.pos-sim.x)>40;i++)sim.Tick(1f/hz,new Raid.Keys{dir=Mathf.Sign(body.pos-sim.x)});
+   sim.Tick(1f/hz,new Raid.Keys{search=true,target=body});
+   for(int i=0;i<hz*2&&!body.opened;i++)sim.Tick(1f/hz,default);
+   if(sim.Pick(0)&&sim.weapon==12&&sim.hp>0)armed++;
+  }
+  Assert("punch-loot-equip-18",armed==18);
   Assert("embedded-korean",font==Resources.Load<Font>("NanumGothic-Bold")&&font.HasCharacter('폐')&&font.HasCharacter('역')&&font.HasCharacter('힣'));
   int[] blades={12,20,11,21,22},armor={10,23,9,24,25};
   int dmg=0,def=-1,counter=0;

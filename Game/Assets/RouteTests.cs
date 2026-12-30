@@ -5,7 +5,7 @@ public partial class Floodline {
  // Inputs begin at the actual spawn; no teleports, HP changes or granted materials.
  void RouteTest(int seed,int hz){
   var key="qa.grid."+Guid.NewGuid().ToString("N")+".";
-  var walk=new Raid(seed);walk.Load(true,key);
+  var walk=new Raid(seed,true);walk.Load(true,key);
   var dt=1f/hz;
   void Tick(Raid.Keys input=default)=>walk.Tick(dt,input);
   void Must(bool ok,string where){

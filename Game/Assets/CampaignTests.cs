@@ -8,7 +8,7 @@ public partial class Floodline{
   void Must(bool ok,string step){
    if(!ok)throw new InvalidOperationException($"{step} facility={id} run={runs} district={game.district} x={game.x} state={game.state} hp={game.hp}");
   }
-  void Reload(){game=new Raid(runs%6);game.Load(true,key);}
+  void Reload(){game=new Raid(runs%6,true);game.Load(true,key);}
   void Tick(Raid.Keys k=default)=>game.Tick(1f/60,k);
   void Wait(int n){for(int i=0;i<n;i++)Tick();}
   void Walk(float x){
@@ -60,12 +60,14 @@ public partial class Floodline{
     while(game.tokens<p.price)Collect(zone);
     Must(game.Construct(id)&&!game.Construct(id),"build once");Reload();
     Must(game.Built(id)&&game.BuildCount==id,"persistence");
+    Must(Stage(game)==(id>=25?4:id>=13?3:id>=3?2:1),"workshop stage");
     if(id%6==0)Debug.Log($"CHECK district-{zone}-run-{runs} PASS");
    }
    Must(game.Level==6&&game.missions==63&&game.ExitSeconds==2,"final");
    Debug.Log("CHECK campaign PASS");
   }catch(Exception e){Debug.Log("CHECK campaign FAIL "+e.Message);}
   finally{Raid.EraseTest(key);}
+  if(show&&game!=null){ResetRun();home=true;r=game;shownStage=Stage(game);yield return Shot(981);}
   ResetRun();OpenBag(true);
   Interact(PlanTab.center,true,false,false,false);
   Interact(ZoneButton(1).center,true,false,false,false);

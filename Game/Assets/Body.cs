@@ -93,6 +93,11 @@ public partial class Floodline{
   hand=V.Lerp(hand,shoulder+new V(18,-40),hold);angle=Lerp(angle,-59,hold);
 
   if(enemy){hand=V.Lerp(hand,shoulder+new V(60,11),extend);angle=Lerp(angle,102,extend);}
+  else if(r.weapon<0){
+   float jab=swing<0?0:SmoothStep(0,1,elapsed/.16f)*SmoothStep(0,1,r.swing/.26f);
+   hand=V.Lerp(shoulder+new V(24,5),shoulder+new V(62,1),jab);
+   angle=90;
+  }
   else if(swing>=0||r.link>0){
    float weight=(r.linked?1:SmoothStep(0,1,elapsed/.065f))*SmoothStep(0,1,r.link/.19f);
    var pose=CutPose(shoulder,elapsed,r.rising);

@@ -41,9 +41,30 @@ public partial class Floodline{
   GUI.matrix=old*Matrix4x4.TRS(feet,Quaternion.identity,new Vector3(s,s,1))*Matrix4x4.Translate(new Vector3(r.cam-(npc?r.foe:r.x),-Ground));
   Actor(npc);GUI.matrix=old;
  }
+ int shownStage;
+ float installedAt;
+ static int Stage(Raid game)=>game.Built(31)||game.Built(25)?4:game.Built(13)?3:game.Built(3)?2:game.powered?1:0;
+ void Workshop(){
+  int stage=Stage(r);
+  if(stage==0)return;
+  if(!inventory&&stage!=shownStage){
+   shownStage=stage;installedAt=Time.unscaledTime;
+   arrivalTag=installedAt+2.5f;
+   arrivalLabel=new[]{"","발전기","수동공방","정밀공방","자동 가공대"}[stage]+" 설치 완료";
+  }
+  float p=inventory?1:Mathf.Clamp01((Time.unscaledTime-installedAt)/.65f);
+  void Mount(int frame,float x,float width,float bottom,bool fresh){
+   float t=fresh?p:1;
+   float y=bottom-width-44*(1-t)*(1-t)+Mathf.Sin(t*12)*6*t*(1-t);
+   Pic("BenchStages",x,y,width,width,2,2,frame,false,new Color(1,1,1,Mathf.Min(1,t*3)));
+  }
+  Mount(0,855,92,350,stage==1);
+  if(stage>=2)Mount(stage-1,952,149,348,true);
+ }
  void DrawHome(){
   Pic("Platform",0,0,1280,720);
   Pic("Randall",142,221,211,141,2,2,1);
+  Workshop();
   Resident(position,false);
   if(inventory)return;
   Surface(new Rect(36,25,247,48),2);Label(37,33,244,"폐역 기지    /    T"+r.Level,19,night);
@@ -57,7 +78,7 @@ public partial class Floodline{
    bool hot=Mathf.Abs(cursor.x-stops[i].x)<145&&(i==3?cursor.y>535:cursor.y>115&&cursor.y<395);
    var sign=new Rect(x-97,y,194,51);
    Surface(sign,near||hot?2:0);Emblem(i,x-87,y+5,40);
-   Label(x-47,y+9,140,stationNames[i],17,near||hot?night:paper);
+   Label(x-47,y+9,140,i==2&&Stage(r)>=2?new[]{"","","수동공방","정밀공방","자동 가공대"}[Stage(r)]:stationNames[i],17,near||hot?night:paper);
    if(near){Surface(new Rect(x-80,y-39,160,38),3);Text(x-80,y-36,160,Key(10)+"   "+new[]{"거래하기","창고 열기","정비하기","노선 보기"}[i],15,gold);}
    if(walkTo==i)Emblem(10,stops[i].x-17,stops[i].y-34,34);
   }

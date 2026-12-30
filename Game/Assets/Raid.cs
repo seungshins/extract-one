@@ -33,7 +33,8 @@ public sealed partial class Raid {
  float start,end,buffer,delay,stepDir;
  bool follow;
  int route;
- public Raid(int seed){route=seed;foe=785;}
+ readonly int roll;
+ public Raid(int seed,bool equipped=false){gear=new Loadout(equipped);route=seed%6;roll=seed/6%100;foe=785;}
  void Sound(string key,float volume)=>cue?.Invoke(key,volume);
  void FX(string id,float position,float stop){freeze=stop;effect?.Invoke(id,position,stop);}
  void To(State s,float duration){state=s;t=span=duration;}
@@ -115,8 +116,8 @@ public sealed partial class Raid {
   swing=.26f;
   bool critical=heavy&&state==State.Open;
   life-=critical?counter:damage;if(!critical)normalHits++;
-  flinch=.2f;Sound("cutBody",.77f);Sound(critical?"mace_hit":"sword_clash",critical?.59f:.22f);
-  FX(critical?"riposte":"cut",foe,critical?.092f:.041f);
+  flinch=.2f;Sound("cutBody",.77f);if(weapon>=0)Sound(critical?"mace_hit":"sword_clash",critical?.59f:.22f);
+  FX(weapon<0?"block":critical?"riposte":"cut",foe,critical?.092f:.041f);
   if(life<=0){y=0;To(State.Down,.56f);Sound("collapse",.54f);follow=false;}
   else if(state!=State.Wind&&state!=State.Ambush){foe+=face*11;To(State.Rest,.37f);}
  }
@@ -153,7 +154,7 @@ public sealed partial class Raid {
    linked=!heavy&&weapon>=0&&link>0;
    rising=linked&&!rising;
    link=.66f;swing=.42f;buffer=0;blocking=false;
-   Sound(heavy?"cutHeavy":"sword_swing",heavy?.78f:.48f);
+   if(weapon<0)Sound("air",.32f);else Sound(heavy?"cutHeavy":"sword_swing",heavy?.78f:.48f);
   }
   if(swing>0){var old=swing;swing-=d;if(old>.26f&&swing<=.26f)Land();}
   bool sneak=active==null&&k.low&&free&&!blocking;

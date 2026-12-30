@@ -19,3 +19,5 @@ v0.5의 출력은 Build-v05이며 008.md의 화면 전환 검사와 06-inventory
 016은 Build-v12, Mac-v12, docs/qa/016.md를 기준으로 한다. 교역소는 Exchange.cs, 창 크기 보정은 WindowFit.cs에 있다.
 017 출력은 Build-v12p1 및 Mac-v12p1이다. 기지 저장과 거래는 docs/qa/017.md 및 06-inventory의 v0.12.1을 우선한다.
 018 로컬 수정 빌드는 Build-v12p2 및 Mac-v12p2이며 출격 직후 기지 접근과 창고 겹침 검증은 docs/qa/018.md를 참조한다.
+
+## 019 · Build-v12p3 및 Mac-v12p3. 맨손 출격, 침수림 드롭과 공방은 docs/qa/019.md 참고.

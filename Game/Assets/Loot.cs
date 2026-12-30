@@ -43,7 +43,7 @@ public sealed partial class Raid {
   return preview||from.TakeOne(a);
  }
  public readonly List<Cache> caches=new();
- public readonly Loadout gear=new();
+ public readonly Loadout gear;
  public int[] stash=new int[Loadout.Book.Length];
  public int slots=>gear.Used();
  public int cash=>gear.Value;
@@ -52,7 +52,7 @@ public sealed partial class Raid {
  public Cache active;
  public int weapon=>gear.Worn(Zone.Weapon);
  public int protection=>(gear.Worn(Zone.Armor) switch{23=>5,9=>10,24=>14,25=>18,_=>0})+(Built(19)?3:0)+(Built(29)?4:0);
- public int damage=>(weapon switch{12=>34,20=>40,11=>46,21=>54,22=>62,_=>12})+ExtraDamage;
+ public int damage=>(weapon switch{12=>34,20=>40,11=>46,21=>54,22=>62,_=>23})+ExtraDamage;
  public int counter=>(weapon switch{12=>104,20=>112,11=>120,21=>136,22=>152,_=>20})+(Built(14)?15:0)+(Built(33)?20:0);
  public bool AtCamp=>state==State.Waiting&&index==0&&x<218&&!deployed;
  public bool Busy=>inspection>0||usingItem!=null||left>0||swing>0||hit>0||step>0||heal>0;
@@ -101,6 +101,10 @@ public sealed partial class Raid {
    if(district==5)b=blade?25:22;
    else b=blade?9:11;
   }
+  if(!plant&&!hunter&&district==0){
+   if(index==0){a=12;b=15;}
+   if(index==1){a=roll>=8&&roll<20?11:route%2==0?20:23;b=14;}
+  }
   caches.Add(new Cache(at,true,a,b));
  }
  public Cache Near(){
@@ -147,6 +151,8 @@ public sealed partial class Raid {
   if(active==null||!active.opened||!CanEdit||i<0||i>=active.items.Length)return false;
   int id=active.items[i];if(id<0)return false;
   if(to!=null&&to!=gear&&!gear.items.Exists(a=>a.inner==to))return false;
+  var spec=Loadout.Book[id];
+  if(!area.HasValue&&(to==null||to==gear)&&spec.Wearable&&gear.Worn(spec.slot)<0&&!active.mine[i])area=spec.slot;
   if(!(to??gear).Receive(id,active.issued||active.free[i],area,px,py,rotate)){full=1.3f;return false;}
   active.items[i]=-1;active.mine[i]=false;
   if(active.Empty&&active.ground)Cancel();

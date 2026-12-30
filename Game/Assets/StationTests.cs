@@ -19,7 +19,7 @@ public partial class Floodline{
   }else if(args[at+1]=="camp"){
    trial.stash[21]=1;trial.stash[8]=1;trial.stash[3]=2;trial.total=2050;
    ok=trial.Withdraw(21,Loadout.Zone.Weapon)&&trial.Withdraw(8,Loadout.Zone.Back);
-   var inner=trial.gear.Interior(trial.gear.Find(7));
+   ok&=trial.gear.Add(7);var inner=trial.gear.Interior(trial.gear.Find(7));
    ok&=inner!=null&&inner.Add(5)&&inner.Add(5)&&inner.Receive(1,false,Loadout.Zone.Pack,2,1,true);
    inner.Find(1).reversed=true;
    trial.cells[3]=94;trial.SaveHome();
@@ -30,7 +30,7 @@ public partial class Floodline{
     inner.Find(1)?.x==2&&inner.Find(1).y==1&&inner.Find(1).turned&&inner.Find(1).reversed;
    trial.BeginRaid();trial.SaveHome();
   }else if(args[at+1]=="abandon"){
-   ok=trial.weapon==12&&trial.gear.Worn(Loadout.Zone.Back)==7&&trial.gear.Count(21)==0&&trial.gear.Count(8)==0&&
+   ok=trial.weapon==-1&&trial.gear.items.Count==0&&trial.gear.Count(21)==0&&trial.gear.Count(8)==0&&
     trial.stash[21]==0&&trial.stash[8]==0&&trial.stash[3]==2&&trial.cells[3]==94;
    Raid.EraseTest(key);
   }else if(args[at+1]=="read"){

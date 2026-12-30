@@ -109,7 +109,9 @@ public sealed partial class Raid {
   caches.Clear();
   for(int i=0;i<3;i++){
    cover[i]=450+720*i+(district==0?0:(district*23+i*51)%95);
-   int b=district==0&&i==0?6-route%3:Finds[district,i*2+1];
+   int b=Finds[district,i*2+1];
+   if(district==0&&i==0)b=roll>=20&&roll<30?4:15;
+   if(district==0&&i==1)b=roll<8?8:7;
    var box=new Cache(cover[i]-138,false,Finds[district,i*2],b);
    if(district==0)box.Put(i==0?6:i==1?16:5,0,0,false,false);
    caches.Add(box);
