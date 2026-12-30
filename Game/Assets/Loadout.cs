@@ -3,7 +3,7 @@ using System.Collections.Generic;
 
 // A thing keeps its identity during a drag. A change commits only after all cells validate.
 public sealed class Loadout {
- public enum Zone { Pouch=-1,Pocket=0,Pack,Weapon,Armor,Back }
+ public enum Zone { Pouch=-1,Pocket=0,Pack,Weapon,Armor,Back,Head }
  public sealed class Spec {
   public readonly string name,picture,detail,type;
   public readonly int w,h,price;
@@ -71,7 +71,12 @@ public sealed class Loadout {
   new Spec("기억 정육면체","Pawn12",1,1,930,"환금 전용","누군가의 마지막 하루가 담겼다."),
   new Spec("금빛 궤도계","Pawn13",2,2,1380,"환금 전용","공중 도시의 궤도를 재현한다."),
   new Spec("분홍 다이아","Pawn14",1,1,1650,"환금 전용","재현되지 않는 천연 결정."),
-  new Spec("기계 심장","Pawn15",2,2,2450,"환금 전용","망각된 중앙 연산체의 수집품.")
+  new Spec("기계 심장","Pawn15",2,2,2450,"환금 전용","망각된 중앙 연산체의 수집품."),
+  new Spec("징수대 방독면","HelmT1",2,2,85,"투구","장착 시 피해 감소 +1.",Zone.Head),
+  new Spec("환승선 경비모","HelmT2",2,2,165,"투구","장착 시 피해 감소 +2.",Zone.Head),
+  new Spec("제련공 방호면","HelmT3",2,2,340,"투구","장착 시 피해 감소 +3.",Zone.Head),
+  new Spec("백익 전투모","HelmT4",2,2,650,"투구","장착 시 피해 감소 +4.",Zone.Head),
+  new Spec("중추 감시관 투구","HelmT5",2,2,970,"투구","장착 시 피해 감소 +5.",Zone.Head)
  };
  public sealed class Thing {
   public readonly int id;

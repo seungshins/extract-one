@@ -20,19 +20,32 @@ public partial class Floodline {
  void Badge(int status,float x,float y,float size){
   GUI.DrawTextureWithTexCoords(new Rect(x,y,size,size),art["PlantBadges"],new Rect(.25f*status+.008f,.15f,.234f,.70f));
  }
+ void RailLink(Vector2 a,Vector2 b,Color ink){
+  var delta=b-a;var saved=GUI.matrix;
+  GUI.matrix=saved*Matrix4x4.TRS(a,Quaternion.Euler(0,0,Mathf.Atan2(delta.y,delta.x)*Mathf.Rad2Deg),Vector3.one);
+  Box(0,-3,delta.magnitude,6,new Color(.05f,.045f,.025f,.92f));
+  Box(0,-1.35f,delta.magnitude,2.7f,ink);
+  GUI.matrix=saved;
+ }
  void Timetable(){
   int z=planZone;bool open=r.Unlocked(z);
   Surface(new Rect(39,110,765,522),3,15);Pic("RouteAtlas",47,118,749,506);
+  for(int i=1;i<landmarks.Length;i++){
+   var a=landmarks[i-1]+Vector2.up*44;var b=landmarks[i]+Vector2.up*44;
+   var ink=r.Unlocked(i)?new Color(1,.76f,.36f):new Color(.65f,.67f,.64f);
+   RailLink(a,b,ink);
+  }
   for(int i=0;i<6;i++){
    var pos=landmarks[i];bool chosen=z==i,hot=ZoneButton(i).Contains(mouse),locked=!r.Unlocked(i);
-   var tag=new Rect(pos.x-64,pos.y+24,128,41);
+   var tag=new Rect(pos.x-79,pos.y+24,158,41);
    if(chosen||hot)LightPool(pos,117,70,new Color(1,.69f,.24f,.48f));
    GUI.DrawTextureWithTexCoords(tag,art["TreePlates"],new Rect(.01f,1-(chosen||hot?.976f:locked?.329f:.647f),.98f,.303f));
    if(locked)Badge(3,tag.x+10,tag.y+10,21);
    else Signal(6,new Rect(tag.x+9,tag.y+9,22,22));
-   Text(tag.x+26,tag.y+4,96,Raid.Areas[i],16,chosen?gold:locked?silver:ivory);
+   Text(tag.x+30,tag.y+4,47,"ACT "+(i+1),14,locked?silver:gold);
+   Text(tag.x+75,tag.y+4,79,Raid.Areas[i],15,chosen?gold:locked?silver:ivory);
   }
-  Emblem(9,821,115,51);Caption(883,121,330,"0"+(z+1)+"    "+Raid.Areas[z],24,ivory);
+  Emblem(9,821,115,51);Caption(883,121,330,"ACT "+(z+1)+"    "+Raid.Areas[z],24,ivory);
   Caption(826,166,390,Raid.Rooms[z,0]+"   →   "+Raid.Rooms[z,1]+"   →   "+Raid.Rooms[z,2],15,silver);
   Box(826,207,390,1,seam);
   Caption(826,218,390,"주요 반출품",15,silver);
@@ -56,7 +69,7 @@ public partial class Floodline {
  }
  int planZone,planId;
  Rect PlanTab=>new Rect(468,39,148,43);
- Rect ZoneButton(int z)=>routeMenu?new Rect(landmarks[z].x-67,landmarks[z].y-39,134,105):new Rect(49+z*198,116,183,47);
+ Rect ZoneButton(int z)=>routeMenu?new Rect(landmarks[z].x-79,landmarks[z].y-39,158,105):new Rect(49+z*198,116,183,47);
  // Positions are column and row on a five-track switching diagram.
  static readonly int[,] tracks={
   {2,10,21,13,24,32},{10,11,20,12,14,32},{10,11,12,13,14,32},

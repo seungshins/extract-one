@@ -57,7 +57,7 @@ public sealed partial class Raid {
  public float searchAge,left,wait,full;
  public Cache active;
  public int weapon=>gear.Worn(Zone.Weapon);
- public int protection=>(gear.Worn(Zone.Armor) switch{23=>5,9=>10,24=>14,25=>18,_=>0})+(Built(19)?3:0)+(Built(29)?4:0);
+ public int protection=>Max(0,gear.Worn(Zone.Head)-53)+(gear.Worn(Zone.Armor) switch{23=>5,9=>10,24=>14,25=>18,_=>0})+(Built(19)?3:0)+(Built(29)?4:0);
  public static bool Great(int id)=>id==11||id==21||id==22||id==27||id==30||id==32;
  public int Reach=>weapon switch{28=>170,29=>182,30=>193,31=>190,32=>201,12=>148,20=>166,26=>176,27=>198,-1=>111,_=>188};
  public int DodgeCost=>weapon==12?16:Great(weapon)?30:24;
@@ -125,6 +125,10 @@ public sealed partial class Raid {
    if(!body.Put(prize,0,0,false,false))caches.Add(new Cache(at+50,false,prize,-1));
   }
   if(Hall&&Captain)body.Put(9,0,0,false,false);
+  if(!hunter&&(roll+index*37+route*13)%100<(Captain?35:12)){
+   int helm=53+Max(1,district);
+   if(!body.Put(helm,0,0,false,false))caches.Add(new Cache(at-45,false,helm,-1));
+  }
   caches.Add(body);
  }
  public Cache Near(){

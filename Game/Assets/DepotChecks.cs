@@ -9,6 +9,13 @@ public partial class Floodline{
   void Press(Rect b){mouse=b.center;DepotClick();}
   void TapAt(V p){Interact(p,true,false,false,false);Interact(p,false,false,true,false);}
   ResetRun();home=true;OpenBag(true);r.gear.items.Clear();
+  for(int id=54;id<=58;id++){
+   r.stash[id]=1;r.total=Loadout.Book[id].price;ArrangeStash();
+   Drag(bankRects[id].center,EquipRect(Z.Head).center);
+   Check("helm-"+id,r.gear.Worn(Z.Head)==id&&r.protection==id-53&&r.gear.Valid());
+   if(id==57&&show)yield return Shot(1500);
+   r.gear.items.Clear();
+  }
   foreach(int med in new[]{13,14,15}){
    r.stash[med]=4;r.total=Loadout.Book[med].price*4;ArrangeStash();
    V center=bankRects[med].center;
@@ -122,8 +129,8 @@ public partial class Floodline{
   Interact(VaultGrid.position+new V(550,350),false,false,true,false);
   Check("page-drag",r.cells[0]==192&&r.stash[0]==1);
   VaultPage(0);
-  ArrangeStash();r.SaveHome();var savedCells=(int[])r.cells.Clone();
-  r=new Raid(0);r.Load(true,vaultKey);ArrangeStash();
+  r.gear.Receive(58,false,Z.Head);ArrangeStash();r.SaveHome();var savedCells=(int[])r.cells.Clone();
+  r=new Raid(0);r.Load(true,vaultKey);ArrangeStash();Check("helm-reload",r.gear.Worn(Z.Head)==58);
   int seen=0;bool stable=true;
   for(stashPage=0;stashPage<pageCount;stashPage++){
    ArrangeStash();

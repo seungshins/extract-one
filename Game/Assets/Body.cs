@@ -18,6 +18,9 @@ public partial class Floodline{
  string rig;
  void Piece(int id,V p,float w,float h,float angle=0,float shade=1){
   GUI.matrix=root*Matrix4x4.TRS(p,Quaternion.Euler(0,0,angle),Vector3.one);
+  if(rig=="Rook"&&id==0&&r.gear.Worn(Loadout.Zone.Head) is int helm&&helm>=54){
+   DistrictSprite(helm-53,0,new Rect(-22,-23,44,45),shade);return;
+  }
   if(rig=="Warden"&&r.district>0&&(id==0||id==1)){
    DistrictSprite(r.district,id,new Rect(-w*.57f,-h*.53f,w*1.14f,h*1.06f),shade);return;
   }
@@ -79,7 +82,7 @@ public partial class Floodline{
   V up=new V(Sin(lean*Deg2Rad),-Cos(lean*Deg2Rad));
   V shoulder=hip+up*49;
   if(!enemy)shoulder.y+=1.1f*Sin(r.time*3.1f)*(1-pace)*(1-guard)*(1-extend);
-  bool armor=enemy||r.protection>0;
+  bool armor=enemy||r.gear.Worn(Loadout.Zone.Armor)>=0;
   for(int i=0;i<2;i++){
    float side=i==0?-1:1,shade=i==0?.63f:1;
    float f=Repeat(stride+i*.5f,1);

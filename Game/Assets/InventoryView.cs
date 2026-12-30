@@ -10,15 +10,15 @@ public partial class Floodline {
  const int LootCell=66;
  readonly Color ivory=new(.94f,.91f,.79f),silver=new(.67f,.73f,.69f),seam=new(.36f,.415f,.37f,.58f),
   cell=new(.08f,.113f,.105f,.86f),amber=new(.9f,.70f,.36f),jade=new(.42f,.83f,.69f);
- readonly Z[] wornSlots={Z.Weapon,Z.Armor,Z.Back};
- readonly string[] slotTitle={"주머니","배낭","근접 무기","몸통","배낭"};
+ readonly Z[] wornSlots={Z.Weapon,Z.Head,Z.Armor,Z.Back};
+ readonly string[] slotTitle={"주머니","배낭","근접 무기","몸통","배낭","투구"};
  const int Unit=40;
 
  Rect PocketRect=>new Rect(492-ShiftX,162,4*Unit,2*Unit);
  Rect PouchRect=>new Rect(664-ShiftX,162,4*Unit,2*Unit);
  Rect ExpandRect=>new Rect(664-ShiftX,249,160,36);
  Rect PackRect=>new Rect(492-ShiftX,366,r.gear.Width(Z.Pack)*Unit,r.gear.Height(Z.Pack)*Unit);
- Rect EquipRect(Z z)=>z==Z.Weapon?new Rect(276-ShiftX,164,176,84):new Rect(276-ShiftX,290+((int)z-3)*184,176,145);
+ Rect EquipRect(Z z)=>z==Z.Weapon?new Rect(276-ShiftX,164,176,84):new Rect(276-ShiftX,z==Z.Head?288:z==Z.Armor?412:536,176,88);
  Rect CloseRect=>new Rect(1186,38,52,44);
  Rect SortRect=>new Rect(732-ShiftX,320,90,33);
  Rect TurnButton=>Wide?new Rect(648,608,109,35):new Rect(1110,458,111,38);
@@ -168,8 +168,8 @@ public partial class Floodline {
    Pic("RelicPacks",-side/2,-side/2,side,side,4,4,frame,false,new Color(1,1,1,alpha));
    GUI.matrix=matrix;return;
   }
-  if(key.StartsWith("Local")||key.StartsWith("Trade")){
-   int piece=key[0]=='L'?2:3,zone=key[5]-48;var src=KitCrop(zone,piece);
+  if(key.StartsWith("HelmT")||key.StartsWith("Local")||key.StartsWith("Trade")){
+   int piece=key[0]=='H'?0:key[0]=='L'?2:3,zone=key[5]-48;var src=KitCrop(zone,piece);
    float zoom=Min((turn?box.height:box.width)/src.width,(turn?box.width:box.height)/src.height);
    var matrix=GUI.matrix;
    GUI.matrix=matrix*Matrix4x4.TRS(box.center,Quaternion.Euler(0,0,(turn?90:0)+(reverse?180:0)),Vector3.one);
@@ -236,11 +236,11 @@ public partial class Floodline {
  void DrawEquipment(){
   // The left illustration is a base layer. Gear cards and the live character show the actual rig.
   if(!Wide)DrawArt("Courier",new Rect(12,120,265,522));
-  for(int j=0;j<3;j++){
+  for(int j=0;j<wornSlots.Length;j++){
    Z z=wornSlots[j];Rect b=EquipRect(z);
    Caption(b.x,b.y-33,b.width,slotTitle[(int)z],16,silver);
    Surface(b,3,11);
-   int emptyIcon=z==Z.Back?7:z==Z.Armor?10:12;
+   int emptyIcon=z==Z.Head?54:z==Z.Back?7:z==Z.Armor?10:12;
    if(r.gear.At(z)==null)DrawArt(B.Book[emptyIcon].picture,Inset(b,19),false,.22f);
   }
   Caption(492-ShiftX,123,160,"주머니    "+r.gear.Used(Z.Pocket)+" / 8",16,ivory);
