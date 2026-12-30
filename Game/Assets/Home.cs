@@ -41,6 +41,36 @@ public partial class Floodline{
   GUI.matrix=old*Matrix4x4.TRS(feet,Quaternion.identity,new Vector3(s,s,1))*Matrix4x4.Translate(new Vector3(r.cam-(npc?r.foe:r.x),-Ground));
   Actor(npc);GUI.matrix=old;
  }
+ // Atlas index is stable. Each installation follows its own saved facility flag.
+ static readonly (int id,float x,float bottom,float size)[] props={
+  (4,18,359,160),(10,412,296,178),(15,1139,444,135),
+  (11,107,444,105),(23,4,441,110),(21,1120,315,148),
+  (2,752,332,97),(8,1143,544,111),(6,416,342,100)
+ };
+ readonly bool[] mounted=new bool[props.Length];
+ readonly float[] mountedAt=new float[props.Length];
+ void SyncProps(){
+  for(int i=0;i<props.Length;i++){mounted[i]=r.Built(props[i].id);mountedAt[i]=-5;}
+ }
+ void DrawProps(){
+  var mousePos=CursorInField(Input.mousePosition,Screen.width,Screen.height);
+  for(int i=0;i<props.Length;i++){
+   var (id,x,bottom,size)=props[i];
+   if(!r.Built(id))continue;
+   if(!inventory&&!mounted[i]){
+    mounted[i]=true;mountedAt[i]=Time.unscaledTime;
+    arrivalTag=Time.unscaledTime+2.5f;arrivalLabel=Raid.Plans[id].name+" 설치 완료";
+   }
+   float t=inventory?1:Mathf.Clamp01((Time.unscaledTime-mountedAt[i])/.65f);
+   float y=bottom-size-38*(1-t)*(1-t)+6*Mathf.Sin(t*12)*t*(1-t);
+   Pic("StationProps",x,y,size,size,3,3,i,false,new Color(1,1,1,Mathf.Min(1,t*3)));
+   if(!inventory&&new Rect(x,y,size,size).Contains(mousePos)){
+    var info=Raid.Plans[id];
+    Surface(new Rect(418,25,444,49),3);
+    Text(418,33,444,info.name+"    ·    "+info.benefit,16,paper);
+   }
+  }
+ }
  int shownStage;
  float installedAt;
  static int Stage(Raid game)=>game.Built(31)||game.Built(25)?4:game.Built(13)?3:game.Built(3)?2:game.powered?1:0;
@@ -64,7 +94,7 @@ public partial class Floodline{
  void DrawHome(){
   Pic("Platform",0,0,1280,720);
   Pic("Randall",142,221,211,141,2,2,1);
-  Workshop();
+  DrawProps();Workshop();
   Resident(position,false);
   if(inventory)return;
   Surface(new Rect(36,25,247,48),2);Label(37,33,244,"폐역 기지    /    T"+r.Level,19,night);

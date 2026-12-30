@@ -23,3 +23,5 @@ v0.5의 출력은 Build-v05이며 008.md의 화면 전환 검사와 06-inventory
 ## 019 · Build-v12p3 및 Mac-v12p3. 맨손 출격, 침수림 드롭과 공방은 docs/qa/019.md 참고.
 
 020 · Build-v12p4, Mac-v12p4. 왼손 검과 보행 검증은 docs/qa/020.md 참조.
+
+021 · Build-v12p5 및 Mac-v12p5. 설비, 무기, 소비품, 지면 검사는 docs/qa/021.md 참고.

@@ -2,6 +2,29 @@ using UnityEngine;
 using static UnityEngine.Mathf;
 using State=Raid.State;
 public partial class Floodline{
+ void GroundStrip(float span){
+  bool zone=r.district>0,turbine=!zone&&r.plant;
+  int cols=zone?2:1,rows=zone?3:1,frame=zone?r.district-1:0;
+  float height=turbine?795:zone?750:736;
+  float top=zone?(r.district==4?-30:-17):-8;
+  var atlas=art[zone?"Districts":turbine?"Turbine":"forest"];
+  // Mirror a safe interior crop. The world-space contact line stays at Ground at every zoom.
+  const float w=1450;
+  for(int i=0;i<3;i++){
+   float x=i*w-r.cam;
+   if(x+w<0||x>1280*span)continue;
+   for(int j=0;j<=6;j++){
+    float y=Ground-10+j*2,h=j==6?126*span-2:2;
+    float srcH=j==6?124:2;
+    GUI.color=new Color(1,1,1,(j+1)/7f);
+    float u=(frame%cols+.07f+(i%2)*.86f)/cols;
+    float v=1-(frame/cols+(y-top+srcH)/height)/rows;
+    GUI.DrawTextureWithTexCoords(new Rect(x,y,w,h),atlas,new Rect(u,v,(i%2==0?1:-1)*.86f/cols,srcH/height/rows));
+   }
+  }
+  GUI.color=Color.white;
+ }
+ bool combatSheet;
  bool gaitSheet;
  void OnGUI(){
   if(Event.current.type!=EventType.Repaint||font==null)return;
@@ -9,6 +32,19 @@ public partial class Floodline{
   var origin=new Vector3((Screen.width-1280*scale)/2,(Screen.height-720*scale)/2);
   var basis=Matrix4x4.TRS(origin,Quaternion.identity,Vector3.one*scale);
   GUI.matrix=basis*Matrix4x4.Translate(new Vector3(Sin(r.time*194)*shake,Cos(r.time*133)*shake*.48f));
+  if(combatSheet){
+   Box(0,0,1280,720,new Color(.44f,.49f,.48f));
+   for(int j=0;j<3;j++){
+    int weapon=j==0?12:j==1?11:21;
+    r.gear.items.Clear();r.gear.Receive(weapon,false,Loadout.Zone.Weapon);
+    for(int i=0;i<5;i++){
+     r.face=1;r.brace=i==1?1:0;r.swing=i<2?0:i==2?.35f:i==3?.26f:.15f;r.link=i<2?0:.4f;
+     GUI.matrix=basis*Matrix4x4.Translate(new Vector3(62+i*256-(r.x-r.cam)*.82f,231+j*240-Ground*.82f))*Matrix4x4.Scale(Vector3.one*.82f);
+     Actor(false);
+    }
+   }
+   GUI.matrix=Matrix4x4.identity;return;
+  }
   if(gaitSheet){
    Box(0,0,1280,720,new Color(.44f,.49f,.48f));
    for(int j=0;j<3;j++)for(int i=0;i<6;i++){
@@ -31,6 +67,7 @@ public partial class Floodline{
   else if(r.plant)Pic("Turbine",-15-r.cam*.28f,-8,1710,795);
   else Pic("forest",-15-r.cam*.27f,-8,1690,736);
   GUI.matrix=GUI.matrix*Matrix4x4.TRS(new Vector3(0,Ground*(1-1/span)),Quaternion.identity,Vector3.one/span);
+  GroundStrip(span);
   if(r.district>0){
    float gx=Raid.Exit-r.cam;
    Box(gx-62,Ground-5,124,5,mint);

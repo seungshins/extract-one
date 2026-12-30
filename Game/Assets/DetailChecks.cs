@@ -95,7 +95,14 @@ public partial class Floodline{
     }
    }
   }
-  if(show){ResetRun();gaitSheet=true;yield return Shot(990);gaitSheet=false;}
+  var thrust=StrikePose(12,Vector2.zero,.16f,false);
+  Assert("dagger-thrust",thrust.grip.x>55&&Mathf.Abs(thrust.angle-90)<6&&BladeLength(12)<BladeLength(20));
+  Assert("great-grips",TwoHanded(11)&&TwoHanded(21)&&TwoHanded(22)&&!TwoHanded(12)&&!TwoHanded(20));
+  if(show){
+   ResetRun();r.x=800;r.cam=220;yield return Shot(992);
+   r.cam+=96;yield return Shot(993);
+  }
+  if(show){ResetRun();gaitSheet=true;yield return Shot(990);gaitSheet=false;ResetRun();combatSheet=true;yield return Shot(991);combatSheet=false;}
   ResetRun();
  }
 }

@@ -130,7 +130,7 @@ public sealed partial class Raid {
  public bool Use(Loadout.Thing a,Loadout source=null){
   source??=gear;
   if(!CanEdit||!source.items.Contains(a)||(source!=gear&&!gear.items.Exists(t=>t.inner==source)))return false;
-  if(a.id==13&&energy<100){energy=Min(100,energy+45);source.Remove(a);return true;}
+  if(a.id==13&&energy<100){energy=Min(100,energy+45);source.TakeOne(a);return true;}
   if((a.id==14&&hp<100)||(a.id==15&&bleed)){
    Cancel();medicineBag=source;usingItem=a;useTime=a.id==14?Healing:Treatment;return true;
   }
@@ -141,7 +141,7 @@ public sealed partial class Raid {
   if(k.dir!=0||k.attack||k.block||k.low||k.evade||k.cancel||hit>0){Cancel();return;}
   useTime-=d;
   if(useTime>0)return;
-  if(medicineBag.Remove(usingItem)){
+  if(medicineBag.TakeOne(usingItem)){
    if(usingItem.id==14)hp=Min(100,hp+(Built(11)?65:50));else bleed=false;
    Sound("cloth",.48f);
   }

@@ -104,7 +104,7 @@ public partial class Floodline{
    if(show)yield return Shot(weapon==12?601:603);
    Step(4);
    if(show)yield return Shot(weapon==12?602:604);
-   var pose=CutPose(Vector2.zero,.16f);float rad=pose.angle*Mathf.Deg2Rad;
+   var pose=StrikePose(weapon,Vector2.zero,.16f,false);float rad=pose.angle*Mathf.Deg2Rad;
    Vector2 axis=new Vector2(Mathf.Sin(rad),-Mathf.Cos(rad));
    var point=Contact(pose.grip,axis,BladeLength(weapon),135);
    Check("steel-"+weapon,r.normalHits==1&&Vector2.Distance(point,pose.grip)<=BladeLength(weapon)+.01f&&Mathf.Abs(Vector2.Dot(point-pose.grip,Vector2.Perpendicular(axis)))<.001f);

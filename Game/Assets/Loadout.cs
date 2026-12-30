@@ -49,7 +49,7 @@ public sealed class Loadout {
   public readonly int id;
   public readonly bool issued;
   public int qty=1;
-  public int Limit=>id==0||id==5?10:1;
+  public int Limit=>id switch{0 or 5=>10,15=>5,13=>2,_=>1};
   public bool Accept(Thing other)=>this!=other&&id==other.id&&issued==other.issued&&qty+other.qty<=Limit;
   public Zone zone;public int x,y;public bool turned,reversed;
   public Loadout inner;

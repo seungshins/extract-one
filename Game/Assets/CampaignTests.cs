@@ -61,13 +61,14 @@ public partial class Floodline{
     Must(game.Construct(id)&&!game.Construct(id),"build once");Reload();
     Must(game.Built(id)&&game.BuildCount==id,"persistence");
     Must(Stage(game)==(id>=25?4:id>=13?3:id>=3?2:1),"workshop stage");
+    foreach(var prop in props)Must(game.Built(prop.id)==(prop.id<=id),"facility appearance");
     if(id%6==0)Debug.Log($"CHECK district-{zone}-run-{runs} PASS");
    }
    Must(game.Level==6&&game.missions==63&&game.ExitSeconds==2,"final");
    Debug.Log("CHECK campaign PASS");
   }catch(Exception e){Debug.Log("CHECK campaign FAIL "+e.Message);}
   finally{Raid.EraseTest(key);}
-  if(show&&game!=null){ResetRun();home=true;r=game;shownStage=Stage(game);yield return Shot(981);}
+  if(show&&game!=null){ResetRun();home=true;r=game;SyncProps();shownStage=Stage(game);yield return Shot(981);}
   ResetRun();OpenBag(true);
   Interact(PlanTab.center,true,false,false,false);
   Interact(ZoneButton(1).center,true,false,false,false);

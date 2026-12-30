@@ -4,6 +4,24 @@ using Z=Loadout.Zone;
 public partial class Floodline{
  IEnumerator GradeChecks(){
   void Assert(string name,bool ok)=>Debug.Log($"CHECK {name} "+(ok?"PASS":"FAIL"));
+  var meds=new Raid(0);
+  for(int i=0;i<6;i++)meds.gear.Add(15);
+  Assert("bandage-cap",meds.gear.Find(15).qty==5&&meds.gear.Count(15)==6);
+  meds.bleed=true;meds.Tick(.016f,new Raid.Keys{aid=true});
+  for(int i=0;i<140;i++)meds.Tick(.016f,default);
+  Assert("one-bandage",!meds.bleed&&meds.gear.Count(15)==5);
+  meds.bleed=true;meds.Use(meds.gear.Find(15));
+  for(int i=0;i<140;i++)meds.Tick(.016f,default);
+  Assert("use-bandage",!meds.bleed&&meds.gear.Count(15)==4);
+  meds.bleed=true;meds.Use(meds.gear.Find(15));
+  meds.Tick(.016f,new Raid.Keys{dir=1});
+  Assert("cancel-bandage",meds.bleed&&meds.gear.Count(15)==4);
+  var water=new Raid(0);water.energy=10;water.gear.Receive(7,false,Z.Back);
+  water.gear.Add(13);water.gear.Add(13);
+  Assert("one-drink",water.Use(water.gear.Find(13))&&water.energy==55&&water.gear.Count(13)==1);
+  var pack=new Loadout(false);
+  pack.Receive(7,false,Z.Back);pack.Add(13);pack.Add(13);pack.Add(14);pack.Add(14);
+  Assert("medical-limits",pack.Find(13).qty==2&&pack.Find(14).qty==1&&pack.Count(14)==2);
   int rares=0,bags=0,armed=0,empty=0;
   for(int seed=0;seed<600;seed++){
    var sim=new Raid(seed);sim.Load(false);

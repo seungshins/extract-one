@@ -138,7 +138,7 @@ public sealed partial class Raid {
   if(k.dir!=0||k.attack||k.block||k.evade||k.cancel||k.search||k.bag||!bleed){aidBuffer=heal=0;}
   if((aidBuffer>0||heal>0)&&gear.Find(15)!=null&&usingItem==null&&bleed&&hit<=0&&step<=0&&swing<=0){
    aidBuffer=0;
-   heal+=d;if(heal>=Treatment){gear.Remove(gear.Find(15));heal=0;bleed=false;Sound("cloth",.6f);}
+   heal+=d;if(heal>=Treatment){gear.TakeOne(gear.Find(15));heal=0;bleed=false;Sound("cloth",.6f);}
   }else {heal=0;aidBuffer-=d;}
   if(k.evade&&stepCD<=0&&energy>=24&&hit<=0&&swing<=0){
    stepDir=k.dir!=0?k.dir:-face;step=.26f;stepCD=.69f;energy-=24;delay=.54f;Sound("air",.39f);

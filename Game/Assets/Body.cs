@@ -44,6 +44,9 @@ public partial class Floodline{
   float extend=swing<0?0:SmoothStep(0,1,swing)*release;
   float elapsed=.42f-r.swing;
   float cut=!enemy&&r.swing>0?Sin(PI*Clamp01((elapsed-.04f)/.29f)):0;
+  bool dagger=!enemy&&r.weapon==12;
+  bool great=!enemy&&TwoHanded(r.weapon);
+  if(dagger)cut=swing<0?0:SmoothStep(0,1,(elapsed-.05f)/.11f)*SmoothStep(0,1,(.35f-elapsed)/.16f);
   if(!enemy)extend=cut;
   float walk=pace*(1-run)*(1-low)*(1-guard)*(1-hurt)*(1-dodge)*(1-extend);
   float bob=Cos(phase*2);
@@ -54,7 +57,9 @@ public partial class Floodline{
   }
   float lean=7-7*walk+pace*(5+13*run)+low*29+extend*17-33*hurt+16*dodge-hold*11;
   hip+=new V(7*cut,cut*(r.rising?-2:6));
-  lean-=r.rising?cut*11:0;
+  lean-=r.rising&&!dagger?cut*11:0;
+  if(dagger){hip.x+=11*cut;lean+=7*cut;}
+  if(great){hip.y+=4*guard;lean-=5*guard;}
   V up=new V(Sin(lean*Deg2Rad),-Cos(lean*Deg2Rad));
   V shoulder=hip+up*49;
   if(!enemy)shoulder.y+=1.1f*Sin(r.time*3.1f)*(1-pace)*(1-guard)*(1-extend);
@@ -103,6 +108,7 @@ public partial class Floodline{
    Piece(15,shoulder+new V(-32,2+Sin(r.time*6)*3),63,21,pace*15-10);
    Piece(0,shoulder-new V(0,gait*bob*1.5f)+up*21+new V(4,0),enemy?39:34,41,lean*.42f-5);
   }
+  V support=V.zero;
   void FreeArm(){
    float drive=-Cos(cycle-.28f);
    V wrist=right+new V(16,41);
@@ -116,13 +122,15 @@ public partial class Floodline{
    }
    if(!enemy&&r.weapon<0)wrist=V.Lerp(wrist,right+new V(20,12),1-gait);
    wrist=V.Lerp(wrist,hip+new V(-29,-5),cut);
+   if(great)wrist=support;
+   if(dagger)wrist=V.Lerp(wrist,right+new V(23,11),guard);
    V joint=Joint(right,wrist,29,1);
    float shade=farLeft?1:.68f;
    Bone(4,right,joint,21,shade);Bone(5,joint,wrist,17,shade);
    Piece(6,wrist,16,14,Atan2(wrist.y-joint.y,wrist.x-joint.x)*Rad2Deg,shade);
    if(farLeft&&armor)Piece(7,right,30,30,lean);
   }
-  if(!farLeft){FreeArm();Torso();}
+
   V hand=hip+new V(35,-16);
   float angle=106;
   if(!enemy){
@@ -133,7 +141,12 @@ public partial class Floodline{
    hand=V.Lerp(hand,left+reach,gait);
    angle+=gait*(12-7*run-9*Cos(cycle-.57f)+2*Sin(2*cycle-.4f));
   }
-  hand=V.Lerp(hand,shoulder+new V(39,17),guard);angle=Lerp(angle,14,guard);
+  if(great){
+   hand=shoulder+new V(42+3*twist,23+2*gait*bob);
+   angle=74+6*twist+6*run;
+  }
+  hand=V.Lerp(hand,shoulder+(dagger?new V(43,20):new V(39,17)),guard);
+  angle=Lerp(angle,dagger?29:14,guard);
   hand=V.Lerp(hand,shoulder+new V(18,-40),hold);angle=Lerp(angle,-59,hold);
 
   if(enemy){hand=V.Lerp(hand,shoulder+new V(60,11),extend);angle=Lerp(angle,102,extend);}
@@ -145,31 +158,34 @@ public partial class Floodline{
   }
   else if(swing>=0||r.link>0){
    float weight=(r.linked?1:SmoothStep(0,1,elapsed/.065f))*SmoothStep(0,1,r.link/.19f);
-   var pose=CutPose(shoulder,elapsed,r.rising);
+   var pose=StrikePose(r.weapon,shoulder,elapsed,r.rising);
    hand=V.Lerp(hand,pose.grip,weight);angle=Lerp(angle,pose.angle,weight);
   }
   hand=V.Lerp(hand,hip+new V(14,0),hurt);angle=Lerp(angle,151,hurt);
   if(enemy&&r.state==State.Open){float recover=SmoothStep(0,1,r.P*5);angle=Lerp(44,147,recover);hand=V.Lerp(shoulder+new V(27,21),hip+new V(24,0),recover);}
   if(!enemy&&swing<0&&r.state==State.Open&&r.P<.17f){angle=32;hand=shoulder+new V(24,20);}
+  V blade=new V(Sin(angle*Deg2Rad),-Cos(angle*Deg2Rad));
+  support=hand-blade*17;
+  if(!farLeft){FreeArm();Torso();}
   V elbow=Joint(left,hand,30,1);
   Bone(4,left,elbow,22,farLeft?.84f:1);Bone(5,elbow,hand,18,1);
   if(armor)Piece(7,left,30,30,lean);
-  V blade=new V(Sin(angle*Deg2Rad),-Cos(angle*Deg2Rad));
   if(!enemy&&r.weapon>=0&&swing>=0){
    float reach=BladeLength(r.weapon);
    if(attachHit&&fx>0){
-    V point=Contact(hand,blade,reach,(fxX-r.x)*sign);
+    V point=dagger?hand+blade*reach:Contact(hand,blade,reach,(fxX-r.x)*sign);
     fxX=r.x+sign*point.x;impactY=Ground+point.y;attachHit=false;
    }
    DrawSteel(shoulder,hand,blade,reach,.42f-r.swing);
   }
   if(enemy)Piece(12,hand+blade*47,29,138,angle);
   else if(r.weapon>=0){
-   float length=r.weapon==11?132:105;
-   float width=r.weapon==11?25:19;
+   float length=BladeLength(r.weapon)/.81f;
+   float width=great?25:dagger?16:19;
    float turnEdge=SmoothStep(0,1,elapsed/.057f);
-   float roll=1-2*(r.rising?turnEdge:r.linked?1-turnEdge:0)*SmoothStep(0,1,r.link/.17f);
+   float roll=dagger?1:1-2*(r.rising?turnEdge:r.linked?1-turnEdge:0)*SmoothStep(0,1,r.link/.17f);
    GUI.matrix=root*Matrix4x4.TRS(hand,Quaternion.Euler(0,0,angle),Vector3.one);
+   if(great)GUI.DrawTextureWithTexCoords(new Rect(-6,1,12,27),art["Rook12"],new Rect(0,0,1,.27f));
    if(r.weapon>=20){
     GUI.matrix=root*Matrix4x4.TRS(hand,Quaternion.Euler(0,0,angle-90),new Vector3(1,roll<0?-1:1,1));
     float size=BladeLength(r.weapon)/(r.weapon==20?.74f:.82f),height=size*.235f*Max(.32f,Abs(roll));
@@ -179,6 +195,7 @@ public partial class Floodline{
   float wristAngle=Atan2(hand.y-elbow.y,hand.x-elbow.x)*Rad2Deg;
   Piece(6,hand,18,16,enemy?angle:wristAngle);
   if(farLeft){Torso();FreeArm();}
+  else if(great)Piece(6,support,16,14,angle-90,.8f);
   if(wind&&r.lit){
    V tip=hand+blade*115;
    float pulse=Clamp01(r.t/r.Timing);
