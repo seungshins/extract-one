@@ -22,7 +22,7 @@ public partial class Floodline{
   string Snap(B g)=>string.Join(";",g.items.Select(a=>$"{a.id}/{a.x}/{a.y}/{a.zone}/{a.turned}/{a.issued}"));
   ResetRun(); OpenBag(true);
   B g=r.gear;
-  Assert("starter-capacity",g.Capacity==16&&g.Valid()&&g.Used()==5&&g.Value==0);
+  Assert("starter-capacity",g.Capacity==20&&g.Valid()&&g.Used()==5&&g.Value==0);
   Assert("four-footprints",new[]{0,1,2,8}.Select(a=>B.Book[a].Cells).SequenceEqual(new[]{1,2,3,4}));
   var kit=g.Find(14);
   V cell0=PackRect.position+new V(33,33);
@@ -42,9 +42,9 @@ public partial class Floodline{
   before=Snap(g);Drag(EquipRect(Z.Weapon).center,EquipRect(Z.Back).center);
   Assert("slot-mismatch",Snap(g)==before);
   Drag(EquipRect(Z.Back).center,PocketRect.position+new V(12,12));
-  Assert("full-pack-locked",g.Capacity==16&&Snap(g)==before);
+  Assert("full-pack-locked",g.Capacity==20&&Snap(g)==before);
   var empty=new B(false);empty.Add(7);
-  Assert("pack-attach",empty.Capacity==4&&empty.Toggle(empty.Find(7))&&empty.Capacity==16);
+  Assert("pack-attach",empty.Capacity==4&&empty.Toggle(empty.Find(7))&&empty.Capacity==20);
   Assert("pack-detach",empty.Toggle(empty.Find(7))&&empty.Capacity==4&&empty.Valid());
   var blocked=new B(false);
   blocked.Add(0);blocked.Add(0);blocked.Move(blocked.items[1],Z.Pocket,1,1);
@@ -53,21 +53,21 @@ public partial class Floodline{
   ResetRun();g=r.gear;
   while(g.Add(0)){}
   before=Snap(g);
-  Assert("full-upgrade-preview",g.Used()==16&&g.Receive(8,false,Z.Back,0,0,false,true)&&Snap(g)==before);
-  Assert("full-upgrade",g.Receive(8,false,Z.Back)&&g.Capacity==24&&g.Used()==20&&g.Valid());
+  Assert("full-upgrade-preview",g.Used()==20&&g.Receive(8,false,Z.Back,0,0,false,true)&&Snap(g)==before);
+  Assert("full-upgrade",g.Receive(8,false,Z.Back)&&g.Capacity==24&&g.Used()==24&&g.Valid());
   var small=g.Find(7);before=Snap(g);
   Assert("downgrade-rollback",!g.Toggle(small)&&g.Valid()&&Snap(g)==before);
   ResetRun();OpenBag(true);g=r.gear;
   r.active=new Raid.Cache(r.x,false,8,9){opened=true};
   Drag(WorldRect(0).center,EquipRect(Z.Back).center);
-  Assert("loot-start-delay",r.left>0&&g.Capacity==16&&r.active.items[0]==8);
+  Assert("loot-start-delay",r.left>0&&g.Capacity==20&&r.active.items[0]==8);
   var src=r.active;
   r.Tick(.016f,new Raid.Keys{cancel=true});
   Assert("loot-abort",src.items[0]==8&&g.Worn(Z.Back)==7&&r.active==null);
   r.active=src;Drag(WorldRect(0).center,EquipRect(Z.Back).center);Step(80);
   Assert("loot-wear",r.active.items[0]==-1&&g.Capacity==24&&g.Count(8)==1);
   Drag(WorldRect(1).center,EquipRect(Z.Armor).center);Step(80);
-  Assert("armor-stats",r.protection==10&&r.active==null&&g.Valid());
+  Assert("armor-stats",r.protection==10&&r.active==src&&src.Empty&&g.Valid());
   Assert("blade-stats",g.Receive(11,false,Z.Weapon)&&r.damage==46&&r.counter==120);
   Assert("no-farming-starter",g.Value==560+420+375);
   g.Add(0);g.Add(2);g.Add(1);g.Add(5);
@@ -136,7 +136,73 @@ public partial class Floodline{
    }
   }
   Assert("random-grid-"+ops,safe);ResetRun();
+  Assert("inventory-I",defaults[13]==KeyCode.I);
+  foreach(float scale in new[]{.8f,.9f,1f}){
+   V point=new V(1048,257),mid=new V(640,360);
+   Assert("scaled-pointer-"+scale,V.Distance(ScalePointer(mid+(point-mid)*scale,scale),point)<.01f);
+  }
+  r.hunted=true;g=r.gear;var corpse=new Raid.Cache(r.x,true,1,8);
+  r.caches.Add(corpse);mouse=new V(r.x-r.cam,Ground-10);
+  Assert("click-corpse",PointedCache()==corpse);
+  r.Tick(.016f,new Raid.Keys{search=true,target=corpse});OpenBag(true);Step(36);
+  Assert("hidden-loot",!IsLoot&&!r.Pick(0)&&r.left>0);
+  if(show)yield return Shot(521);
+  Step(75);Assert("reveal",IsLoot);
+  V at=WorldRect(1).center;
+  Interact(at,true,false,false,false);Interact(at,false,false,true,false);
+  Step(80);Assert("single-click-receive",g.Count(8)==1&&corpse.items[1]<0);
+  var pack=g.Find(8);Interact(ItemRect(pack).center,false,true,false,false);
+  Assert("pack-window",Inside!=null&&Inside.Width(Z.Pack)==5);
+  var inner=Inside;
+  V dest=InnerGrid.position+new V(33,33);
+  Interact(WorldRect(0).position+new V(15,15),true,false,false,false);
+  Interact(dest,false,true,false,false);Interact(dest,false,false,true,false);Step(55);
+  Assert("rotate-source-inner",inner.Find(1)?.H==2&&corpse.Empty&&g.Value==740);
+  Assert("protect-contents",!g.Toggle(pack)&&!r.Leave(pack)&&!r.ReturnToCamp(pack));
+  Assert("no-loop",!g.Shift(pack,inner,Z.Pack,2,0,false,false));
+  var drop=SourceGrid.position+new V(99,33);
+  Drag(dest,drop);
+  Assert("deposit-inner",inner.Find(1)==null&&corpse.items[0]==1&&corpse.turned[0]);
+  Drag(ItemRect(g.Find(15)).center,drop);
+  Assert("occupied-reject",g.Count(15)==1);
+  Drag(ItemRect(g.Find(15)).center,SourceGrid.position+new V(33,33));
+  Assert("corpse-issued",corpse.Stored&&corpse.free[1]&&g.Count(15)==0);
+  OpenBag(false);r.Tick(.016f,new Raid.Keys{search=true,target=corpse});OpenBag(true);
+  Assert("corpse-revisit",IsLoot&&corpse.items[0]==1);
+  Interact(ItemRect(pack).center,false,true,false,false);
+  Drag(WorldRect(0).position+new V(15,15),dest);Step(55);
+  Drag(ItemRect(g.Find(13)).position+new V(25,25),dest+new V(66,0));
+  Assert("inner-storage",inner.Count(13)==1&&inner.Count(1)==1);
+  corpse.Put(9,2,0,false,false,true);corpse.Put(5,1,0,false,false,true);
+  mouse=WorldRect(0).center;
+  if(show)yield return Shot(522);
+  r.Pick(1);Step(45);
+  Assert("restore-issued",g.Find(15)?.issued==true);
+  Assert("corpse-marker-cleared",!corpse.Stored&&corpse.Status=="확인 완료");
+  OpenBag(false);r.x=55;Step(210);
+  Assert("bank-inner-only",r.won&&r.total==740&&r.stash[1]==1&&r.stash[8]==1&&r.stash[9]==0);
+  ResetRun();g=r.gear;g.Add(8);g.Interior(g.Find(8)).Add(1);
+  r.hp=.001f;r.bleed=true;Step(1);
+  Assert("loss-inner",r.lost==740&&r.total==0&&g.items.Count==0);
+  ResetRun();
+  if(show){
+   paused=true;BeginDisplay();yield return Shot(523);
+   if(System.Array.IndexOf(System.Environment.GetCommandLineArgs(),"-testDisplay")>=0){
+    var initial=sizes[resolution];bool originalFull=fullscreen;
+    resolution=sizes.IndexOf(new Vector2Int(960,540));fullscreen=true;percent=90;
+    mouse=VideoButton(1).center;ScreenInput(true);
+    yield return new WaitForSecondsRealtime(1);
+    Assert("display-full",Screen.fullScreen&&Screen.width==960&&Screen.height==540&&Mathf.Approximately(uiScale,.9f));
+    BeginDisplay();resolution=sizes.IndexOf(initial);fullscreen=originalFull;percent=100;
+    ScreenInput(true);yield return new WaitForSecondsRealtime(1);
+    Assert("display-back",Screen.fullScreen==originalFull&&Screen.width==initial.x&&Screen.height==initial.y&&uiScale==1);
+   }
+   displayMenu=paused=false;
+   for(int n=0;n<4;n++){
+    for(int t=0;t<10;t++)r.Tick(.016f,new Raid.Keys{dir=1});
+    yield return Shot(524+n);
+   }
+   ResetRun();
+  }
  }
 }
-
-

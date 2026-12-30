@@ -5,6 +5,7 @@ using static UnityEngine.Mathf;
 public sealed partial class Raid {
  public enum State { Waiting, Patrol, Ambush, Chase, Wind, Open, Rest, Down, Clear }
  public struct Keys {
+  public Cache target;
   public float dir;
   public bool low,run,attack,block,press,aid,evade,search,cancel; public int pick;
  }
@@ -170,10 +171,3 @@ public sealed partial class Raid {
   enemyPace=MoveTowards(enemyPace,state==State.Chase||state==State.Patrol?1:0,d*10);
  }
 }
-
-
-
-
-
-
-

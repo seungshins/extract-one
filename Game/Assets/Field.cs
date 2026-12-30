@@ -23,7 +23,16 @@ public partial class Floodline{
   foreach(var c in r.caches){
    float p=c.pos-r.cam;
    if(c.body)Corpse(p);
-   if(!c.Empty){Pic("Ruins2",p-23,Ground-29,48,32);Box(p-2,Ground-44,5,5,gold);}
+   if(c.Accessible&&!c.body)Pic("Ruins2",p-23,Ground-29,48,32);
+   if(c.Accessible){
+    float sy=Ground-(c.body?69:46);
+    Color mark=c.Empty?silver:c.Stored?mint:c.opened?jade:gold;
+    Box(p-10,sy-10,20,20,ink);Rim(new Rect(p-10,sy-10,20,20),mark);
+    if(c.opened&&!c.Empty&&!c.Stored){
+     for(int n=0;n<4;n++)Box(p-6+n,sy+n,3,3,mark);
+     for(int n=0;n<8;n++)Box(p-3+n,sy+3-n,3,3,mark);
+    }else Text(p-10,sy-14,20,c.Empty?"–":c.Stored?"+":"?",14,mark);
+   }
   }
   Actor(false);
   for(int i=0;i<3;i++)if(Abs(r.x-r.cover[i])<78&&r.crouch>.23f)Cover(i,r.cover[i]-r.cam);
@@ -44,6 +53,7 @@ public partial class Floodline{
   }
   GUI.matrix=basis;
   if(flash>0)Box(0,0,1280,720,new Color(.87f,.04f,0,flash*.7f));
+  GUI.matrix=basis*Matrix4x4.TRS(new Vector3(640,360)*(1-uiScale),Quaternion.identity,Vector3.one*uiScale);
   Hud();if(askLeave)ExitPrompt();
   GUI.matrix=Matrix4x4.identity;
   if(origin.x>0){Box(0,0,origin.x,Screen.height,Color.black);Box(Screen.width-origin.x,0,origin.x,Screen.height,Color.black);}
@@ -68,11 +78,3 @@ public partial class Floodline{
   else Pic("Ruins0",c-120,Ground-152,240,157);
  }
 }
-
-
-
-
-
-
-
-

@@ -59,11 +59,11 @@ public partial class Floodline{
   ResetRun();r.x=312;r.active=new Raid.Cache(312,false,8,9){opened=true};var box=r.active;
   bool request=r.Pick(0,Loadout.Zone.Back);
   r.Tick(.016f,new Raid.Keys{attack=true});
-  Check("cancel-equip",request&&box.items[0]==8&&r.gear.Capacity==16);
+  Check("cancel-equip",request&&box.items[0]==8&&r.gear.Capacity==20);
   ResetRun();r.x=450;r.active=new Raid.Cache(450,false,8,0){opened=true};box=r.active;
   r.state=Raid.State.Wind;r.t=.075f;r.span=.8f;r.foe=558;r.enemyFace=-1;
   request=r.Pick(0,Loadout.Zone.Back);Step(10);
-  Check("hit-cancel-equip",request&&r.active==null&&box.items[0]==8&&r.gear.Capacity==16);
+  Check("hit-cancel-equip",request&&r.active==null&&box.items[0]==8&&r.gear.Capacity==20);
   ResetRun();r.gear.Add(1);var original=r;RequestExit(false);
   Check("restart-confirm",askLeave&&r.cash==180);
   ResolveExit(false);Check("restart-cancel",!askLeave&&original==r&&r.cash==180);

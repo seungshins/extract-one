@@ -39,7 +39,7 @@ public partial class Floodline{
   if(r.blocking)Icon(3,25,151,38);
   Frame(1091,32,99,35);Icon(1,1055,16,67);Text(1113,33,73,r.slots+" / "+r.gear.Capacity,16,paper);
   Icon(5,1208,23,48);
-  if(Gear.Contains(mouse)&&!paused)Hint("키 설정",1208,87,105);
+  if(Gear.Contains(mouse)&&!paused)Hint("설정",1208,87,105);
   if(Bag.Contains(mouse)&&!paused&&!inventory)Hint(Key(13)+"   가방",1112,87,155);
   if(muted)Text(1180,90,86,"무음",14,paper);
   Box(543,41,194,4,night);Box(543,42,194,1,brass);
@@ -64,7 +64,7 @@ public partial class Floodline{
    }
   }else if(!r.hidden&&(!r.Live||r.Range>220)){
    var nearby=r.Near();
-   if(nearby!=null)Hint(Key(10)+(nearby.body?"   시체 조사":"   가방 조사"),nearby.pos-r.cam,Ground-232,175);
+   if(nearby!=null)Hint(Key(10)+(nearby.body?"   시체  ·  ":"   가방  ·  ")+nearby.Status,nearby.pos-r.cam,Ground-232,208);
    else if(r.index==0&&Abs(r.x-r.C)<72)Hint(Key(3)+"   숨기",r.x-r.cam,Ground-229,147);
   }
   if(r.full>0)Hint("빈칸 부족",640,272,145);
@@ -80,6 +80,8 @@ public partial class Floodline{
  }
  void Controls(){
   Box(0,0,1280,720,new Color(0,0,0,.57f));Frame(218,45,844,638);
+  if(displayMenu){DrawDisplay();return;}
+  ButtonSkin(DisplayTab,"화면 설정");
   Icon(5,263,69,59);Text(342,69,550,"조작 설정",27,paper);
   Text(310,113,660,edit<0?"항목 선택 후 새 키 입력   ·   중복 키는 서로 교환   ·   Esc 닫기":"새 키를 누르세요     /     Esc 취소",15,gold);
   for(int i=0;i<keys.Length;i++){
@@ -95,8 +97,3 @@ public partial class Floodline{
   }
  }
 }
-
-
-
-
-

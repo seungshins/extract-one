@@ -22,7 +22,7 @@ public sealed class Loadout {
   new Spec("구동기","Salvage4",3,1,480,"기계 부품","외골격 관절을 움직이는 동력 장치다."),
   new Spec("인증 칩","Salvage5",1,1,260,"도시 인증","위임대에서 회수한 보안 부품이다."),
   new Spec("고철","Salvage6",1,1,25,"제작 재료","녹을 벗기면 칼날로 쓸 수 있다."),
-  new Spec("정찰 배낭","Kit0",2,2,90,"배낭","가방 4 × 3   ·   수납 12칸",Zone.Back),
+  new Spec("정찰 배낭","Kit0",2,2,90,"배낭","가방 4 × 4   ·   수납 16칸",Zone.Back),
   new Spec("원정 배낭","Kit1",2,2,560,"배낭","가방 5 × 4   ·   수납 20칸",Zone.Back),
   new Spec("위임대 방호복","Kit2",2,2,420,"몸통","검격 피해를 38에서 28로 줄인다.",Zone.Armor),
   new Spec("가죽 장구","Kit3",2,2,60,"몸통","가벼운 기본 장구. 방어 보정 없음.",Zone.Armor),
@@ -36,6 +36,8 @@ public sealed class Loadout {
   public readonly int id;
   public readonly bool issued;
   public Zone zone;public int x,y;public bool turned;
+  public Loadout inner;
+  public bool Loaded=>inner!=null&&inner.items.Count>0;
   public Thing(int item,bool free=false){id=item;issued=free;}
   public Spec Info=>Book[id];
   public int W=>turned?Info.h:Info.w;
@@ -47,14 +49,25 @@ public sealed class Loadout {
    (x>=a.x&&x<a.x+a.W&&y>=a.y&&y<a.y+a.H)))return a;
   return null;
  }
- public int Worn(Zone z)=>At(z)?.id??-1;
- public int Width(Zone z)=>z==Zone.Pocket?2:z==Zone.Pack?(Worn(Zone.Back)==8?5:Worn(Zone.Back)==7?4:0):1;
- public int Height(Zone z)=>z==Zone.Pocket?2:z==Zone.Pack?(Worn(Zone.Back)==8?4:Worn(Zone.Back)==7?3:0):1;
+ int bagId;
+ public Loadout Interior(Thing a){
+  if(bagId!=0||!items.Contains(a)||a.zone>=Zone.Weapon||a.Info.slot!=Zone.Back)return null;
+  return a.inner??=new Loadout(false){bagId=a.id};
+ }
+ public bool Shift(Thing a,Loadout target,Zone z,int x,int y,bool flip,bool preview){
+  if(target==this)return Move(a,z,x,y,flip,preview);
+  if(!items.Contains(a)||a.zone>=Zone.Weapon||z>=Zone.Weapon||!target.Fits(a,z,x,y,flip))return false;
+  if(!preview){items.Remove(a);Place(a,z,x,y,flip);target.items.Add(a);}
+  return true;
+ }
+ public int Worn(Zone z)=>bagId!=0&&z==Zone.Back?bagId:At(z)?.id??-1;
+ public int Width(Zone z)=>z==Zone.Pocket?(bagId==0?2:0):z==Zone.Pack?(Worn(Zone.Back)==8?5:Worn(Zone.Back)==7?4:0):1;
+ public int Height(Zone z)=>z==Zone.Pocket?(bagId==0?2:0):z==Zone.Pack?(Worn(Zone.Back)==8?4:Worn(Zone.Back)==7?4:0):1;
  public int Capacity=>4+Width(Zone.Pack)*Height(Zone.Pack);
  public int Used(Zone? z=null){
   int n=0;foreach(var a in items)if(a.zone<Zone.Weapon&&(!z.HasValue||z==a.zone))n+=a.Info.Cells;return n;
  }
- public int Value{get{int v=0;foreach(var a in items)if(!a.issued)v+=a.Info.price;return v;}}
+ public int Value{get{int v=0;foreach(var a in items){if(!a.issued)v+=a.Info.price;v+=a.inner?.Value??0;}return v;}}
  public int Count(int id){int n=0;foreach(var a in items)if(a.id==id)n++;return n;}
  public Thing Find(int id)=>items.Find(t=>t.id==id);
  public Loadout(bool starter=true){
@@ -66,7 +79,8 @@ public sealed class Loadout {
   items.Add(new Thing(14,true){zone=Zone.Pack,x=1,y=0});
  }
  public bool Fits(Thing a,Zone z,int x,int y,bool turn){
-  if(z>=Zone.Weapon)return z==a.Info.slot&&At(z,0,0,a)==null;
+  if(bagId!=0&&(a.Info.slot==Zone.Back||z!=Zone.Pack))return false;
+  if(z>=Zone.Weapon)return !a.Loaded&&z==a.Info.slot&&At(z,0,0,a)==null;
   int w=turn?a.Info.h:a.Info.w,h=turn?a.Info.w:a.Info.h;
   if(x<0||y<0||x+w>Width(z)||y+h>Height(z))return false;
   for(int j=y;j<y+h;j++)for(int i=x;i<x+w;i++)if(At(z,i,j,a)!=null)return false;
@@ -116,7 +130,7 @@ public sealed class Loadout {
   return Trial(()=>{
    var prev=a.zone;
    if(z>=Zone.Weapon){
-    if(z!=a.Info.slot)return false;
+    if(z!=a.Info.slot||a.Loaded||bagId!=0)return false;
     var old=At(z);
     if(old==a)return true;
     int sx=a.x,sy=a.y;bool rot=a.turned;
@@ -148,8 +162,8 @@ public sealed class Loadout {
  }
  public bool Remove(Thing a){
   if(!items.Contains(a))return false;
+  if(a.Loaded)return false;
   if(a.zone==Zone.Back&&Used(Zone.Pack)>0)return false;
   return items.Remove(a);
  }
 }
-

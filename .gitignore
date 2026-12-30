@@ -10,3 +10,5 @@ Build/
 .deps/
 foleykit-main/
 /*.png
+
+Build-v05/

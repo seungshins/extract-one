@@ -5,14 +5,47 @@ using Zone=Loadout.Zone;
 public sealed partial class Raid {
  public class Cache {
   public float pos;public bool body,opened,issued,ground;
-  public int[] items;
-  public Cache(float p,bool b,int a,int c){pos=p;body=b;items=new[]{a,c};}
-  public bool Empty=>items[0]<0&&items[1]<0;
+  public readonly bool[] mine=new bool[15];
+  public bool Stored=>System.Array.IndexOf(mine,true)>=0;
+  public string Status=>Empty?"비어 있음":!opened?"미수색":Stored?"보관 중":"확인 완료";
+  public readonly int[] items=new int[15];
+  public readonly RectInt[] cells=new RectInt[15];
+  public readonly bool[] free=new bool[15],turned=new bool[15];
+  public Cache(float p,bool b,int a,int c){
+   pos=p;body=b;System.Array.Fill(items,-1);
+   if(a>=0)Put(a,0,0,false,false);
+   if(c>=0)Put(c,0,0,false,false);
+  }
+  public bool Empty=>System.Array.TrueForAll(items,id=>id<0);
+  public bool Accessible=>!ground||!Empty;
+  public bool Fits(RectInt box){
+   if(box.x<0||box.y<0||box.xMax>5||box.yMax>3)return false;
+   for(int i=0;i<items.Length;i++)if(items[i]>=0&&cells[i].Overlaps(box))return false;
+   return true;
+  }
+  public bool Put(int id,int x,int y,bool rotate,bool starter,bool exact=false,bool preview=false,bool deposited=false){
+   var spec=Loadout.Book[id];
+   int slot=System.Array.IndexOf(items,-1);if(slot<0)return false;
+   for(int j=0;j<(exact?1:15);j++){
+    var box=new RectInt(exact?x:j%5,exact?y:j/5,rotate?spec.h:spec.w,rotate?spec.w:spec.h);
+    if(!Fits(box))continue;
+    if(!preview){mine[slot]=deposited;cells[slot]=box;items[slot]=id;free[slot]=starter;turned[slot]=rotate;}
+    return true;
+   }
+   return false;
+  }
+ }
+ public bool Deposit(Loadout from,Loadout.Thing a,int x,int y,bool rot,bool preview){
+  if(!CanEdit||active==null||!active.opened||!from.items.Contains(a)||a.Loaded||
+    (from!=gear&&!gear.items.Exists(t=>t.inner==from))||
+    (a.zone==Zone.Back&&gear.Used(Zone.Pack)>0))return false;
+  if(!active.Put(a.id,x,y,rot,a.issued,true,preview,true))return false;
+  return preview||from.Remove(a);
  }
  public readonly List<Cache> caches=new();
  public readonly Loadout gear=new();
  public int[] stash=new int[Loadout.Book.Length];
- Zone? destination;int targetX,targetY;bool targetRot;
+ Loadout receiver;Zone? destination;int targetX,targetY;bool targetRot;
  public int slots=>gear.Used();
  public int cash=>gear.Value;
  public int total,lost,selected=-1;
@@ -53,12 +86,13 @@ public sealed partial class Raid {
   if(!CanEdit||!gear.Remove(a))return false;
   Cancel();
   var pile=new Cache(x,false,a.id,-1){issued=a.issued,opened=true,ground=true};
+  pile.free[0]=a.issued;pile.mine[0]=true;pile.issued=false;
   caches.Insert(0,pile);return true;
  }
  void Drop(float at)=>caches.Add(new Cache(at,true,hunter?15:index==0?9:index==1?11:5,index==0?3:index==1?4:2));
  public Cache Near(){
   Cache best=null;float dist=79;
-  foreach(var c in caches)if(!c.Empty&&Abs(c.pos-x)<dist){best=c;dist=Abs(c.pos-x);}
+  foreach(var c in caches)if(c.Accessible&&Abs(c.pos-x)<dist){best=c;dist=Abs(c.pos-x);}
   return best;
  }
  public void Cancel(){active=null;selected=-1;searchAge=left=wait=0;usingItem=null;useTime=0;}
@@ -66,7 +100,13 @@ public sealed partial class Raid {
  void Bank(){
   if(settled||hp<=0)return;
   settled=true;if(inspected&&!report){report=true;tokens+=3;}
-  foreach(var a in gear.items)if(!a.issued){stash[a.id]++;total+=a.Info.price;}
+  void Store(Loadout bag){
+   foreach(var a in bag.items){
+    if(!a.issued){stash[a.id]++;total+=a.Info.price;}
+    if(a.Loaded)Store(a.inner);
+   }
+  }
+  Store(gear);
   SaveBank();Cancel();
  }
  public bool Use(Loadout.Thing a){
@@ -88,10 +128,12 @@ public sealed partial class Raid {
   }
   usingItem=null;
  }
- public bool Pick(int i,Zone? area=null,int px=0,int py=0,bool rotate=false){
-  if(active==null||!active.opened||!CanEdit||i<0||i>1)return false;
+ public bool Pick(int i,Zone? area=null,int px=0,int py=0,bool rotate=false,Loadout to=null){
+  if(active==null||!active.opened||!CanEdit||i<0||i>=active.items.Length)return false;
   int id=active.items[i];if(id<0)return false;
-  if(!gear.Receive(id,active.issued,area,px,py,rotate,true)){full=1.3f;return false;}
+  if(to!=null&&to!=gear&&!gear.items.Exists(a=>a.inner==to))return false;
+  receiver=to??gear;
+  if(!receiver.Receive(id,active.issued||active.free[i],area,px,py,rotate,true)){full=1.3f;return false;}
   destination=area;targetX=px;targetY=py;targetRot=rotate;
   selected=i;left=wait=.32f+.21f*Loadout.Book[id].Cells;Sound("cloth",.3f);
   return true;
@@ -104,7 +146,7 @@ public sealed partial class Raid {
   }
   if(k.search){
    if(active!=null){Cancel();return;}
-   active=Near();if(active!=null){left=wait=active.opened?0:active.body?1.65f:2.1f;Sound("cloth",.5f);}
+   active=k.target!=null&&caches.Contains(k.target)&&k.target.Accessible&&Abs(x-k.target.pos)<79?k.target:Near();if(active!=null){left=wait=active.opened?0:active.body?1.65f:2.1f;Sound("cloth",.5f);}
   }
   if(active==null)return;
   searchAge+=d;
@@ -113,15 +155,13 @@ public sealed partial class Raid {
    active.opened=true;Sound("cloth",.37f);
    if(selected>=0){
     int id=active.items[selected];
-    if(gear.Receive(id,active.issued,destination,targetX,targetY,targetRot))active.items[selected]=-1;
+    if(receiver.Receive(id,active.issued||active.free[selected],destination,targetX,targetY,targetRot)){active.items[selected]=-1;active.mine[selected]=false;}
     else full=1.3f;
     selected=-1;
-    if(active.Empty)Cancel();
+    if(active.Empty&&active.ground)Cancel();
    }
    return;
   }
   if(k.pick>0)Pick(k.pick-1);
  }
 }
-
-

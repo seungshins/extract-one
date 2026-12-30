@@ -84,18 +84,6 @@ public partial class Floodline{
   }
   for(int i=0;i<keys.Length;i++)PlayerPrefs.DeleteKey(ControlPrefix+i);PlayerPrefs.Save();
   yield return InventoryTests();yield return StationTests();for(int i=0;i<6;i++)RouteTest(i,30<<(i%3));Debug.Log("CHECK done");
-  if(show){qa=false;LoadBindings();ResetRun();yield break;}Application.Quit();
+  if(show&&System.Array.IndexOf(System.Environment.GetCommandLineArgs(),"-play")>=0){qa=false;LoadBindings();ResetRun();yield break;}Application.Quit();
  }
 }
-
-
-
-
-
-
-
-
-
-
-
-

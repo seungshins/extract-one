@@ -25,7 +25,9 @@ public partial class Floodline:MonoBehaviour {
   ambient=gameObject.AddComponent<AudioSource>();ambient.clip=clips["forest_dawn"];ambient.volume=.15f;ambient.loop=true;ambient.Play();
   qa=System.Array.IndexOf(System.Environment.GetCommandLineArgs(),"-raidQA")>=0;
   show=System.Array.IndexOf(System.Environment.GetCommandLineArgs(),"-play")>=0;
+  if(qa&&System.Array.IndexOf(System.Environment.GetCommandLineArgs(),"-capture")>=0)show=true;
   if(StorageProbe())return;
+  if(!qa)RestoreDisplay();
   LoadBindings();ResetRun();if(qa)StartCoroutine(Test());
  }
  void ResetRun(){
@@ -55,10 +57,25 @@ public partial class Floodline:MonoBehaviour {
    if(r.won||r.hp<=0)OpenBag(false);
    return;
   }
+  var clicked=Input.GetMouseButtonDown(0)?PointedCache():null;
   r.Tick(d,new Raid.Keys{
-   dir=(Held(1)?1:0)-(Held(0)?1:0),low=Held(3),run=Held(2),
-   attack=Down(4)||Down(5),block=Held(6)||Held(7),press=Down(6)||Down(7),
-   evade=Down(8),aid=Held(9),search=Down(10),pick=Down(11)?1:Down(12)?2:0});
+   target=clicked,dir=(Held(1)?1:0)-(Held(0)?1:0),low=Held(3),run=Held(2),
+   attack=clicked==null&&(Down(4)||Down(5)),block=Held(6)||Held(7),press=Down(6)||Down(7),
+   evade=Down(8),aid=Held(9),search=clicked!=null||Down(10),pick=Down(11)?1:Down(12)?2:0});
+  if(r.active!=null)OpenBag(true);
+ }
+ Raid.Cache PointedCache(){
+  Raid.Cache best=null;float dist=999;
+  foreach(var c in r.caches){
+   if(!c.Accessible||Abs(c.pos-r.x)>=79)continue;
+   float px=c.pos-r.cam;
+   if(!new Rect(px-(c.body?95:30),Ground-55,c.body?194:60,66).Contains(mouse)&&
+     !new Rect(px-13,Ground-(c.body?82:59),26,26).Contains(mouse))continue;
+   if(new Rect(px-12,Ground-(c.body?81:58),24,24).Contains(mouse))return c;
+   float delta=Abs(mouse.x-px);
+   if(delta<dist){best=c;dist=delta;}
+  }
+  return best;
  }
  void Box(float a,float b,float w,float h,Color c){GUI.color=c;GUI.DrawTexture(new Rect(a,b,w,h),Texture2D.whiteTexture);GUI.color=Color.white;}
  void Label(float a,float b,float w,string s,int size,Color c,TextAnchor align=TextAnchor.MiddleCenter){
@@ -79,8 +96,3 @@ public partial class Floodline:MonoBehaviour {
  }
 
 }
-
-
-
-
-

@@ -14,7 +14,7 @@ public partial class Floodline {
  readonly string[] slotTitle={"주머니","배낭","근접 무기","몸통","배낭"};
  Rect PocketRect=>new Rect(492,167,2*Unit,2*Unit);
  Rect PackRect=>new Rect(492,366,r.gear.Width(Z.Pack)*Unit,r.gear.Height(Z.Pack)*Unit);
- Rect EquipRect(Z z)=>new Rect(319,170+((int)z-2)*163,129,118);
+ Rect EquipRect(Z z)=>new Rect(276,164+((int)z-2)*170,176,132);
  Rect CloseRect=>new Rect(1186,38,52,44);
  Rect SortRect=>new Rect(732,320,90,33);
  Rect ActionRect(int i)=>new Rect(882+i*116,589,107,40);
@@ -43,7 +43,10 @@ public partial class Floodline {
   pageCount=page+1;stashPage=Min(stashPage,page);
   for(int i=0;i<bankRects.Length;i++)if(bankPages[i]!=stashPage)bankRects[i]=default;
  }
- Rect WorldRect(int i)=>new Rect(882+i*175,178,165,141);
+ Rect WorldRect(int i){
+  int id=r.active.items[i];if(id<0)return default;
+  var b=r.active.cells[i];return new Rect(882+b.x*Unit,165+b.y*Unit,b.width*Unit,b.height*Unit);
+ }
  bool IsLoot=>r.active!=null&&r.active.opened;
  bool results=>r.won||r.hp<=0;
  Thing grab,selectedItem;
@@ -57,14 +60,33 @@ public partial class Floodline {
   confirm=-1;selectedItem=grab=null;chosenBank=chosenLoot=-1;dragging=false;
  }
  void OpenBag(bool on){
-  inventory=on;depot=false;stashPage=0;Unselect();alertUntil=0;
+  if(!on&&r.active!=null)r.Cancel();
+  innerBag=null;inventory=on;depot=false;stashPage=0;Unselect();alertUntil=0;
+ }
+ Thing innerBag;
+ Loadout Inside=>innerBag!=null&&innerBag.zone<Z.Weapon&&r.gear.items.Contains(innerBag)?innerBag.inner:null;
+ Rect InnerGrid=>new Rect(60,227,Inside.Width(Z.Pack)*Unit,Inside.Height(Z.Pack)*Unit);
+ Rect InnerPanel=>new Rect(37,157,InnerGrid.width+46,InnerGrid.height+95);
+ Rect InnerClose=>new Rect(InnerPanel.xMax-54,171,38,38);
+ Rect InnerOpen=>new Rect(882,539,107,37);
+ bool Nested(Thing a)=>Inside!=null&&Inside.items.Contains(a);
+ void DrawInner(){
+  var b=InnerPanel;
+  Fill(b,new Color(.034f,.057f,.05f,.99f));Rim(b,brass,2);
+  Caption(60,174,220,innerBag.Info.name+"   "+Inside.Used()+" / "+(Inside.Capacity-4),17,ivory);
+  ButtonSkin(InnerClose,"×");var grid=InnerGrid;
+  for(float y=grid.y;y<grid.yMax;y+=Unit)for(float x=grid.x;x<grid.xMax;x+=Unit){
+   var tile=new Rect(x,y,Unit,Unit);Fill(tile,cell);Rim(tile,seam);
+  }
+  foreach(var a in Inside.items)PaintItem(a);
  }
  Rect Grid(Z z)=>z==Z.Pack?PackRect:PocketRect;
  Rect ItemRect(Thing a){
   if(a.zone>=Z.Weapon)return EquipRect(a.zone);
-  var grid=Grid(a.zone);return new Rect(grid.x+a.x*Unit,grid.y+a.y*Unit,Unit*a.W,Unit*a.H);
+  var grid=Nested(a)?InnerGrid:Grid(a.zone);return new Rect(grid.x+a.x*Unit,grid.y+a.y*Unit,Unit*a.W,Unit*a.H);
  }
  Thing Under(Vector2 p){
+  if(Inside!=null&&InnerPanel.Contains(p)){foreach(var a in Inside.items)if(ItemRect(a).Contains(p))return a;return null;}
   foreach(var a in r.gear.items)if(ItemRect(a).Contains(p))return a;
   return null;
  }
@@ -109,12 +131,13 @@ public partial class Floodline {
    for(int i=1;i<a.W;i++){Box(b.x+i*Unit-2,b.y,1,5,silver);Box(b.x+i*Unit-2,b.yMax-5,1,5,silver);}
    for(int j=1;j<a.H;j++){Box(b.x,b.y+j*Unit-2,5,1,silver);Box(b.xMax-5,b.y+j*Unit-2,5,1,silver);}
   }
-  DrawArt(a.Info.picture,Inset(b,a.zone>=Z.Weapon?9:4),a.turned,ghost?.24f:1);
+  DrawArt(a.Info.picture,Inset(b,a.zone>=Z.Weapon?6:4),a.turned,ghost?.24f:1);
+  if(a.Loaded)Caption(b.x+6,b.yMax-30,80,a.inner.Used()+"칸",14,gold);
   if(!a.issued)Stud(b.xMax-7,b.y+7,4,jade);
  }
  void DrawEquipment(){
   // The left illustration is a base layer. Gear cards and the live character show the actual rig.
-  DrawArt("Courier",new Rect(29,123,284,511));
+  DrawArt("Courier",new Rect(12,120,265,522));
   for(int j=0;j<3;j++){
    Z z=wornSlots[j];Rect b=EquipRect(z);
    Caption(b.x,b.y-33,b.width,slotTitle[(int)z],16,silver);
@@ -142,19 +165,28 @@ public partial class Floodline {
   foreach(var a in r.gear.items)PaintItem(a);
  }
  void DrawRight(){
-  bool local=IsLoot;
+  bool local=r.active!=null;
   int hoverBank=-1,hoverLoot=-1;
   if(local){
-   Caption(882,123,325,r.active.body?"위임대 유류품":"현장 수색",20,ivory);Caption(1071,124,139,Key(10)+"  닫기",15,silver,TextAnchor.MiddleRight);
-   for(int i=0;i<2;i++){
-    var b=WorldRect(i);int id=r.active.items[i];Fill(b,cell);
-    Rim(b,i==chosenLoot?gold:seam);
-    if(id<0)continue;
-    if(b.Contains(mouse))hoverLoot=i;
-    DrawArt(B.Book[id].picture,Inset(b,18));
-    Caption(b.x+8,b.y,52,Key(11+i),14,paper);
+   Caption(882,119,275,(r.active.body?"시체":"가방")+"   /   "+r.active.Status,20,ivory);
+   Caption(1071,121,139,Key(10)+"  닫기",15,silver,TextAnchor.MiddleRight);
+   for(int j=0;j<15;j++){
+    Rect tile=new Rect(882+j%5*Unit,165+j/5*Unit,Unit,Unit);
+    Fill(Inset(tile,1),cell);Rim(tile,seam);
    }
-   Caption(882,340,337,r.left>0?"가방에 넣는 중":"현장 노출 중",16,red);if(r.left>0)Bar(886,382,327,5,1-r.left/r.wait,amber);
+   if(IsLoot)for(int i=0;i<r.active.items.Length;i++){
+    int id=r.active.items[i];if(id<0)continue;
+    var b=Inset(WorldRect(i),2);
+    if(b.Contains(mouse))hoverLoot=i;
+    Fill(b,new Color(.19f,.18f,.125f));Rim(b,i==chosenLoot||hoverLoot==i?gold:brass);
+    DrawArt(B.Book[id].picture,Inset(b,5),r.active.turned[i]);
+    if(r.active.mine[i]){Box(b.x,b.yMax-23,48,23,ink);Caption(b.x+9,b.yMax-26,47,"보관",13,mint);}
+   }
+   if(r.left>0){
+    Caption(882,364,328,IsLoot?"옮기는 중":"물품 확인 중",15,amber);
+    Caption(1080,364,132,r.left.ToString("0.0")+"초",15,silver,TextAnchor.MiddleRight);
+    Bar(882,395,330,5,1-r.left/r.wait,amber);
+   }else Caption(882,365,336,"클릭 획득   ·   빈칸에 끌어 놓기",15,silver);
   }else{
    Caption(882,119,211,"폐역 창고",19,ivory);Caption(1060,119,162,"$ "+r.total.ToString("N0"),18,amber,TextAnchor.MiddleRight);
    ArrangeStash();int slot=0;
@@ -187,13 +219,15 @@ public partial class Floodline {
   }
   var data=B.Book[key];
   Caption(881,419,260,data.name,21,ivory);
-  Caption(1107,420,112,selection!=null&&selection.issued?"지급품":"$ "+data.price,17,amber,TextAnchor.MiddleRight);
+  Caption(1107,420,112,(selection?.issued==true||local&&loot>=0&&(r.active.free[loot]||r.active.issued))?"지급품":"$ "+data.price,17,amber,TextAnchor.MiddleRight);
   Caption(881,463,340,data.type+"    /    "+(selection?.W??data.w)+" × "+(selection?.H??data.h)+"    /    "+data.Cells+"칸",15,jade);
   Caption(881,505,350,data.detail,15,ivory);
   if(results)return;
-  if(selection!=null&&selection.issued)Caption(881,541,341,"기본 지급품은 창고에 쌓이지 않습니다.",14,silver);
+  if(selection!=null&&selection.Info.slot==Z.Back&&selection.zone<Z.Weapon){if(pinned)ButtonSkin(InnerOpen,"가방 열기");}
+  else if(selection!=null&&selection.issued)Caption(881,541,341,"기본 지급품은 창고에 쌓이지 않습니다.",14,silver);
   else if(bank>=0&&r.AtCamp&&!r.Need(key))Caption(881,541,341,"반입한 장비는 사망 시 잃습니다.",14,amber);
   if(!pinned)return;
+  if(Nested(selection)){ButtonSkin(ActionRect(0),"꺼내기");return;}
   if(bank>=0){
    if(r.AtCamp){ButtonSkin(ActionRect(0),"반입");if(data.Wearable)ButtonSkin(ActionRect(1),"바로 장착");
     ButtonSkin(ActionRect(2),confirm==key?"판매 확정":"판매");if(r.Need(key))Caption(881,542,345,"발전기 납품에 필요한 부품입니다.",14,amber);}
@@ -217,7 +251,7 @@ public partial class Floodline {
   Caption(492,42,311,depot?"폐역  /  T1":r.slots+" / "+r.gear.Capacity+" 칸",18,silver);
   Caption(882,42,240,"반출 가치    $ "+r.cash.ToString("N0"),18,amber);
   ButtonSkin(CloseRect,"×");
-  if(depot)DrawStation();else {DrawEquipment();DrawRight();}
+  if(depot)DrawStation();else {DrawEquipment();DrawRight();if(Inside!=null)DrawInner();}
   if(dragging&&grab!=null)DrawDrag();
   if(alertUntil>Time.unscaledTime)Caption(48,667,1180,alert,16,gold,TextAnchor.MiddleCenter);
   else if(r.left>0||r.usingItem!=null)Caption(48,667,1180,"진행 중   "+Max(r.useTime,r.left).ToString("0.0")+"초",17,gold,TextAnchor.MiddleCenter);
@@ -225,12 +259,8 @@ public partial class Floodline {
   else if(results)Caption(48,667,1180,"결과 확인   ·   가방을 닫고 "+Key(16)+" 다시 출격",16,paper,TextAnchor.MiddleCenter);
   else{
    Caption(48,667,388,r.bleed?"출혈 중":r.Live?"교전 중":r.AtCamp?"폐역 입구":"침수림",16,r.Live||r.bleed?red:jade);
-   if(!depot)Caption(473,667,360,Key(14)+"  회전",15,silver,TextAnchor.MiddleCenter);
+   if(!depot)Caption(473,667,360,Key(14)+"  /  드래그 중 우클릭   회전",15,silver,TextAnchor.MiddleCenter);
    Caption(883,667,340,Key(13)+"  가방 닫기",15,silver,TextAnchor.MiddleRight);
   }
  }
 }
-
-
-
-

@@ -2,7 +2,7 @@ using UnityEngine;
 using static UnityEngine.Mathf;
 using K=UnityEngine.KeyCode;
 public partial class Floodline {
- readonly K[] defaults={K.A,K.D,K.LeftShift,K.S,K.Mouse0,K.J,K.Mouse1,K.Space,K.K,K.H,K.F,K.Alpha1,K.Alpha2,K.Tab,K.G,K.M,K.R,K.P};
+ readonly K[] defaults={K.A,K.D,K.LeftShift,K.S,K.Mouse0,K.J,K.Mouse1,K.Space,K.K,K.H,K.F,K.Alpha1,K.Alpha2,K.I,K.G,K.M,K.R,K.P};
  readonly string[] actions={"왼쪽 이동","오른쪽 이동","달리기","웅크리기 · 은폐","공격","공격 보조","방어 · 패링","방어 보조","회피","지혈","조사 · 닫기","첫 물품 획득","둘째 물품 획득","가방 · 창고","가방 물품 회전","음소거","출격 재시작","일시 정지"};
  readonly K[] allowed=(K[])System.Enum.GetValues(typeof(K));
  K[] keys;int edit=-1;Vector2 mouse;
@@ -19,6 +19,10 @@ public partial class Floodline {
  void LoadBindings(){
   keys=(K[])defaults.Clone();
   for(int i=0;i<keys.Length;i++)keys[i]=(K)PlayerPrefs.GetInt(ControlPrefix+i,(int)keys[i]);
+  if(!qa&&!PlayerPrefs.HasKey("inventory.migrated")){
+   if(keys[13]==K.Tab&&System.Array.IndexOf(keys,K.I)<0)keys[13]=K.I;
+   PlayerPrefs.SetInt("inventory.migrated",1);SaveBindings();
+  }
  }
  void SaveBindings(){
 
@@ -38,22 +42,26 @@ public partial class Floodline {
  bool MenuInput(){
 
   mouse=CursorInField(Input.mousePosition,Screen.width,Screen.height);
+  mouse=ScalePointer(mouse,uiScale);
   bool click=Input.GetMouseButtonDown(0);
   if(askLeave){
    if(Input.GetKeyDown(K.Escape)||click&&KeepRun.Contains(mouse))ResolveExit(false);
    else if(click&&LeaveRun.Contains(mouse))ResolveExit(true);
    return true;
   }
+  if(paused&&displayMenu){ScreenInput(click);return true;}
   if(edit>=0){
    if(Input.GetKeyDown(K.Escape)){edit=-1;return true;}
    foreach(K k in allowed)if(k>K.None&&k<=K.Mouse6&&Input.GetKeyDown(k)){Bind(edit,k);break;}
    return true;
   }
   if(Input.GetKeyDown(K.Escape)||Down(17)){
+   if(inventory&&Inside!=null){innerBag=null;Unselect();return true;}
    if(inventory&&!paused)OpenBag(false);else paused=!paused;return true;
   }
   if(paused){
    if(click){
+    if(DisplayTab.Contains(mouse)){BeginDisplay();return true;}
     for(int i=0;i<keys.Length;i++)if(Row(i).Contains(mouse))edit=i;
     if(Button(0).Contains(mouse)){keys=(K[])defaults.Clone();SaveBindings();}
     if(Button(1).Contains(mouse))paused=false;
@@ -65,18 +73,8 @@ public partial class Floodline {
   if(!inventory&&Down(16)){RequestExit(false);return true;}
   if(Down(15)){muted=!muted;AudioListener.volume=muted?0:1;}
   if(Down(13)||!inventory&&click&&Bag.Contains(mouse)){OpenBag(!inventory);return true;}
-  if(!inventory&&IsLoot&&r.left<=0&&(click||Input.GetMouseButtonDown(1))){
-   for(int i=0;i<2;i++)if(r.active.items[i]>=0&&new Rect(466,148+55*i,346,52).Contains(mouse)){
-    if(click)r.Pick(i);else {OpenBag(true);chosenLoot=i;}
-    return true;
-   }
-  }
+  if(inventory&&IsLoot){if(Down(11))r.Pick(0);else if(Down(12))r.Pick(1);}
   if(inventory){if(Down(10)&&r.active!=null){r.Cancel();OpenBag(false);return true;}BagInput();if(!inventory)return true;}
   return false;
  }
 }
-
-
-
-
-
