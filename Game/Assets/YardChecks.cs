@@ -229,6 +229,10 @@ public partial class Floodline {
   Assert("facility",r.Invest(3)&&!r.Invest(3));
   r.dollars=400;Assert("workshop",r.Install(3,Raid.Layout[2]));
   Assert("craft",r.Make(4)&&r.Make(6)&&r.stash[65]==1&&r.stash[67]==1&&r.FitPart(2,1)&&r.GunId==79);
+  bool wasHome=home;home=true;OpenBag(true);
+  Interact(RefitButton.center,true,false,false,false);
+  Assert("refit-button",modGun==79&&modItem==r.gear.At(Z.Rifle)&&art["Fittings"].width==2048);
+  OpenBag(false);home=wasHome;
   r.stash[67]++;r.stash[62]++;
   OpenMod(67,null);mouse=Supply(1).center;ModInput(true,false);mouse=Socket(1).center;ModInput(false,true);
   Assert("wrong-slot",modGun==67&&r.stash[62]==1);

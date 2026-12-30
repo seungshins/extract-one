@@ -18,17 +18,15 @@ public partial class Floodline{
   Slice("FieldMetal",new Rect(x,index<4?.421f:.685f,.238f,.236f),b,Color.white);
  }
  void Banner(Rect b,bool wings=false)=>Slice("FieldMetal",wings?new Rect(0,.233f,.98f,.17f):new Rect(0,.056f,.98f,.135f),b,Color.white);
- static readonly Rect[] fittings={
-  new(.79f,.347f,.21f,.087f),new(.83f,.347f,.17f,.087f),
-  new(.297f,.068f,.086f,.154f),new(.29f,.059f,.186f,.237f),
-  new(0,.28f,.21f,.34f),new(.024f,.31f,.25f,.34f)
- };
+ static Rect Fitting(int i)=>new Rect(i%2*.5f+.004f,i/2/3f+.006f,.492f,1f/3-.012f);
+ Rect RefitButton=>new Rect(EquipRect(B.Zone.Rifle).xMax-83,EquipRect(B.Zone.Rifle).y-31,83,29);
+ bool RefitAccess=>BaseMenu&&home&&!trading&&!depot&&!planning&&!benchOpen&&Inside==null;
  void GunArt(string key,Rect box,bool turn,float opacity,bool reverse){
   bool gun=key.StartsWith("Gun");int id=int.Parse(key.Substring(3));
   int model=gun?Arsenal.Model(id):-1;
-  bool service=gun?(model==1||model==4):id==5;
-  string asset=service?"ServiceRifle":"Carbine";
-  Rect uv=gun?(service?new Rect(.022f,.18f,.967f,.69f):new Rect(0,.046f,1,.89f)):fittings[id];
+  bool service=model==1||model==4;
+  string asset=!gun?"Fittings":service?"ServiceRifle":"Carbine";
+  Rect uv=gun?(service?new Rect(.022f,.18f,.967f,.69f):new Rect(0,.046f,1,.89f)):Fitting(id);
   if(model==2){asset="Sidearm";uv=new Rect(.973f,.05f,-.94f,.95f);}
   if(model==3){asset="Hunting";uv=new Rect(.02f,.038f,.96f,.385f);}
   if(model==5){asset="IvoryBow";uv=new Rect(0,0,1,1);}
@@ -54,7 +52,7 @@ public partial class Floodline{
     if(model==0&&i==1)part=new Rect(-.19f*w,-.715f*h,.16f*w,.23f*h);
     if(model==2&&i==0)part=new Rect(.41f*w,-.43f*h,.18f*w,.11f*h);
     if(model==2&&i==1)part=new Rect(-.37f*w,-.61f*h,.20f*w,.15f*h);
-    Slice(j==5?"ServiceRifle":"Carbine",fittings[j],part,new Color(1.55f,1.3f,.91f,opacity));
+    Slice("Fittings",Fitting(j),part,new Color(1.55f,1.3f,.91f,opacity));
    }
   }
   GUI.matrix=save;
@@ -82,7 +80,7 @@ public partial class Floodline{
   Caption(55,539,415,B.Book[a].name+" "+r.stash[a]+"/1   +   "+B.Book[b2].name+" "+r.stash[b2]+"/1",16,ivory);
   Control(Fabricate,r.Built(f)?"제작    ·    "+Arsenal.costs[recipe]+" 토큰":Raid.Plans[f].name+" 가동 필요",1,r.Built(f)&&r.Stocked(a)&&r.Stocked(b2)&&r.tokens>=Arsenal.costs[recipe]);
   Surface(new Rect(505,173,710,152),3);
-  if(id<0)Text(526,225,670,"창고에서 총을 더블클릭해 장착한 뒤 개조하세요.",19,ivory);
+  if(id<0)Text(526,225,670,"아래 창고에서 개조할 총을 한 번 클릭하세요.",19,ivory);
   else{
    DrawArt(B.Book[id].picture,new Rect(529,198,321,99));
    Caption(873,187,330,B.Book[id].name,20,gold);

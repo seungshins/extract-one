@@ -132,7 +132,11 @@ public partial class Floodline{
    Reload();Must(game.Choose(5),"loss setup");game.BeginRaid();
    for(int t=0;t<2400&&game.hp>0;t++)Tick(new Raid.Keys{dir=game.x<game.cover[0]?1:0});
    Must(game.injured,"death by enemy");Reload();
-   int balance=game.dollars;Must(game.Recover(true),"pay treatment");Reload();
+   int balance=game.dollars;
+   for(int i=0;i<3;i++){
+    Must(game.Recover(true),"intro care");Reload();game.injured=true;
+   }
+   Must(game.Fee==(game.Built(4)?150:200)&&game.Recover(true),"pay treatment");Reload();
    Must(!game.injured&&game.hp==100&&game.dollars==balance-game.Fee,"paid treatment persistence");
    Debug.Log("CHECK campaign-paid-recovery PASS");
   }catch(Exception e){Debug.Log("CHECK campaign FAIL "+e.Message);}

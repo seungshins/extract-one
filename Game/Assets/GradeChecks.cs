@@ -18,7 +18,12 @@ public partial class Floodline{
   test.BeginRaid();test.hp=.001f;test.bleed=true;test.Tick(.02f,default);test=Reload();
   Assert("protected-loss",test.injured&&test.lost==650&&test.stash[5]==2&&test.stash[4]==0&&test.stash[7]==0&&test.weapon<0&&!test.CanEdit);
   if(show){ResetRun();home=true;r=test;yield return Shot(995);}
-  Assert("paid-care",test.Recover(true)&&test.hp==100&&test.dollars==25&&!test.Recover(true));
+  for(int left=3;left>0;left--){
+   Assert("intro-care-"+left,test.FreeCare==left&&test.Fee==0&&test.Recover(true)&&test.hp==100&&test.dollars==125&&!test.Recover(true));
+   test=Reload();test.BeginRaid();test.hp=.001f;test.bleed=true;test.Tick(.02f,default);test=Reload();
+  }
+  test.dollars=65;
+  Assert("paid-care",test.FreeCare==0&&test.Fee==40&&test.Recover(true)&&test.hp==100&&test.dollars==25&&!test.Recover(true));
   test=Reload();Assert("recover-reload",!test.injured&&test.stash[5]==2&&test.dollars==25);
   test.BeginRaid();test.hp=.001f;test.bleed=true;test.Tick(.02f,default);test=Reload();
   Assert("free-care",!test.Recover(true)&&test.Recover(false)&&Reload().hp==30);

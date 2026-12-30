@@ -99,3 +99,5 @@ ACT 1 하강은 객실과 사람을 고정하고 배경만 수직으로 통과�
 로컬 제작 환경은 tools/dialogue47.py, tools/command47.py, tools/episode47.py 0 1 2 3 4 5, tools/motion50.py, tools/finish50.py, tools/relay52.py, tools/descent54.py 순서다. 이후 tools/motion51.py --double --prepare 1 2 3 4 5 6 7, tools/restore52.py, tools/motion51.py --double --quad --plates 3 4 5, tools/rail54.py, tools/continuity54.py, tools/gates54.py, tools/motion51.py --double --quad 1 2 3 4 5 6 7, tools/review49.py, tools/check51.py, tools/highlights51.py, tools/frames52.py를 실행한다. 비공개 음성 마스터와 로컬 도구 캐시가 필요하다. 게임은 완성 파일만 사용한다.
 
 After gates54, run python tools/lift55.py then python tools/motion51.py --double --quad --fresh 4 5 7. Run tools/review49.py then tools/highlights51.py --lift for Story55/Lift55.mp4. Door opening cuts to the exterior. The bridge uses a stationary running pose and separate moving drone.
+
+Story56 빌드에서 tools/spill56.py 및 tools/lift55.py 실행 후 tools/motion51.py --double --quad --fresh 1 4 5 7로 연결한다. ACT 1 60초에 중앙부터 수문이 열리고 ACT 5 35초부터 고정 배경 위에 주인공 14자세를 24fps로 순환 합성한다.

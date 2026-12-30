@@ -71,7 +71,7 @@ public partial class Floodline {
    Text(b.x,b.y+78,b.width,B.Book[id].name+" ×"+r.stash[id],15,r.Stocked(id)?ivory:silver);
    if(candidate==i)tip=Arsenal.effects[i];
   }
-  Text(161,612,958,tip==""?"창고 부품을 위 슬롯에 끌어 놓기    ·    장착한 부품 클릭 시 분리":tip,16,gold);
+  Text(161,612,958,tip==""?"아래 창고 파츠 클릭 또는 위 슬롯에 끌어 장착    ·    장착한 파츠 클릭 시 분리":tip,16,gold);
   if(partDrag>=0)DrawArt(B.Book[61+partDrag].picture,new Rect(mouse.x-55,mouse.y-35,110,70));
  }
 }

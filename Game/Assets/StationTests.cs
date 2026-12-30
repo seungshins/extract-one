@@ -17,7 +17,7 @@ public partial class Floodline{
   }else if(args[at+1]=="rescue"){
    ok=trial.injured&&trial.rescued==1&&trial.lost==510&&trial.stash[5]==1&&trial.weapon<0&&trial.Recover(true);
   }else if(args[at+1]=="healed"){
-   ok=!trial.injured&&trial.hp==100&&trial.dollars==35&&trial.stash[5]==1&&trial.gear.pouchSize==5;
+   ok=!trial.injured&&trial.hp==100&&trial.dollars==135&&trial.FreeCare==2&&trial.stash[5]==1&&trial.gear.pouchSize==5;
    Raid.EraseTest(key);
   }else if(args[at+1]=="write"){
    trial.stash[0]=2;trial.stash[2]=1;trial.stash[3]=1;trial.total=560;

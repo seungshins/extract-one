@@ -315,6 +315,12 @@ public partial class Floodline{
    }
    return;
   }
+  if(RefitAccess&&leftDown&&!dragging&&!floating&&grab==null&&RefitButton.Contains(p)){
+   pendingGun=-1;
+   if(r.GunId>=0)OpenMod(r.GunId,r.gear.At(Z.Rifle));
+   else{Unselect();benchOpen=true;recipe=6;}
+   return;
+  }
   if(BaseMenu&&home&&!trading&&Inside==null&&leftDown&&ArsenalTab.Contains(p)){Unselect();benchOpen=true;recipe=6;return;}
   if(Wide&&leftDown&&Inside==null){
    for(int i=0;i<categories.Length;i++)if(CategoryTab(i).Contains(mouse)){SetCategory(i);return;}

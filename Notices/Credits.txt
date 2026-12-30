@@ -102,3 +102,5 @@ Scene panels, performance frames and boss modules by OpenAI ImageGen.
 053 — Original scene art generated with OpenAI ImageGen. Korean voice pickups via OpenAI Sound. Legacy system prompt synthesized with Microsoft Heami Desktop. Offline processing with RIFE ncnn Vulkan 20221029 and Real-ESRGAN ncnn Vulkan 20220424.
 
 Original AI-assisted cinematic plates (OpenAI ImageGen) — sky55, metal55, entry55 and clean55.
+Original AI-assisted cinematic plates and character poses (OpenAI ImageGen) - span56, run56, other56, gate56.
+Original six equipment icons rendered from project vector paths (tools/fittings56.py).

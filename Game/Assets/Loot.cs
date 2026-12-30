@@ -142,7 +142,18 @@ public sealed partial class Raid {
  public void Cancel(){active=null;searchAge=left=wait=0;usingItem=null;useTime=0;}
  public bool injured;
  public int rescued;
- public int Fee=>Built(4)?75:100;
+ int freeCareUsed;
+ public int FreeCare=>3-freeCareUsed;
+ static readonly int[] CareFees={40,60,80,100,140,200};
+ public int Fee{
+  get{
+   if(FreeCare>0)return 0;
+   int stage=CareFees.Length-1;
+   while(stage>0&&!Unlocked(stage))stage--;
+   int price=CareFees[stage];
+   return Built(4)?price*3/4:price;
+  }
+ }
  public int ExpandCost=>2*(gear.pouchSize-3);
  public bool ExpandPouch(){
   if(!AtCamp||!CanEdit||gear.pouchSize>=8||tokens<ExpandCost)return false;
@@ -150,7 +161,7 @@ public sealed partial class Raid {
  }
  public bool Recover(bool paid){
   if(!AtCamp||!injured||hp<=0||paid&&dollars<Fee)return false;
-  if(paid)dollars-=Fee;
+  if(paid){dollars-=Fee;if(FreeCare>0)freeCareUsed++;}
   hp=paid?100:30;injured=false;rescued=lost=0;SaveHome();return true;
  }
  void Lose(){

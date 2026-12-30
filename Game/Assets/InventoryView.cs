@@ -235,7 +235,9 @@ public partial class Floodline {
   }
   for(int j=0;j<wornSlots.Length;j++){
    Z z=wornSlots[j];Rect b=EquipRect(z);
-   Caption(b.x,b.y-33,b.width,slotTitle[(int)z],16,silver);
+   bool refit=z==Z.Rifle&&RefitAccess;
+   Caption(b.x,b.y-33,refit?92:b.width,slotTitle[(int)z],refit?14:16,silver);
+   if(refit)Control(RefitButton,"파츠 개조",0,true,14);
    Surface(b,3,11);
    int emptyIcon=z==Z.Rifle?67:z==Z.Head?54:z==Z.Back?7:z==Z.Armor?10:12;
    if(r.gear.At(z)==null)DrawArt(B.Book[emptyIcon].picture,Inset(b,19),false,.22f);
@@ -413,6 +415,8 @@ public partial class Floodline {
   else{
    if(depot||!r.Live||results)Caption(48,667,388,r.bleed?"출혈 중":r.Live?"교전 중":r.AtCamp?"폐역 입구":r.Sector,16,r.Live||r.bleed?red:jade);
    if(Selling)Caption(340,666,600,"물품을 판매대로 끌거나 클릭해 선택   ·   우클릭으로 취소",15,silver,TextAnchor.MiddleCenter);
+   if(!floating&&!dragging&&!depot&&!trading&&Inside==null)
+    Caption(454,667,424,RefitAccess?"총기 한 번 클릭  ·  창고 파츠 장착":"총기 개조는 반출 후 폐역 기지에서 가능",15,gold,TextAnchor.MiddleCenter);
    if(floating||dragging)Caption(473,667,360,Key(18)+" / "+Key(19)+"  회전   ·   우클릭 취소",15,silver,TextAnchor.MiddleCenter);
    Caption(883,667,340,Key(13)+"  가방 닫기",15,silver,TextAnchor.MiddleRight);
   }

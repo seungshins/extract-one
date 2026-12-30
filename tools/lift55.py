@@ -66,8 +66,29 @@ def shutdown():
   dim=tower*ease((i-32)/29)*.71+crystal*ease((i-47)/56)*.69
   light+=crystal*.29*(1-ease((i-45)/39))
   yield np.clip(pixels*(1-dim[:,:,None])+light[:,:,None]*[238,88,172],0,255).astype('uint8')
+def strides():
+ poses=[]
+ for sheet in ['run56','other56']:
+  key=read(art/(sheet+'.png')).astype('float32')
+  b,g,r=cv2.split(key)
+  a=np.clip(1-(g-np.maximum(b,r)-5)/125,0,1)
+  key[:,:,1]=np.minimum(g,np.maximum(b,r)+5)
+  for row in np.vsplit(np.dstack((key,a)),3):
+   for cell in np.hsplit(row,3):
+    cell[:4,:,3]=0
+    cell[:,:,:3]*=cell[:,:,3:]
+    poses.append(cell)
+ # Head centres measured in a 140-unit cell. Alternate left and right arm drives.
+ cycle=[(0,79),(5,79),(1,79),(2,79),(17,78),(9,78),(10,78),(11,78),(12,79),(13,78),(14,77),(16,78),(3,78),(6,78)]
+ for i in range(120):
+  index,cx=cycle[i%len(cycle)]
+  scale=round(565+235*ease(i/130))
+  tile=cv2.resize(poses[index],(scale,scale),interpolation=cv2.INTER_LINEAR)
+  x=round(566+173*ease(i/119)-cx*scale/140+9*np.sin(i*np.pi/7))
+  y=round(197-89*ease(i/119)-13*np.cos(i*np.pi/3.5))
+  yield x,y,tile[:720-y]
 def bridge():
- bg=cv2.resize(read(art/'clean55.png'),(1280,720),interpolation=cv2.INTER_AREA).astype('float32')
+ bg=cv2.resize(read(art/'span56.png'),(1280,720),interpolation=cv2.INTER_AREA).astype('float32')
  drone=shot('act4cut7')[:170,:400]
  mask=np.zeros(drone.shape[:2],np.uint8)
  outline=[(60,48),(80,34),(108,26),(146,25),(192,34),(244,28),(302,45),(320,59),(324,75),(365,89),(382,105),(386,124),(375,137),(350,142),(307,139),(280,130),(252,150),(215,156),(183,147),(180,129),(165,117),(137,130),(134,118),(161,102),(112,95),(74,83),(59,69)]
@@ -77,7 +98,7 @@ def bridge():
  alpha=cv2.GaussianBlur(mask,(5,5),1).astype('float32')[:,:,None]/255
  y,x=np.indices(bg.shape[:2],dtype='float32')
  violet=np.clip((np.minimum(bg[:,:,0],bg[:,:,2])-bg[:,:,1]-20)/80,0,1)*(x>900)*(y<450)
- for i in range(120):
+ for i,(left_px,top_px,hero) in enumerate(strides()):
   t=i/119
   dx,dy=round(310*ease(t)-125),round(39+17*np.sin(t*5))
   h=y-133-dy
@@ -88,6 +109,8 @@ def bridge():
   left=max(0,-dx)
   area=frame[dy:dy+170,dx+left:dx+400]
   area+=(drone[:,left:]-area)*alpha[:,left:]
+  region=frame[top_px:,left_px:left_px+hero.shape[1]]
+  region[:]=region*(1-hero[:,:,3:])+hero[:,:,:3]
   yield frame.clip(0,255).astype('uint8')
 if __name__=='__main__':
  for name,f in [('bridge55',bridge),('up55',ascent),('arrival55',entry),('shutdown55',shutdown)]:render(name+'.mp4',f())

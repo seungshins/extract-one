@@ -1,7 +1,7 @@
 import cv2,numpy as np
 from pathlib import Path
-root=Path('.deps/Story55')
-video=cv2.VideoCapture(str(root/'ExtractOne-Story55.mp4'))
+root=Path('.deps/Story56')
+video=cv2.VideoCapture(str(root/'ExtractOne-Story56.mp4'))
 assert video.isOpened()
 video.set(cv2.CAP_PROP_POS_FRAMES,0)
 rows=[]

@@ -316,9 +316,9 @@ public partial class Floodline{
   Text(407,237,466,"손실  $ "+r.lost.ToString("N0")+"     ·     파우치 "+r.rescued+"개 창고 회수",16,paper);
   Resident(new V(702,421),false);
   Surface(new Rect(385,466,510,184),0,16);
-  Text(385,481,510,"보유  $ "+r.dollars.ToString("N0")+(r.Built(4)?"    ·    의무실 할인":""),18,gold);
+  Text(385,481,510,"보유  $ "+r.dollars.ToString("N0")+(r.FreeCare>0?"    ·    무료 완전 치료 "+r.FreeCare+"회 남음":r.Built(4)?"    ·    의무실 25% 할인":""),18,gold);
   Text(385,526,510,r.dollars<r.Fee?"치료비가 부족합니다. 무료 응급 처치를 받으세요.":"완전 치료  100 HP      /      응급 처치  30 HP",16,paper);
-  ButtonSkin(FullCare,"완전 치료   $ "+r.Fee,r.dollars>=r.Fee);
+  ButtonSkin(FullCare,r.FreeCare>0?"무료 완전 치료   100 HP":"완전 치료   $ "+r.Fee,r.dollars>=r.Fee);
   ButtonSkin(FieldCare,"무료 응급 처치   30 HP");
  }
  void DrawHome(){

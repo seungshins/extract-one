@@ -1,9 +1,9 @@
-param([switch]$CaptureQHD,[switch]$Background)
+param([switch]$CaptureQHD,[switch]$Background,[switch]$Release)
 if($CaptureQHD -and $Background){throw "Choose one QA mode"}
 $quiet=if($Background){"-batchmode -noaudio"}else{""}
 $ErrorActionPreference="Stop"
 Set-Location $PSScriptRoot
-$player=if($CaptureQHD -or $Background){".deps\RaidQA\ExtractOne.exe"}else{"Build-v17p1\ExtractOne.exe"}
+$player=if(!$Release -and ($CaptureQHD -or $Background)){".deps\RaidQA\ExtractOne.exe"}else{"Build-v17p2\ExtractOne.exe"}
 function Invoke-RaidCheck([string]$logName,[string]$options){
  $p=Start-Process "$pwd\$player" -ArgumentList "$quiet -raidQA $options -logFile `"$pwd\$logName.log`"" -WindowStyle Hidden -PassThru
  if(!$p.WaitForExit(180000)){throw "QA timeout"}
