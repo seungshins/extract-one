@@ -7,7 +7,7 @@ public class Forge {
  public static void Build()=>Compile(false);
  public static void QA()=>Compile(false,true);
  static void Compile(bool mac,bool qa=false){
-  PlayerSettings.bundleVersion="0.14.1";
+  PlayerSettings.bundleVersion="0.14.2";
   if(mac){
    PlayerSettings.SetApplicationIdentifier(UnityEditor.Build.NamedBuildTarget.Standalone,"com.extractone.floodline");
    EditorUserBuildSettings.SetPlatformSettings("OSXUniversal","Architecture","x64arm64");

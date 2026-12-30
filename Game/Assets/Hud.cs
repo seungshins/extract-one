@@ -27,14 +27,36 @@ public partial class Floodline{
  void Hint(string s,float x,float y,float w){
   w+=20;x=Clamp(x,w/2+10,1270-w/2);Signal(4,new Rect(x-w/2,y-4,w,45));Text(x-w/2,y+2,w,s,16,paper);
  }
+ // Shared frame is authored at 2172 x 724. Insets follow the two recessed channels.
+ void Vitals(float x,float y){
+  float hp=Clamp01(r.hp/100),energy=Clamp01(r.energy/100);
+  float pulse=.5f+.5f*Sin(Time.unscaledTime*7);
+  Pic("VitalFrame",x,y,347.52f,115.84f);
+  void Gauge(float top,float h,float n,Color dark,Color light){
+   float start=x+85,w=239*n;
+   Box(start,top,239,h,new Color(.06f,.047f,.048f));
+   if(n>0){
+    Box(start,top,w,h,dark);
+    Box(start,top,w,h*.66f,Color.Lerp(dark,light,.56f));
+    Box(start,top+1,w,h*.29f,light);
+    Box(start,top+1,w,1,new Color(1,1,.88f,.48f));
+    Box(start+w-Min(2,w),top,Min(2,w),h,new Color(1,.98f,.77f,.7f));
+   }
+   for(int i=1;i<4;i++){
+    float t=start+i*59.75f;
+    Box(t,top,1,h,new Color(0,0,0,.44f));Box(t-1,top,3,2,brass);
+   }
+  }
+  Gauge(y+37,23,hp,new Color(.42f,.021f,.035f),new Color(.96f,.21f,.12f));
+  Gauge(y+68,10,energy,new Color(.01f,.28f,.25f),new Color(.2f,.94f,.77f));
+  if(hp<=.25f&&hp>0)LightPool(new Vector2(x+44,y+54),96,88,new Color(1,.07f,.05f,.58f*pulse));
+  Text(x+85,y+33,239,CeilToInt(Clamp(r.hp,0,100))+"  /  100",16,ivory);
+  if(r.bleed){Icon(4,x+17,y+100,35);Text(x+58,y+101,215,(r.gear.Count(15)>0?Key(9)+" 지혈":"붕대 없음")+"  "+CeilToInt(r.bleedLeft)+"초",16,paper,TextAnchor.MiddleLeft);}
+  if(r.heal>0)Bar(x+58,y+138,120,6,r.heal/r.Treatment,gold);
+ }
  void Hud(){
   if(inventory){DrawBag();if(paused)Controls();return;}
-  Bar(73,35,218,18,r.hp/100,new Color(.68f,.115f,.08f));
-  Bar(73,63,176,7,r.energy/100,new Color(.18f,.72f,.59f));
-  Icon(0,19,17,74);
-  Text(88,27,163,CeilToInt(Max(0,r.hp))+"  /  100",15,paper,TextAnchor.MiddleLeft);
-  if(r.bleed){Icon(4,31,99,35);Text(76,99,215,(r.gear.Count(15)>0?Key(9)+" 지혈":"붕대 없음")+"  "+CeilToInt(r.bleedLeft)+"초",16,paper,TextAnchor.MiddleLeft);}
-  if(r.heal>0)Bar(76,138,120,6,r.heal/r.Treatment,gold);
+  Vitals(16,0);
   if(r.hidden)Hint("은폐 중",(r.x-r.cam)/WorldSpan,Ground-206/WorldSpan,115);
   if(r.weapon<0&&unarmedTip>Time.unscaledTime&&!results)Hint("맨손   ·   "+Key(8)+" 회피   /   패링은 무기 필요",640,238,362);
   if(r.blocking)Icon(3,25,151,38);

@@ -106,7 +106,7 @@ public partial class Floodline:MonoBehaviour {
    return;
   }
   if(r.outdoor){
-   var cursor=CursorInField(Input.mousePosition,Screen.width,Screen.height)+r.YardCam;
+   var cursor=r.YardWorld(CursorInField(Input.mousePosition,Screen.width,Screen.height));
    var near=r.YardCache(cursor,46);
    bool interact=near!=null&&Vector2.Distance(r.foot,r.sites[near])<94&&Input.GetMouseButtonDown(0);
    r.Tick(d,new Raid.Keys{target=interact?near:null,dir=(Held(1)?1:0)-(Held(0)?1:0),vertical=(Held(3)?1:0)-(Held(21)?1:0),

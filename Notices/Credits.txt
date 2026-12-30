@@ -31,3 +31,4 @@ The flipped/tinted sprite is also CC BY-SA 4.0 https://creativecommons.org/licen
 Hunting.png: Armémuseum (The Swedish Army Museum), CC0. https://commons.wikimedia.org/wiki/File:Mosin-Nagant_M1891.png
 Flare1_0 to Flare1_15: OpenAssets / OpenVFX, Heavy muzzle flash (wave27-2d-vfx-beams-lasers-projectiles), CC0 https://openvfx.ai/assets/
 PumpHouses, FieldMetal, Canopy: OpenAI image generation. yardHunt, yardSide and yardPulse: original procedural audio.
+0.14.2 VitalFrame.png: original HUD frame generated with OpenAI image generation.

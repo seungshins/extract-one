@@ -21,7 +21,10 @@ public sealed partial class Raid {
  public int marks;
  public readonly Dictionary<Cache,V> sites=new();
  public static readonly V plantDoor=new(1850,510),boat=new(120,810),tower=new(1020,347);
- public V YardCam=>foot-new V(640,388);
+ public const float YardZoom=1.19f, SightHeight=60;
+ public V YardCam=>foot-V.up*SightHeight-new V(640,360)/YardZoom;
+ public V YardScreen(V world)=>(world-YardCam)*YardZoom;
+ public V YardWorld(V screen)=>YardCam+screen/YardZoom;
  public void Scatter(V at,int a,int b,bool body=false){
   var c=new Cache(at.x,body,a,b);sites[c]=at;caches.Add(c);
  }
@@ -109,7 +112,7 @@ public sealed partial class Raid {
  }
  void YardTick(float dt,Keys k){
   entry-=dt;cd-=dt;shine-=dt;bloom=Max(0,bloom-dt*4);markHit-=dt;buffer=0;
-  if(k.cursor.sqrMagnitude>0)aim=(k.cursor-foot+V.up*42).normalized;
+  if(k.cursor.sqrMagnitude>0)aim=(k.cursor-foot+V.up*SightHeight).normalized;
   V input=V.ClampMagnitude(new V(k.dir,k.vertical),1);
   if(input.sqrMagnitude>0){k.dir=1;Cancel();}
   if(usingItem!=null)Treat(dt,k);
@@ -119,6 +122,13 @@ public sealed partial class Raid {
   energy=Clamp(energy+dt*(sprint?-19:12),0,100);
   move=hit>0?V.zero:step>0?dash*495:input*(sprint?269:k.block?110:181)*Arsenal.Mobility(GunId);
   V old=foot;foot=Slide(foot,move*dt);travel+=V.Distance(old,foot);
+  if(GunId<0){
+   float walked=V.Distance(old,foot);
+   if(Abs(move.x)>1)face=move.x>0?1:-1;
+   pace=MoveTowards(pace,walked>.001f?1:0,dt*10);
+   run=MoveTowards(run,sprint?1:0,dt*8);
+   stride+=walked/Lerp(89,120,run);
+  }
   if((int)(travel/54)!=(int)((travel-V.Distance(old,foot))/54))Sound("stepB",.18f);
   if(entry<=0&&!k.bag&&hit<=0&&step<=0&&usingItem==null){
    if(k.search&&V.Distance(foot,tower)<80&&!signalOff){signalOff=true;Sound("chime",.45f);}

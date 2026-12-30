@@ -15,16 +15,26 @@ public partial class Floodline {
   for(int m=0;m<Arsenal.Models;m++){
    int id=Arsenal.Gun(m);Assert("model-"+m,Loadout.Book[id].slot==Z.Rifle&&Arsenal.Cycle(id)>0&&Arsenal.Damage(id)>0&&Arsenal.Range(id)>0&&Arsenal.Mobility(id)>0);
   }
-  Assert("center",r.foot-r.YardCam==new V(640,388));
+  Assert("center",V.Distance(r.YardScreen(r.foot-V.up*Raid.SightHeight),new V(640,360))<.001f);
   Assert("building",!Raid.ClearSpot(new V(410,200))&&Raid.RayStop(new V(200,210),V.right,550)==75);
-  if(show)yield return Shot(1700);
+  var pickup=r.sites[r.caches[0]];
+  Assert("zoom-pick",r.YardCache(r.YardWorld(r.YardScreen(pickup)),1)==r.caches[0]);
+  if(show){
+   yield return Shot(1700);
+   float hp=r.hp,energy=r.energy;r.hp=23;r.energy=42;yield return Shot(1710);r.hp=hp;r.energy=energy;
+  }
   Steps(1,new Raid.Keys{search=true});Steps(76,new Raid.Keys{bag=true});
   Assert("pickup",r.Pick(0)&&r.GunId==67&&r.Pick(1)&&r.gear.Count(63)==1);r.Cancel();
   if(show){OpenBag(true);yield return Shot(1701);OpenBag(false);}
+  if(show){
+   var before=r.foot;var look=r.aim;
+   r.foot=new V(459,453);r.aim=V.right;
+   yield return Shot(1711);r.foot=before;r.aim=look;
+  }
   Assert("wall",Raid.RayStop(new V(300,320),V.right,390)<43&&!Raid.ClearSpot(new V(385,330)));
   var enemy=r.watchers[0];V start=r.foot;
   for(int i=0;i<150&&enemy.hp>0;i++){
-   Steps(1,new Raid.Keys{dir=1,vertical=i<28?-1:0,cursor=enemy.pos-V.up*42,block=true,attack=true});
+   Steps(1,new Raid.Keys{dir=1,vertical=i<28?-1:0,cursor=enemy.pos-V.up*Raid.SightHeight,block=true,attack=true});
    if(i==2&&show)yield return Shot(1702);
   }
   if(show){var at=r.foot;var look=r.aim;r.foot=new V(465,455);r.aim=new V(.67f,-.74f);r.shine=0;yield return Shot(1705);r.foot=at;r.aim=look;}
@@ -63,7 +73,7 @@ public partial class Floodline {
   Raid.EraseTest(prefix);ResetRun();
   for(int m=0;m<Arsenal.Models;m++){
    r=new Raid(2);r.EnterYard();r.gear.Receive(Arsenal.Gun(m),false,Z.Rifle);
-   Steps(36);Steps(1,new Raid.Keys{attack=true,cursor=r.foot+new V(510,-42)});
+   Steps(36);Steps(1,new Raid.Keys{attack=true,cursor=r.foot+new V(510,-Raid.SightHeight)});
    Assert("fire-"+m,r.rounds==1&&r.cd>0&&r.shine>0&&V.Distance(r.trace,r.origin)<=Arsenal.Range(r.GunId)+1);
   }
   ResetRun();
