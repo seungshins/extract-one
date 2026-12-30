@@ -8,11 +8,12 @@ public partial class Floodline{
   var origin=new Vector3((Screen.width-1280*scale)/2,(Screen.height-720*scale)/2);
   var basis=Matrix4x4.TRS(origin,Quaternion.identity,Vector3.one*scale);
   GUI.matrix=basis*Matrix4x4.Translate(new Vector3(Sin(r.time*194)*shake,Cos(r.time*133)*shake*.48f));
-  Pic("forest",-15-r.cam*.27f,-8,1690,736);
+  if(r.plant)Pic("Turbine",-15-r.cam*.28f,-8,1710,795);
+  else Pic("forest",-15-r.cam*.27f,-8,1690,736);
   for(int i=0;i<46;i++){float px=(i*137+r.time*12+1440-r.cam*.5f)%1440;Box(px,222+(i*77)%360+10*Sin(i+r.time),2,2,gold);}
   Pic("Ruins3",Raid.Exit-r.cam-111,Ground-209,245,214);
-  Pic("Grove1",2145-r.cam,Ground-77,170,84,1,1,0,true);
-  Pic("Ruins1",2248-r.cam,Ground-126,141,130,1,1,0,false,new Color(.68f,.76f,.65f));
+  if(!r.plant)Pic("Grove1",2145-r.cam,Ground-77,170,84,1,1,0,true);
+  if(!r.plant)Pic("Ruins1",2248-r.cam,Ground-126,141,130,1,1,0,false,new Color(.68f,.76f,.65f));
   
   for(int i=0;i<3;i++){
    float c=r.cover[i]-r.cam;
@@ -39,7 +40,7 @@ public partial class Floodline{
   if(r.Enemy){
    Actor(true);
    if(r.state==State.Ambush&&r.pattern==2&&r.P<.38f)Cover(r.index,r.C-r.cam);
-   if(r.Live&&r.life<90&&r.state!=State.Wind){Box(r.foe-r.cam-36,Ground-220-r.y,72,5,ink);Box(r.foe-r.cam-36,Ground-220-r.y,r.life*.8f,5,red);}
+   if(r.Live&&(r.Captain||r.life<90&&r.state!=State.Wind)){Box(r.foe-r.cam-36,Ground-220-r.y,72,5,ink);Box(r.foe-r.cam-36,Ground-220-r.y,72*r.life/r.MaxLife,5,red);if(r.Captain)Text(r.foe-r.cam-100,Ground-250-r.y,200,"송전실장  랜달",15,gold);}
   }
   if(fx>0){
    int f=(int)((.43f-fx)*45);float q=fxX-r.cam;
@@ -76,6 +77,11 @@ public partial class Floodline{
   GUI.matrix=old;
  }
  void Cover(int i,float c){
+  if(r.plant){
+   if(i==1)Pic("Ruins3",c-117,Ground-194,230,199,1,1,0,true,new Color(.72f,.8f,.88f));
+   else Pic("Ruins1",c-100,Ground-175,202,179,1,1,0,i==2,new Color(.79f,.89f,.96f));
+   return;
+  }
   if(i==1)Pic("Grove0",c-165,Ground-427,315,437);
   else if(i==0)Pic("Grove1",c-144,Ground-142,288,150);
   else Pic("Ruins0",c-120,Ground-152,240,157);

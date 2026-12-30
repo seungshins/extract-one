@@ -24,7 +24,7 @@ public partial class Floodline{
   bool falling=enemy&&r.state==State.Down;
   float drop=falling?SmoothStep(0,1,r.P):!enemy&&r.hp<=0?1:0;
   float z=enemy?r.y:0;
-  float scale=enemy?1.06f:1;
+  float scale=enemy?(r.Captain?1.13f:1.06f):1;
   root=old*Matrix4x4.TRS(new Vector3(px,Ground-z),Quaternion.Euler(0,0,-sign*drop*84),new Vector3(sign*scale,scale,1));
   float stride=enemy?r.enemyStride:r.stride;
   float pace=enemy?r.enemyPace:r.pace;

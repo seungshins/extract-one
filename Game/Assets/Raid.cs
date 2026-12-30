@@ -7,7 +7,7 @@ public sealed partial class Raid {
  public struct Keys {
   public Cache target;
   public float dir;
-  public bool low,run,attack,block,press,aid,evade,search,cancel; public int pick;
+  public bool enter,low,run,attack,block,press,aid,evade,search,cancel; public int pick;
  }
  public State state;
  public float x=140,y,foe,cam,time,hp=100,life=90,energy=100,heal,evac;
@@ -45,12 +45,13 @@ public sealed partial class Raid {
  void Advance(bool quiet){
   called=false;
   if(quiet)passes++;else {kills++; Drop(foe);}
-  if(hunter)hunter=false;else index++;life=90;flinch=turn=0;follow=false;enemyPace=0;y=0;hidden=false;
+  if(hunter)hunter=false;else index++;life=MaxLife;flinch=turn=0;follow=false;enemyPace=0;y=0;hidden=false;
   To(index==3?State.Clear:State.Waiting,0);
  }
  void Trigger(){
-  pattern=index==0?0:1+(index-1+route)%2;
+  pattern=plant?(index==0?1:index==1?0:2):index==0?0:1+(index-1+route)%2;
   foe=C+(pattern==0?335:pattern==1?185:15);enemyFace=-1;
+  if(Captain)life=MaxLife;
   if(pattern==0){To(State.Patrol,4);Sound("bush_rustle",.6f);}
   else{
    start=foe;end=x+113;To(State.Ambush,pattern==1?.78f:.53f);
@@ -98,6 +99,7 @@ public sealed partial class Raid {
   if(freeze>0){freeze-=d;return;}
   time+=d;hit-=d;flinch-=d;guard-=d;lockout-=d;step-=d;stepCD-=d;delay-=d;buffer-=d;
   if(bleed){hp-=d*2;if(hp<=0){Lose();return;}}
+  if(PassGate(d,k))return;
   Search(d,k);
   if(k.aid&&gear.Find(15)!=null&&usingItem==null&&bleed&&k.dir==0&&!k.attack&&!k.block&&hit<=0){
    heal+=d;if(heal>=2){gear.Remove(gear.Find(15));heal=0;bleed=false;Sound("cloth",.6f);}
@@ -142,7 +144,7 @@ public sealed partial class Raid {
   cam=Lerp(cam,Clamp(x-500,0,1390),1-Exp(-7*d));
   hidden=sneak&&crouch>.74f&&Abs(x-C)<69&&(state==State.Patrol||state==State.Waiting);
   float last=foe;t-=d;
-    bool west=x<=85&&cash>0,east=state==State.Clear&&x>=Exit-60;
+    bool west=x<=85&&WestOpen,east=state==State.Clear&&x>=Exit-60;
   if((west||east)&&active==null&&usingItem==null){
    evac+=d;
    if(evac>=3){won=true;Bank();Sound("train_horn",.48f);return;}
@@ -151,10 +153,10 @@ public sealed partial class Raid {
    case State.Waiting:
     // A noisy corpse search can draw one scavenger from the cleared side.
     if(!hunted&&active!=null&&active.body&&searchAge>.78f){
-     hunter=hunted=true;pattern=2;foe=Max(5,x-460);enemyFace=1;
+     hunter=hunted=true;life=MaxLife;pattern=2;foe=Max(5,x-460);enemyFace=1;
      Sound("twig",.74f);To(State.Chase,0);break;
     }
-    if(x>=C-(index==0?170:88)||active!=null&&!active.ground&&Abs(active.pos-C)<225&&searchAge>.65f)Trigger();break;
+    if(x>=C-((plant?index==1:index==0)?170:88)||active!=null&&!active.ground&&Abs(active.pos-C)<225&&searchAge>.65f)Trigger();break;
    case State.Patrol:
     foe-=155*d;
     if(!hidden&&(Range<(sprint?254:sneak?94:174)||k.attack)){To(State.Chase,0);}

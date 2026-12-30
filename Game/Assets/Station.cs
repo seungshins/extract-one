@@ -3,7 +3,7 @@ public sealed partial class Raid {
  public int dollars,tokens,copper,coil;
  public bool inspected,report,powered;
  public float inspection;
- public bool CanCheck=>state==State.Clear&&Mathf.Abs(x-2310)<81&&!inspected&&!report;
+ public bool CanCheck=>!plant&&state==State.Clear&&Mathf.Abs(x-2310)<81&&!inspected&&!report;
  public bool CanPower=>AtCamp&&CanEdit&&!powered&&report&&tokens>=3&&copper==2&&coil==1;
  public bool Need(int id)=>id==0?copper<2:id==2&&coil<1;
  public bool Stocked(int id)=>id>=0&&id<stash.Length&&stash[id]>0;

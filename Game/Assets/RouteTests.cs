@@ -44,9 +44,30 @@ public partial class Floodline {
    Walk(2310);Tick(new Raid.Keys{search=true});
    for(int i=0;i<2*hz;i++)Tick();
    Must(walk.inspected,"inspect");
-   Walk(2500);for(int i=0;i<4*hz;i++)Tick();
+   Walk(2500);
+   if(seed>=6){
+    int value=walk.cash;float hp=walk.hp;
+    for(int a=0;a<hz&&!walk.plant;a++)Tick(new Raid.Keys{enter=true});
+    Must(walk.plant&&walk.inspected&&!walk.AtCamp&&walk.hp==hp&&walk.cash==value&&walk.tokens==0,"transition");
+    for(int i=0;i<3;i++){
+     float c=walk.cover[i];Walk(c-38);
+     for(int frame=0;frame<15*hz&&walk.index==i;frame++){
+      bool deflect=walk.state==Raid.State.Wind&&walk.t<.14f&&walk.guard<=0;
+      Tick(new Raid.Keys{block=deflect,press=deflect,attack=walk.state==Raid.State.Open});
+     }
+     Must(walk.index==i+1,"plant-fight");
+     if(seed==9)break;
+     Walk(c-138);
+     if(i==2)Take(i,0);
+     if(walk.active!=null)Tick(new Raid.Keys{search=true});
+    }
+    if(seed==9)Walk(65);else Walk(2500);
+   }
+   for(int i=0;i<4*hz;i++)Tick();
+   if(seed>=6)Must(walk.tokens==(seed==9?3:5)&&walk.stash[5]==(seed==9?0:1),"bonus");
    Must(walk.won&&walk.report&&walk.stash[0]==2&&walk.stash[2]==1&&walk.stash[8]==1,"extract");
    var camp=new Raid(seed);camp.Load(true,key);
+   Must(camp.tokens==walk.tokens,"saved-bonus");
    Must(camp.Deliver(0)&&camp.Deliver(0)&&camp.Deliver(2)&&camp.RestorePower(),"repair");
    Must(camp.Withdraw(8,Loadout.Zone.Back)&&camp.gear.Capacity==24,"reequip");
    Debug.Log($"CHECK route-{seed}-{hz} PASS");

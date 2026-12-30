@@ -63,6 +63,7 @@
     <Compile Include="Assets\Field.cs" />
     <Compile Include="Assets\Verify.cs" />
     <Compile Include="Assets\InventoryInput.cs" />
+    <Compile Include="Assets\Turbine.cs" />
     <Compile Include="Assets\Floodline.cs" />
     <Compile Include="Assets\Hud.cs" />
     <Compile Include="Assets\Raid.cs" />

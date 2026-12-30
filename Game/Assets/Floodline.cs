@@ -57,7 +57,7 @@ public partial class Floodline:MonoBehaviour {
   if(qa)return;
   if(MenuInput()||r.won||r.hp<=0)return;
   float d=Min(.05f,Time.deltaTime);duck-=d;
-  ambient.volume=MoveTowards(ambient.volume,duck>0?.045f:inventory?.075f:.16f,d*.85f);
+  ambient.volume=MoveTowards(ambient.volume,duck>0?.045f:inventory||r.plant?.075f:.16f,d*.85f);
   Fade(d);
   if(inventory){
    r.Tick(d,new Raid.Keys());
@@ -66,7 +66,7 @@ public partial class Floodline:MonoBehaviour {
   }
   var clicked=Input.GetMouseButtonDown(0)?PointedCache():null;
   r.Tick(d,new Raid.Keys{
-   target=clicked,dir=(Held(1)?1:0)-(Held(0)?1:0),low=Held(3),run=Held(2),
+   enter=Held(10),target=clicked,dir=(Held(1)?1:0)-(Held(0)?1:0),low=Held(3),run=Held(2),
    attack=clicked==null&&(Down(4)||Down(5)),block=Held(6)||Held(7),press=Down(6)||Down(7),
    evade=Down(8),aid=Held(9),search=clicked!=null||Down(10),pick=Down(11)?1:Down(12)?2:0});
   if(r.active!=null)OpenBag(true);

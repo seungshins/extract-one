@@ -113,7 +113,20 @@ public partial class Floodline{
    ResetRun();r.x=675;r.cam=50;r.foe=540;r.face=-1;r.enemyFace=1;r.state=State.Rest;r.t=r.span=1;
    k=new Raid.Keys{attack=true};Step();k.attack=false;Step(10);yield return Shot(605);
   }
-  yield return InventoryTests();yield return StationTests();for(int i=0;i<6;i++)RouteTest(i,30<<(i%3));Debug.Log("CHECK done");
+  yield return InventoryTests();yield return StationTests();ResetRun();r.index=3;r.state=State.Clear;r.x=2500;r.cam=1390;
+  k=new Raid.Keys{enter=true};Step(15);k.enter=false;Step();
+  Check("gate-release",r.Gate&&r.crossing==0&&r.evac>0);
+  if(show)yield return Shot(701);
+  r.bleed=true;r.hp=32;r.inspected=true;r.gear.Add(1);k.enter=true;Step(48);
+  Check("plant-bleed",r.plant&&r.bleed&&r.hp<32&&r.cash==180&&!r.WestOpen&&r.stash[1]==0);
+  r.hp=.001f;Step();
+  Check("plant-loss",r.hp<=0&&r.lost==180&&!r.report&&r.tokens==0);
+  ResetRun();r.index=3;r.state=State.Clear;r.x=2500;Step(48);
+  if(show){
+   k=new Raid.Keys{dir=1};Step(85);yield return Shot(702);
+   r.x=1950;r.cam=1390;r.index=2;r.state=State.Waiting;k=default;Step(38);yield return Shot(703);
+  }
+  ResetRun();for(int i=0;i<10;i++)RouteTest(i,30<<(i%3));Debug.Log("CHECK done");
   if(show&&System.Array.IndexOf(System.Environment.GetCommandLineArgs(),"-play")>=0){qa=false;LoadBindings();ResetRun();yield break;}Application.Quit();
  }
 }

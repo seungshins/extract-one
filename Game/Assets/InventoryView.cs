@@ -261,7 +261,7 @@ public partial class Floodline {
   else if(r.evac>0&&!results)Caption(48,667,1180,"반출 중    "+(3-r.evac).ToString("0.0")+"초",17,mint,TextAnchor.MiddleCenter);
   else if(results)Caption(48,667,1180,"결과 확인   ·   가방을 닫고 "+Key(16)+" 다시 출격",16,paper,TextAnchor.MiddleCenter);
   else{
-   if(depot||!r.Live||results)Caption(48,667,388,r.bleed?"출혈 중":r.Live?"교전 중":r.AtCamp?"폐역 입구":"침수림",16,r.Live||r.bleed?red:jade);
+   if(depot||!r.Live||results)Caption(48,667,388,r.bleed?"출혈 중":r.Live?"교전 중":r.AtCamp?"폐역 입구":r.Sector,16,r.Live||r.bleed?red:jade);
    if(!depot)Caption(473,667,360,Key(14)+"  /  드래그 중 우클릭   회전",15,silver,TextAnchor.MiddleCenter);
    Caption(883,667,340,Key(13)+"  가방 닫기",15,silver,TextAnchor.MiddleRight);
   }

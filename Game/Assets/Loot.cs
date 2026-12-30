@@ -89,7 +89,7 @@ public sealed partial class Raid {
   pile.free[0]=a.issued;pile.mine[0]=true;pile.issued=false;
   caches.Insert(0,pile);return true;
  }
- void Drop(float at)=>caches.Add(new Cache(at,true,hunter?15:index==0?9:index==1?11:5,index==0?3:index==1?4:2));
+ void Drop(float at)=>caches.Add(new Cache(at,true,hunter?15:Captain?11:index==0?9:index==1?11:5,Captain?9:index==0?3:index==1?4:2));
  public Cache Near(){
   Cache best=null;float dist=79;
   foreach(var c in caches)if(c.Accessible&&Abs(c.pos-x)<dist){best=c;dist=Abs(c.pos-x);}
@@ -99,7 +99,8 @@ public sealed partial class Raid {
  void Lose(){lost=cash;gear.items.Clear();Cancel();}
  void Bank(){
   if(settled||hp<=0)return;
-  settled=true;if(inspected&&!report){report=true;tokens+=3;}
+  settled=true;if(plant&&x>=Exit-60&&state==State.Clear){bonus=2;tokens+=bonus;}
+  if(inspected&&!report){report=true;tokens+=3;}
   void Store(Loadout bag){
    foreach(var a in bag.items){
     if(!a.issued){stash[a.id]++;total+=a.Info.price;}
