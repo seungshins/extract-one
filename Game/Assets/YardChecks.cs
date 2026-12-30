@@ -1,0 +1,65 @@
+using UnityEngine;
+using System.Collections;
+using V=UnityEngine.Vector2;
+using Z=Loadout.Zone;
+public partial class Floodline {
+ IEnumerator YardChecks(){
+  string prefix="qa.grid."+System.Guid.NewGuid()+".";
+  void Assert(string name,bool ok)=>Debug.Log("CHECK yard-"+name+(ok?" PASS":" FAIL"));
+  void Steps(int n,Raid.Keys k=default){for(int i=0;i<n;i++)r.Tick(1f/60,k);}
+  void Reload(){r=new Raid(2);r.Load(true,prefix);}
+  ResetRun();Reload();r.BeginRaid();r.state=Raid.State.Clear;r.index=3;r.x=2490;r.inspected=true;
+  Steps(49,new Raid.Keys{enter=true});Assert("entry",r.outdoor&&!r.plant&&!r.won);
+  if(!r.outdoor){Raid.EraseTest(prefix);yield break;}
+  Steps(40);
+  if(show)yield return Shot(1700);
+  Steps(1,new Raid.Keys{search=true});Steps(76,new Raid.Keys{bag=true});
+  Assert("pickup",r.Pick(0)&&r.GunId==67&&r.Pick(1)&&r.gear.Count(63)==1);r.Cancel();
+  if(show){OpenBag(true);yield return Shot(1701);OpenBag(false);}
+  Assert("wall",Raid.RayStop(new V(300,320),V.right,390)<43&&!Raid.ClearSpot(new V(385,330)));
+  var enemy=r.watchers[0];V start=r.foot;
+  for(int i=0;i<150&&enemy.hp>0;i++){
+   Steps(1,new Raid.Keys{dir=1,vertical=i<28?-1:0,cursor=enemy.pos-V.up*42,block=true,attack=true});
+   if(i==2&&show)yield return Shot(1702);
+  }
+  if(show){var at=r.foot;var look=r.aim;r.foot=new V(465,455);r.aim=new V(.67f,-.74f);r.shine=0;yield return Shot(1705);r.foot=at;r.aim=look;}
+  Assert("strafe",r.rounds>=2&&enemy.hp<=0&&V.Distance(r.foot,start)>30);
+  for(int i=0;i<300&&V.Distance(r.foot,Raid.boat)>35;i++){
+   var d=(Raid.boat-r.foot).normalized;Steps(1,new Raid.Keys{dir=d.x,vertical=d.y});
+  }
+  Steps(136,new Raid.Keys{enter=true});
+  Assert("extract",r.won&&r.stash[67]==1&&r.stash[63]==1&&r.tokens==3);
+  Reload();home=true;
+  Assert("withdraw",r.Withdraw(67,Z.Rifle)&&r.FitPart(1,1)&&r.GunId==70&&r.stash[63]==0);
+  int t=r.tokens;
+  Assert("reject",!r.Make(4)&&r.tokens==t&&!r.FitPart(0,1));
+  r.powered=true;r.tokens=16;r.stash[0]=4;r.stash[6]=3;r.stash[16]=2;
+  r.total=r.stash[0]*45+r.stash[6]*25+150;
+  Assert("facility",r.Invest(3)&&!r.Invest(3));
+  r.dollars=400;Assert("workshop",r.Install(3,Raid.Layout[2]));
+  Assert("craft",r.Make(4)&&r.Make(6)&&r.stash[65]==1&&r.stash[67]==1&&r.FitPart(2,1)&&r.GunId==79);
+  if(show){Visit(1);benchOpen=true;recipe=4;yield return Shot(1703);benchOpen=false;yield return Shot(1704);OpenBag(false);}
+  Reload();Assert("save",r.GunId==79&&r.stash[67]==1&&r.FitPart(1,0)&&r.stash[63]==1&&r.FitPart(1,1));
+  home=false;r.BeginRaid();r.state=Raid.State.Clear;r.index=3;r.x=2490;Steps(50,new Raid.Keys{enter=true});
+  Assert("redeploy",r.outdoor&&r.GunId==79);
+  r.foot=Raid.plantDoor;Steps(100,new Raid.Keys{enter=true});
+  Assert("plant",r.plant&&!r.outdoor&&r.GunId==79&&r.index==0);
+  r.state=Raid.State.Clear;r.index=3;r.x=2500;Steps(230);Reload();
+  Assert("variants",r.stash[79]==1&&r.stash[67]==1&&r.Withdraw(79,Z.Rifle));
+  r.BeginRaid();r.EnterYard();r.gear.Receive(61,false,Z.Pouch);r.hp=.001f;r.bleed=true;r.bleedLeft=10;Steps(2);
+  Reload();Assert("loss",r.injured&&r.stash[61]==1&&r.GunId<0&&r.stash[79]==0&&r.stash[67]==1);
+  Raid.EraseTest(prefix);ResetRun();
+  for(int z=1;z<6;z++){
+   bool gun=false,part=false;
+   for(int seed=0;seed<60;seed++){
+    var map=new Raid(seed){district=z};map.Load(false);
+    foreach(var box in map.caches)foreach(int item in box.items){gun|=item>=67;part|=item>=61&&item<67;}
+   }
+   Assert("stock-"+z,gun&&part);
+  }
+  r.EnterYard();r.foot=Raid.tower;Steps(40);Steps(1,new Raid.Keys{search=true});
+  Assert("radio",r.signalOff);
+  r.foot=Raid.plantDoor;Steps(52,new Raid.Keys{enter=true});
+  Assert("quiet-entry",r.plant&&r.life==60);ResetRun();
+ }
+}

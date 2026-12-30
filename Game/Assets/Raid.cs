@@ -6,7 +6,7 @@ public sealed partial class Raid {
  public enum State { Waiting, Patrol, Ambush, Chase, Wind, Open, Rest, Down, Clear }
  public struct Keys {
   public Cache target;
-  public float dir;
+  public float dir,vertical;public Vector2 cursor;
   public bool bag,enter,low,run,attack,block,press,aid,evade,search,cancel; public int pick;
  }
  public State state;
@@ -197,6 +197,7 @@ public sealed partial class Raid {
    if(hp<=0){Lose();return;}
    if(bleedLeft<=0){bleed=false;heal=aidBuffer=0;if(usingItem?.id==15)Cancel();}
   }
+  if(outdoor){YardTick(d,k);return;}
   if(PassGate(d,k))return;
   Search(d,k);
   if(k.dir!=0||k.attack||k.block||k.evade||k.cancel||k.search||k.bag||!bleed){aidBuffer=heal=0;}

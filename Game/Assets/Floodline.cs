@@ -62,7 +62,7 @@ public partial class Floodline:MonoBehaviour {
   var v=voices[voice++%voices.Length];v.pitch=Random.Range(.94f,1.06f);
   bool step=id=="foeStep"||id=="foeLeaf";
   bool threat=step||id=="raiderCall"||id=="twig"||id=="sword_draw"||id=="bush_rustle"||id=="chime";
-  v.panStereo=threat?Direction(r.foe-r.x):0;
+  v.panStereo=id=="yardEnemy"?r.enemyPan:threat?Direction(r.foe-r.x):0;
   if(threat&&inventory)gain=Min(.98f,gain*(step?1.28f:1.12f));
   if(inventory&&id=="cloth")gain*=.35f;
   if(id=="raiderCall")duck=.65f;
@@ -103,6 +103,16 @@ public partial class Floodline:MonoBehaviour {
   if(inventory){
    r.Tick(d,new Raid.Keys{bag=true});
    if(r.won||r.hp<=0)OpenBag(false);
+   return;
+  }
+  if(r.outdoor){
+   var cursor=CursorInField(Input.mousePosition,Screen.width,Screen.height)+r.YardCam;
+   var near=r.YardCache(cursor,46);
+   bool interact=near!=null&&Vector2.Distance(r.foot,r.sites[near])<94&&Input.GetMouseButtonDown(0);
+   r.Tick(d,new Raid.Keys{target=interact?near:null,dir=(Held(1)?1:0)-(Held(0)?1:0),vertical=(Held(3)?1:0)-(Held(21)?1:0),
+    cursor=cursor,attack=!interact&&(Held(4)||Held(5)),block=Held(20),run=Held(2),evade=Down(8),aid=Down(9),
+    enter=Held(10),search=interact||Down(10)});
+   if(r.active!=null)OpenBag(true);
    return;
   }
   if(r.weapon<0&&(Down(6)||Down(7)))unarmedTip=Time.unscaledTime+2;

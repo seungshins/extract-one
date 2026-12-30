@@ -52,7 +52,7 @@ public partial class Floodline{
   if(r.district>0)Text(452,57,376,Raid.Areas[r.district]+"   /   "+r.Sector,16,paper);
   else if(r.plant)Text(477,57,326,"폐수력발전소   /   "+r.Sector,16,paper);
   if(r.Gate&&!r.won&&r.hp>0){
-   Hint(Key(10)+" 길게   ·   "+Raid.DeepNames[r.district]+" 진입 (편도)",640,181,380);
+   Hint(r.district==0?Key(10)+" 길게  저수지 마당   /   "+Key(2)+" + "+Key(10)+"  발전소 직행":Key(10)+" 길게   ·   "+Raid.DeepNames[r.district]+" 진입 (편도)",640,181,488);
    if(r.crossing>0)Bar(505,220,270,6,r.crossing/.75f,gold);
   }
   if(r.evac>0){Hint("반출 중   "+(r.ExitSeconds-r.evac).ToString("0.0"),640,112,196);Bar(548,153,184,5,r.evac/r.ExitSeconds,mint);}
@@ -107,7 +107,9 @@ public partial class Floodline{
   float t=arrival;
   GUI.matrix=basis;
   float left=-95-74*t;
-  if(SkyDock)DrawDock(-left,-1);
+  if(r.outdoor)Pic("Sluice",left,-100,1680,946);
+  else if(StripName!=null)Strip(-left);
+  else if(SkyDock)DrawDock(-left,-1);
   else if(r.Deep)Pic("DeepZones",left,-32,1680,784,2,2,r.district-2);
   else if(r.Hall)Pic("TollHall",left,-8,1680,736);
   else if(r.district>0)Pic("Districts",left,-17,1680,750,2,3,r.district-1);

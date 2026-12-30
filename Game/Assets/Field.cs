@@ -83,14 +83,21 @@ public partial class Floodline{
   }
   if(r.won){DepartureFilm(basis);GUI.matrix=Matrix4x4.identity;return;}
   float span=WorldSpan;
-  if(SkyDock)DrawDock(15+r.cam*.27f,r.cam/span);
+  if(r.outdoor){
+   YardView(basis);GUI.matrix=Matrix4x4.identity;
+   if(origin.x>0){Box(0,0,origin.x,Screen.height,Color.black);Box(Screen.width-origin.x,0,origin.x,Screen.height,Color.black);}
+   if(origin.y>0){Box(0,0,Screen.width,origin.y,Color.black);Box(0,Screen.height-origin.y,Screen.width,origin.y,Color.black);}
+   return;
+  }
+  if(StripName!=null)Strip(15+r.cam*.27f);
+  else if(SkyDock)DrawDock(15+r.cam*.27f,r.cam/span);
   else if(r.Deep)Pic("DeepZones",-15-r.cam*.27f,r.district<4?-36:-6,1690,r.district<4?760:808,2,2,r.district-2);
   else if(r.Hall)Pic("TollHall",-15-r.cam*.27f,-8,1690,736);
   else if(r.district>0)Pic("Districts",-15-r.cam*.27f,r.district==4?-30:-17,1690,750,2,3,r.district-1);
   else if(r.plant)Pic("Turbine",-15-r.cam*.28f,-8,1710,795);
   else Pic("forest",-15-r.cam*.27f,-8,1690,736);
   GUI.matrix=GUI.matrix*Matrix4x4.TRS(new Vector3(0,Ground*(1-1/span)),Quaternion.identity,Vector3.one/span);
-  if(!SkyDock)GroundStrip(span);
+  if(!SkyDock&&StripName==null)GroundStrip(span);
   if(r.district>0){
    float gx=Raid.Exit-r.cam;
    Pic("EvacGate",gx-92,Ground-205,184,211);

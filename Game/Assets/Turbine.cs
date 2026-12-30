@@ -7,17 +7,21 @@ public sealed partial class Raid {
  public static readonly string[] DeepNames={"폐수력발전소","징수청","야간 차고지","용광로 심부","비공정 부두","중추 심장부"};
  public static readonly int[] DeepPay={2,8,10,12,14,16};
  public bool Deep=>plant&&district>=2;
- public bool Gate=>!plant&&state==State.Clear&&x>=Exit-60;
+ public bool Gate=>!outdoor&&!plant&&state==State.Clear&&x>=Exit-60;
  public bool WestOpen=>plant?index>0:cash>0;
  public bool Captain=>(plant||district>0)&&index==2&&!hunter;
  public float MaxLife=>Captain?(Deep?174+district*22:Hall?214:135+district*12):90+district*4;
- public string Sector=>Deep?DeepNames[district]:Hall?index switch{0=>"징수청 입구",1=>"통행 금고",2=>"징수관 집무실",_=>"비상 통로"}:district>0?Rooms[district,index]:!plant?"침수림":index==0?"취수구":index==1?"터빈 홀":index==2?"송전실":"방류 수문";
+ public string Sector=>outdoor?"저수지 마당":Deep?DeepNames[district]:Hall?index switch{0=>"징수청 입구",1=>"통행 금고",2=>"징수관 집무실",_=>"비상 통로"}:district>0?Rooms[district,index]:!plant?"침수림":index==0?"취수구":index==1?"터빈 홀":index==2?"송전실":"방류 수문";
  bool PassGate(float dt,Keys k){
   if(!Gate||!k.enter||!CanEdit||active!=null||k.attack||k.block||k.evade||k.aid||k.dir<0){
    crossing=0;return false;
   }
   evac=velocity=0;crossing+=dt;
   if(crossing<.75f)return true;
+  if(district==0&&!k.run){EnterYard();return true;}
+  EnterPlant();return true;
+ }
+ void EnterPlant(){
   Cancel();plant=deployed=true;crossing=cam=0;x=140;face=1;
   index=turn=0;life=90;hunter=hunted=called=follow=hidden=false;
   cover[0]=540;cover[1]=1230;cover[2]=1990;
@@ -40,6 +44,5 @@ public sealed partial class Raid {
   }
   StockRoute();
   To(State.Waiting,0);Sound("train_horn",.38f);
-  return true;
  }
 }

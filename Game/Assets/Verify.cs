@@ -24,6 +24,7 @@ public partial class Floodline{
     displayMenu=false;
    }
   }
+  yield return YardChecks();
   k.dir=1;Step(62);k.dir=0;k.search=true;Step();k.search=false;Step(60);
   Check("search-exposes",r.active!=null&&!r.hidden&&r.Enemy&&r.cash==0);
   if(show)yield return Shot(301);
@@ -158,7 +159,7 @@ public partial class Floodline{
   k=new Raid.Keys{enter=true};Step(15);k.enter=false;Step();
   Check("gate-release",r.Gate&&r.crossing==0&&r.evac>0);
   if(show)yield return Shot(701);
-  r.bleed=true;r.hp=32;r.inspected=true;r.gear.Add(1);k.enter=true;Step(48);
+  r.bleed=true;r.hp=32;r.inspected=true;r.gear.Add(1);k.enter=k.run=true;Step(48);
   Check("plant-bleed",r.plant&&r.bleed&&r.hp<32&&r.cash==180&&!r.WestOpen&&r.stash[1]==0);
   r.hp=.001f;Step();
   Check("plant-loss",r.hp<=0&&r.lost==180&&!r.report&&r.tokens==0);

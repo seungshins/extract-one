@@ -10,7 +10,7 @@ public partial class Floodline{
   x=y=0;z=Z.Pocket;preview=default;
   if(ToVault){
    ArrangeStash();
-   preview=r.Stocked(grab.id)&&chosenBank<0&&bankPages[grab.id]==stashPage?bankRects[grab.id]:StockRect(grab.id,VaultDestination());return true;
+   preview=r.Stocked(grab.id)&&chosenBank<0&&bankPages[grab.id]==stashPage?bankRects[grab.id]:VisibleStock(grab.id,VaultDestination());return true;
   }
   bool into=Inside!=null&&InnerGrid.Contains(mouse);
   if(Inside!=null&&InnerPanel.Contains(mouse)&&!into)return false;
@@ -81,7 +81,7 @@ public partial class Floodline{
    if(!r.ReturnToCamp(grab,source))return false;
    if(pin){r.cells[grab.id]=dest+1;r.SaveHome();}
    if(filter!=0){filter=Category(grab.id);stashPage=0;LayoutVault();}
-   if(filter==0&&!pin&&bankPages[grab.id]!=stashPage){stashPage=bankPages[grab.id];LayoutVault();}
+   if(filter==0&&!pin&&bankRects[grab.id].width==0){stashPage=bankPages[grab.id];rowOffset=0;LayoutVault();}
    Notice(grab.Info.name+"   × "+grab.qty+"   창고 보관 완료");return true;
   }
   if(!equip&&ToWorld){
@@ -315,9 +315,10 @@ public partial class Floodline{
    }
    return;
   }
+  if(home&&!trading&&Inside==null&&leftDown&&ArsenalTab.Contains(p)){Unselect();benchOpen=true;recipe=6;return;}
   if(Wide&&leftDown&&Inside==null){
    for(int i=0;i<categories.Length;i++)if(CategoryTab(i).Contains(mouse)){SetCategory(i);return;}
-   for(int i=0;i<pageCount;i++)if(PageTab(i).Contains(mouse)){VaultPage(i);return;}
+   if(VaultTrack.Contains(mouse)){SlideVault();return;}
   }
   if(leftDown&&quickGear!=null){
    var item=quickGear;quickGear=null;
@@ -440,7 +441,7 @@ public partial class Floodline{
  }
  int lastExternal=-1;
  void ExternalTap(bool bank){
-  int key=bank?chosenBank:100+chosenLoot;
+  int key=bank?chosenBank:Loadout.Book.Length+chosenLoot;
   if(key==lastExternal&&Time.unscaledTime-quickTime<=.38f&&(mouse-quickPoint).sqrMagnitude<144){
    lastExternal=-1;
    if(bank&&Usable(grab)){
@@ -458,8 +459,8 @@ public partial class Floodline{
  void BagInput(){
   if(splitMax>0&&Input.mouseScrollDelta.y!=0)splitCount=Clamp(splitCount+(Input.mouseScrollDelta.y>0?1:-1),1,splitMax);
   if(Wide&&splitMax==0){
-   if(VaultGrid.Contains(mouse)&&Input.mouseScrollDelta.y!=0)VaultPage(stashPage+(Input.mouseScrollDelta.y<0?1:-1));
-   if(dragging)for(int i=0;i<pageCount;i++)if(PageTab(i).Contains(mouse))VaultPage(i);
+   if(VaultGrid.Contains(mouse)&&Input.mouseScrollDelta.y!=0)ScrollVault(TopRow+(Input.mouseScrollDelta.y<0?2:-2));
+   if(Input.GetMouseButton(0)&&VaultTrack.Contains(mouse))SlideVault();
   }
   Interact(mouse,Input.GetMouseButtonDown(0),Input.GetMouseButtonDown(1),Input.GetMouseButtonUp(0),Down(14)||Down(18)||Down(19),Down(18));
   if(home&&(Input.GetMouseButtonUp(0)||Input.GetMouseButtonDown(0)))r.SaveHome();

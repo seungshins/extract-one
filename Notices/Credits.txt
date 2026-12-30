@@ -18,3 +18,4 @@ Floodline 0.11 - Original synthetic Korean overseer dialogue generated with Open
 Nanum Gothic Bold (NHN Corporation) - SIL Open Font License 1.1. See NanumGothic-OFL.txt. https://github.com/google/fonts/tree/main/ofl/nanumgothic
 Floodline 0.12 - Randall, generator, enamel interface textures and station icon atlas generated with OpenAI image generation. Nanum Gothic Bold remains under SIL OFL.
 Floodline 0.12.1 - Currency atlas generated with OpenAI image generation. Knot-inspired in-game tokens and illustrated fictional dollar notes.
+Extract One 0.14.0 - Original synthesized effects (tools/yard_audio.py), generated environment art (OpenAI image generation), original procedural firearm UI.

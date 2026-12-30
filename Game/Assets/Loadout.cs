@@ -3,7 +3,7 @@ using System.Collections.Generic;
 
 // A thing keeps its identity during a drag. A change commits only after all cells validate.
 public sealed class Loadout {
- public enum Zone { Pouch=-1,Pocket=0,Pack,Weapon,Armor,Back,Head }
+ public enum Zone { Pouch=-1,Pocket=0,Pack,Weapon,Armor,Back,Head,Rifle }
  public sealed class Spec {
   public readonly string name,picture,detail,type;
   public readonly int w,h,price;
@@ -81,8 +81,9 @@ public sealed class Loadout {
   new Spec("광학 위장 모듈","Tech2",2,1,440,"광학 부품","상층 위장막에 납품하는 광학 방출기."),
   new Spec("신경 처리판","Tech3",1,1,530,"전자 부품","중심부 신경동기화실에 납품하는 처리 기판.")
  };
+ static Loadout(){Book=Arsenal.Extend(Book);}
  public sealed class Thing {
-  public readonly int id;
+  public int id {get;internal set;}
   public readonly bool issued;
   public int qty=1;
   public int Limit=>id switch{0 or 5=>10,15=>5,13=>2,_=>1};

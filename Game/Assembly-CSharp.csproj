@@ -56,6 +56,7 @@
     <Compile Include="Assets\InventoryView.cs" />
     <Compile Include="Assets\StationTests.cs" />
     <Compile Include="Assets\SignalUI.cs" />
+    <Compile Include="Assets\YardView.cs" />
     <Compile Include="Assets\Departure.cs" />
     <Compile Include="Assets\RouteTests.cs" />
     <Compile Include="Assets\WindowFit.cs" />
@@ -64,8 +65,10 @@
     <Compile Include="Assets\DepotChecks.cs" />
     <Compile Include="Assets\VideoSettings.cs" />
     <Compile Include="Assets\PlansUI.cs" />
+    <Compile Include="Assets\Gunsmith.cs" />
     <Compile Include="Assets\InventoryTests.cs" />
     <Compile Include="Assets\DetailChecks.cs" />
+    <Compile Include="Assets\Arsenal.cs" />
     <Compile Include="Assets\CampaignTests.cs" />
     <Compile Include="Assets\Instruments.cs" />
     <Compile Include="Assets\Civilization.cs" />
@@ -79,6 +82,7 @@
     <Compile Include="Assets\Floodline.cs" />
     <Compile Include="Assets\Hud.cs" />
     <Compile Include="Assets\Raid.cs" />
+    <Compile Include="Assets\Reservoir.cs" />
     <Compile Include="Assets\Body.cs" />
     <Compile Include="Assets\Steel.cs" />
     <Compile Include="Assets\Rarity.cs" />
@@ -86,6 +90,7 @@
     <Compile Include="Assets\Controls.cs" />
     <Compile Include="Assets\Loadout.cs" />
     <Compile Include="Assets\Station.cs" />
+    <Compile Include="Assets\YardChecks.cs" />
   </ItemGroup>
   <ItemGroup>
     <Reference Include="UnityEngine">

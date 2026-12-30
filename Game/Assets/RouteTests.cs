@@ -47,7 +47,7 @@ public partial class Floodline {
    Walk(2500);
    if(seed>=6){
     int value=walk.cash;float hp=walk.hp;
-    for(int a=0;a<hz&&!walk.plant;a++)Tick(new Raid.Keys{enter=true});
+    for(int a=0;a<hz&&!walk.plant;a++)Tick(new Raid.Keys{enter=true,run=true});
     Must(walk.plant&&walk.inspected&&!walk.AtCamp&&walk.hp==hp&&walk.cash==value&&walk.tokens==0,"transition");
     for(int i=0;i<3;i++){
      float c=walk.cover[i];Walk(c-38);

@@ -2,8 +2,8 @@ using UnityEngine;
 using static UnityEngine.Mathf;
 using K=UnityEngine.KeyCode;
 public partial class Floodline {
- readonly K[] defaults={K.A,K.D,K.LeftShift,K.S,K.Mouse0,K.J,K.K,K.LeftControl,K.Space,K.H,K.F,K.Alpha1,K.Alpha2,K.I,K.G,K.M,K.R,K.P,K.Q,K.E,K.Mouse1};
- readonly string[] actions={"왼쪽 이동","오른쪽 이동","달리기","웅크리기 · 은폐","공격","공격 보조","방어 · 패링","방어 보조","회피","지혈","조사 · 닫기","첫 물품 획득","둘째 물품 획득","가방 · 창고","가방 물품 회전","음소거","출격 재시작","일시 정지","왼쪽으로 회전","오른쪽으로 회전","무기별 패링 / 회피"};
+ readonly K[] defaults={K.A,K.D,K.LeftShift,K.S,K.Mouse0,K.J,K.K,K.LeftControl,K.Space,K.H,K.F,K.Alpha1,K.Alpha2,K.I,K.G,K.M,K.R,K.P,K.Q,K.E,K.Mouse1,K.W};
+ readonly string[] actions={"왼쪽 이동","오른쪽 이동","달리기","웅크리기 · 은폐","공격","공격 보조","방어 · 패링","방어 보조","회피","지혈","조사 · 닫기","첫 물품 획득","둘째 물품 획득","가방 · 창고","가방 물품 회전","음소거","출격 재시작","일시 정지","왼쪽으로 회전","오른쪽으로 회전","무기별 패링 / 회피","야외 위로 이동"};
  readonly K[] allowed=(K[])System.Enum.GetValues(typeof(K));
  K[] keys;int edit=-1;Vector2 mouse;
  static void WeaponDefense(ref Raid.Keys input,int weapon,bool held,bool pressed){
@@ -51,8 +51,8 @@ public partial class Floodline {
   keys[i]=k;edit=-1;SaveBindings();
  }
  Rect Row(int i){
-  int line=i==20?9:i==9?10:i%10;
-  return new Rect(255+(i>=10&&i<20?394:0),151+line*37,372,37);
+  int line=i==21?10:i==20?9:i==9?10:i%10;
+  return new Rect(255+(i==21||i>=10&&i<20?394:0),151+line*37,372,37);
  }
  bool CombatKey(int i)=>keys[i]<K.Mouse0&&Down(i);
  Rect Gear=>new Rect(1208,23,48,48);
@@ -67,6 +67,11 @@ public partial class Floodline {
   mouse=CursorInField(Input.mousePosition,Screen.width,Screen.height);
   mouse=ScalePointer(mouse,uiScale);
   bool click=Input.GetMouseButtonDown(0);
+  if(benchOpen&&inventory&&!paused){
+   if(Input.GetKeyDown(K.Escape)||Down(13)||Down(17)||click&&CloseRect.Contains(mouse))benchOpen=false;
+   else if(click)BenchClick();
+   return true;
+  }
   if(wiping){ResetInput(click,Input.GetKeyDown(K.Escape));return true;}
   if(askLeave){
    if(Input.GetKeyDown(K.Escape)||click&&KeepRun.Contains(mouse))ResolveExit(false);
@@ -95,12 +100,12 @@ public partial class Floodline {
    }
    return true;
   }
-  if(!inventory&&click&&Gear.Contains(home?CursorInField(Input.mousePosition,Screen.width,Screen.height):mouse)){paused=true;return true;}
+  if(!r.outdoor&&!inventory&&click&&Gear.Contains(home?CursorInField(Input.mousePosition,Screen.width,Screen.height):mouse)){paused=true;return true;}
   if(!inventory&&Down(16)){RequestExit(false);return true;}
   if(Down(15)){muted=!muted;AudioListener.volume=muted?0:1;}
-  if(Down(13)||!home&&!inventory&&click&&Bag.Contains(mouse)){OpenBag(!inventory);return true;}
+  if(Down(13)||!home&&!r.outdoor&&!inventory&&click&&Bag.Contains(mouse)){OpenBag(!inventory);return true;}
   // Mouse gestures belong to the grid. Keyboard combat cancels a search in the same tick.
-  if(inventory&&!results&&!depot&&(Down(0)||Down(1)||CombatKey(5)||CombatKey(6)||CombatKey(7)||CombatKey(8)||CombatKey(20))){
+  if(inventory&&!results&&!depot&&(r.outdoor&&(Down(21)||Down(3))||Down(0)||Down(1)||CombatKey(5)||CombatKey(6)||CombatKey(7)||CombatKey(8)||CombatKey(20))){
    OpenBag(false);return false;
   }
   if(inventory&&IsLoot){if(Down(11))r.Pick(0);else if(Down(12))r.Pick(1);}

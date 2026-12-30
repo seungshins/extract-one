@@ -21,14 +21,34 @@ public partial class Floodline{
   return true;
  }
  bool layingOut;
- Rect PageTab(int i)=>new Rect(637+i*32,39,31,41);
+ Rect VaultTrack=>new Rect(1223,153,22,384);
+ int rowOffset;
+ int TopRow=>stashPage*Rows+rowOffset;
+ void SlideVault()=>ScrollVault(RoundToInt((mouse.y-153)/384*pageCount*Rows)-Rows/2);
+ void ScrollVault(int row){
+  row=Clamp(row,0,(pageCount-1)*Rows);
+  if(!Wide||splitMax>0||row==TopRow)return;
+  if(grab==null)Unselect();else dragging=true;
+  lastExternal=-1;stashPage=row/Rows;rowOffset=row%Rows;LayoutVault();
+ }
+ Rect VisibleStock(int id,int index){
+  Rect b=StockRect(id,index);
+  b.y+=48*(index/PageSize*Rows-TopRow);
+  if(!VaultGrid.Overlaps(b))return default;
+  b.yMin=Max(b.yMin,VaultGrid.yMin);b.yMax=Min(b.yMax,VaultGrid.yMax);
+  return b;
+ }
+ void VaultRail(){
+  if(pageCount<=1)return;
+  Box(1228,153,5,384,ink);Box(1226,153+384f*TopRow/(Rows*pageCount),9,384f/pageCount,brass);
+ }
  int filter,allPage;
  static readonly string[] categories={"전체","장비","소모품","부품","기타","자동 정리"};
  Rect CategoryTab(int i)=>new Rect(646+90*i,106,i==5?126:87,40);
  int Category(int id)=>B.Book[id].Wearable?1:id>=13&&id<=15?2:B.Book[id].SaleOnly?4:3;
  void SetCategory(int i){
   if(!r.CanEdit)return;
-  if(filter==0)allPage=stashPage;
+  rowOffset=0;if(filter==0)allPage=stashPage;
   Unselect();lastExternal=-1;stashPage=i==0?allPage:0;filter=i==5?0:i;
   if(i==5){
    var order=new System.Collections.Generic.List<int>();
@@ -53,7 +73,7 @@ public partial class Floodline{
  void VaultPage(int i){
   if(splitMax>0||!Wide||i<0||i>=pageCount||i==stashPage)return;
   if(grab==null)Unselect();else dragging=true;
-  lastExternal=-1;stashPage=i;LayoutVault();
+  lastExternal=-1;rowOffset=0;stashPage=i;LayoutVault();
  }
  void LayoutVault(){
   layingOut=true;
@@ -75,7 +95,11 @@ public partial class Floodline{
    }
   }
   layingOut=false;stashPage=Min(stashPage,pageCount-1);
-  for(int j=0;j<bankRects.Length;j++)if(bankPages[j]!=stashPage)bankRects[j]=default;
+  if(stashPage==pageCount-1)rowOffset=0;
+  for(int j=0;j<bankRects.Length;j++)if(bankRects[j].width>0){
+   int index=bankPages[j]*PageSize+RoundToInt((bankRects[j].y-VaultGrid.y)/48)*Cols+RoundToInt((bankRects[j].x-VaultGrid.x)/48);
+   bankRects[j]=VisibleStock(j,index);
+  }
  }
  int VaultDestination(){
   if(filter!=0)return FirstSpace(grab.id);
@@ -83,7 +107,7 @@ public partial class Floodline{
   var spec=grab.Info;
   int x=Clamp(FloorToInt(p.x)-Clamp((int)offset.x,0,spec.w-1),0,Cols-spec.w);
   int y=Clamp(FloorToInt(p.y)-Clamp((int)offset.y,0,spec.h-1),0,Rows-spec.h);
-  return stashPage*PageSize+y*Cols+x;
+  return (TopRow+y)*Cols+x;
  }
  int StockUnder(){
   for(int i=0;i<bankRects.Length;i++)if(bankRects[i].Contains(mouse))return i;

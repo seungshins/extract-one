@@ -20,7 +20,7 @@ public sealed partial class Raid{
    if(entries==null||entries.Count>320)return false;
    var temp=new B(false){pouchSize=target.pouchSize};var all=new List<B.Thing>();
    foreach(var e in entries){
-    if(e==null||e.id<0||e.id>=B.Book.Length||e.parent>=all.Count||e.parent< -1||e.z<B.Zone.Pouch||e.z>B.Zone.Head)return false;
+    if(e==null||e.id<0||e.id>=B.Book.Length||e.parent>=all.Count||e.parent< -1||e.z<B.Zone.Pouch||e.z>B.Zone.Rifle)return false;
     var bag=e.parent<0?temp:temp.Interior(all[e.parent]);
     if(bag==null)return false;
     var a=new B.Thing(e.id,e.issued){qty=e.qty,zone=e.z,x=e.x,y=e.y,turned=e.turn,reversed=e.reverse};

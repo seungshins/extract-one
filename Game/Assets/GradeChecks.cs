@@ -94,7 +94,7 @@ public partial class Floodline{
     int previous=value;Audit();baseValue+=value-previous;
     {
      map.index=3;map.state=Raid.State.Clear;map.x=2500;
-     for(int tick=0;tick<50;tick++)map.Tick(.016f,new Raid.Keys{enter=true});
+     for(int tick=0;tick<50;tick++)map.Tick(.016f,new Raid.Keys{enter=true,run=true});
      if(!map.plant)missing++;Audit();
     }
    }

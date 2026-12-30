@@ -124,10 +124,13 @@ public partial class Floodline{
   r=new Raid(0);r.Load(true,vaultKey);
   for(int i=0;i<Loadout.Book.Length;i++){r.stash[i]=1+i%4;r.total+=r.stash[i]*Loadout.Book[i].price;}
   ArrangeStash();
+  ScrollVault(2);bool scrolled=TopRow==2&&bankRects[0].width==0;
+  ScrollVault(0);Check("vault-wheel-row",scrolled&&bankRects[0].width==48);
   var oldOrigin=bankRects[0].center;
-  Interact(oldOrigin,true,false,false,false);VaultPage(1);
-  Interact(VaultGrid.position+new V(550,350),false,false,true,false);
-  Check("page-drag",r.cells[0]==192&&r.stash[0]==1);
+  int target=PageSize;while(!FitsStock(0,target))target++;
+  Interact(oldOrigin,true,false,false,false);VaultPage(target/PageSize);
+  Interact(StockRect(0,target).center,false,false,true,false);
+  Check("page-drag",r.cells[0]==target+1&&r.stash[0]==1);
   VaultPage(0);
   r.gear.Receive(58,false,Z.Head);ArrangeStash();r.SaveHome();var savedCells=(int[])r.cells.Clone();
   r=new Raid(0);r.Load(true,vaultKey);ArrangeStash();Check("helm-reload",r.gear.Worn(Z.Head)==58);

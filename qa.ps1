@@ -1,7 +1,7 @@
 param([switch]$CaptureQHD)
 $ErrorActionPreference="Stop"
 Set-Location $PSScriptRoot
-$player=if($CaptureQHD){".deps\RaidQA\ExtractOne.exe"}else{"Build-v12p12\ExtractOne.exe"}
+$player=if($CaptureQHD){".deps\RaidQA\ExtractOne.exe"}else{"Build-v14\ExtractOne.exe"}
 function Invoke-RaidCheck([string]$logName,[string]$options){
  $p=Start-Process "$pwd\$player" -ArgumentList "-raidQA $options -logFile `"$pwd\$logName.log`"" -WindowStyle Hidden -PassThru
  if(!$p.WaitForExit(180000)){throw "QA timeout"}
@@ -10,9 +10,9 @@ function Invoke-RaidCheck([string]$logName,[string]$options){
  return $trace
 }
 $lines=if($CaptureQHD){
- Invoke-RaidCheck "raid-qhd" "-testDisplay -capture -screen-fullscreen 1 -window-mode borderless -screen-width 2560 -screen-height 1440"
+ Invoke-RaidCheck "raid-qhd" "-monitor 1 -testDisplay -capture -screen-fullscreen 1 -window-mode borderless -screen-width 2560 -screen-height 1440"
 }else{Invoke-RaidCheck "raid" "-screen-fullscreen 0"}
-$required=@("campaign","campaign-paid-recovery","tree-36","vault-sorted-save","sale-only-separated","build-states","auto-yard-confirm")
+$required=@("campaign","campaign-paid-recovery","tree-36","vault-sorted-save","sale-only-separated","build-states","auto-yard-confirm","yard-strafe","yard-extract","yard-save","yard-loss","yard-redeploy","yard-variants","yard-craft","yard-quiet-entry","vault-wheel-row")
 foreach($district in 2..5){$required+="deep-route-$district"}
 if($CaptureQHD){
  $required+=@("display-full","display-back","sky-dock-native")
