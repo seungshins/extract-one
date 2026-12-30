@@ -3,11 +3,11 @@ public sealed partial class Raid {
  public bool plant;
  public float crossing;
  public int bonus;
- public bool Gate=>!plant&&state==State.Clear&&x>=Exit-60;
+ public bool Gate=>district==0&&!plant&&state==State.Clear&&x>=Exit-60;
  public bool WestOpen=>plant?index>0:cash>0;
- public bool Captain=>plant&&index==2&&!hunter;
- public float MaxLife=>Captain?135:90;
- public string Sector=>!plant?"침수림":index==0?"취수구":index==1?"터빈 홀":index==2?"송전실":"방류 수문";
+ public bool Captain=>(plant||district>0)&&index==2&&!hunter;
+ public float MaxLife=>Captain?135+district*12:90+district*4;
+ public string Sector=>district>0?Rooms[district,index]:!plant?"침수림":index==0?"취수구":index==1?"터빈 홀":index==2?"송전실":"방류 수문";
  bool PassGate(float dt,Keys k){
   if(!Gate||!k.enter||!CanEdit||active!=null||k.attack||k.block||k.evade||k.aid||k.dir<0){
    crossing=0;return false;

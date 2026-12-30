@@ -61,7 +61,7 @@ public partial class Floodline {
  }
  void OpenBag(bool on){
   if(!on&&r.active!=null)r.Cancel();
-  innerBag=null;inventory=on;depot=false;stashPage=0;Unselect();alertUntil=0;
+  innerBag=null;inventory=on;depot=planning=false;stashPage=0;Unselect();alertUntil=0;
  }
  Thing innerBag;
  Loadout Inside=>innerBag!=null&&innerBag.zone<Z.Weapon&&r.gear.items.Contains(innerBag)?innerBag.inner:null;
@@ -105,11 +105,12 @@ public partial class Floodline {
   Rim(b,focus?amber:seam);Label(b.x,b.center.y-16,b.width,name,16,enabled?focus?gold:ivory:silver*.72f);
  }
  void DrawArt(string key,Rect box,bool turn=false,float alpha=1){
+  int part=key.StartsWith("Part")?key[4]-48:-1;if(part>=0)key="Components";
   var texture=art[key];float w=texture.width,h=texture.height;
   float factor=Min((turn?box.height:box.width)/w,(turn?box.width:box.height)/h);
   var old=GUI.matrix;
   GUI.matrix=old*Matrix4x4.TRS(box.center,Quaternion.Euler(0,0,turn?90:0),Vector3.one);
-  w*=factor;h*=factor;Pic(key,-w/2,-h/2,w,h,1,1,0,false,new Color(1,1,1,alpha));
+  w*=factor;h*=factor;int n=part>=0?2:1;Pic(key,-w/2,-h/2,w,h,n,n,Max(0,part),false,new Color(1,1,1,alpha));
   GUI.matrix=old;
  }
  void DrawGrid(Z z){
@@ -225,17 +226,17 @@ public partial class Floodline {
   if(results)return;
   if(selection!=null&&selection.Info.slot==Z.Back&&selection.zone<Z.Weapon){if(pinned)ButtonSkin(InnerOpen,"가방 열기");}
   else if(selection!=null&&selection.issued)Caption(881,541,341,"기본 지급품은 창고에 쌓이지 않습니다.",14,silver);
-  else if(bank>=0&&r.AtCamp&&!r.Need(key))Caption(881,541,341,"반입한 장비는 사망 시 잃습니다.",14,amber);
+  else if(bank>=0&&r.AtCamp&&!r.Need(key)&&r.Wanted(key)=="")Caption(881,541,341,"반입한 장비는 사망 시 잃습니다.",14,amber);
   if(!pinned)return;
   if(Nested(selection)){ButtonSkin(ActionRect(0),"꺼내기");return;}
   if(bank>=0){
    if(r.AtCamp){ButtonSkin(ActionRect(0),"반입");if(data.Wearable)ButtonSkin(ActionRect(1),"바로 장착");
-    ButtonSkin(ActionRect(2),confirm==key?"판매 확정":"판매");if(r.Need(key))Caption(881,542,345,"발전기 납품에 필요한 부품입니다.",14,amber);}
+    ButtonSkin(ActionRect(2),confirm==key?"판매 확정":"판매");if(r.Need(key))Caption(881,542,345,"발전기 납품에 필요한 부품입니다.",14,amber);else if(r.Wanted(key)!="")Caption(881,542,345,r.Wanted(key)+" 납품에 필요한 부품입니다.",14,amber);}
    else Caption(881,582,341,"다음 출격의 입구에서 반입할 수 있습니다.",14,silver);
   }else if(loot>=0){ButtonSkin(ActionRect(0),"챙기기");if(data.Wearable)ButtonSkin(ActionRect(1),"바로 장착");}
   else if(selection!=null){
    if(data.Wearable)ButtonSkin(ActionRect(0),selection.zone>=Z.Weapon?"해제":"장착");
-   else if(key>=13)ButtonSkin(ActionRect(0),"사용");
+   else if(key>=13&&key<=15)ButtonSkin(ActionRect(0),"사용");
    else if(data.w!=data.h)ButtonSkin(ActionRect(0),"회전");
    if(!selection.issued&&r.AtCamp)ButtonSkin(ActionRect(1),"창고 복귀");
    ButtonSkin(ActionRect(2),"내려놓기");
@@ -244,21 +245,22 @@ public partial class Floodline {
  void DrawBag(){
   Fill(new Rect(0,0,1280,720),new Color(.018f,.036f,.038f,.93f));
   Box(46,98,1188,1,seam);Box(46,655,1188,1,seam);
-  Box(468,123,1,511,seam);Box(854,123,1,511,seam);
+  if(!planning){Box(468,123,1,511,seam);Box(854,123,1,511,seam);}
   Icon(1,45,29,56);
   Caption(114,37,194,depot?"폐역 기지":"장비와 가방",27,ivory);
   ButtonSkin(StationTab,depot?"장비로 복귀":"폐역 기지");
-  Caption(492,42,311,depot?"폐역  /  T1":r.slots+" / "+r.gear.Capacity+" 칸",18,silver);
-  Caption(882,42,240,"반출 가치    $ "+r.cash.ToString("N0"),18,amber);
+  ButtonSkin(PlanTab,planning?"보급 · 발전기":"시설 · 출격");
+  Caption(642,42,218,depot?"폐역   /   T"+r.Level:r.slots+" / "+r.gear.Capacity+" 칸",18,silver);
+  Caption(882,42,284,planning?r.tokens+" 토큰     $ "+r.dollars.ToString("N0"):"반출 가치    $ "+r.cash.ToString("N0"),18,amber);
   ButtonSkin(CloseRect,"×");
-  if(depot)DrawStation();else {DrawEquipment();DrawRight();if(Inside!=null)DrawInner();}
+  if(planning)DrawPlans();else if(depot)DrawStation();else {DrawEquipment();DrawRight();if(Inside!=null)DrawInner();}
   if(dragging&&grab!=null)DrawDrag();
   if(!depot&&!results&&r.Live&&alertUntil<=Time.unscaledTime){
    Caption(48,667,420,Key(7)+"  방어     "+Key(8)+"  회피     "+Key(5)+"  공격",16,ivory);
   }
   if(alertUntil>Time.unscaledTime)Caption(48,667,1180,alert,16,gold,TextAnchor.MiddleCenter);
   else if(r.left>0||r.usingItem!=null)Caption(48,667,1180,"진행 중   "+Max(r.useTime,r.left).ToString("0.0")+"초",17,gold,TextAnchor.MiddleCenter);
-  else if(r.evac>0&&!results)Caption(48,667,1180,"반출 중    "+(3-r.evac).ToString("0.0")+"초",17,mint,TextAnchor.MiddleCenter);
+  else if(r.evac>0&&!results)Caption(48,667,1180,"반출 중    "+(r.ExitSeconds-r.evac).ToString("0.0")+"초",17,mint,TextAnchor.MiddleCenter);
   else if(results)Caption(48,667,1180,"결과 확인   ·   가방을 닫고 "+Key(16)+" 다시 출격",16,paper,TextAnchor.MiddleCenter);
   else{
    if(depot||!r.Live||results)Caption(48,667,388,r.bleed?"출혈 중":r.Live?"교전 중":r.AtCamp?"폐역 입구":r.Sector,16,r.Live||r.bleed?red:jade);

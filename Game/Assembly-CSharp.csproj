@@ -59,7 +59,10 @@
     <Compile Include="Assets\RouteTests.cs" />
     <Compile Include="Assets\DepotUI.cs" />
     <Compile Include="Assets\VideoSettings.cs" />
+    <Compile Include="Assets\PlansUI.cs" />
     <Compile Include="Assets\InventoryTests.cs" />
+    <Compile Include="Assets\CampaignTests.cs" />
+    <Compile Include="Assets\Civilization.cs" />
     <Compile Include="Assets\Field.cs" />
     <Compile Include="Assets\Verify.cs" />
     <Compile Include="Assets\InventoryInput.cs" />

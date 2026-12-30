@@ -1,0 +1,133 @@
+using UnityEngine;
+using System;
+public sealed partial class Raid {
+ public sealed class Facility {
+  public readonly string name,requires,benefit;
+  public readonly int price,part,count;
+  public Facility(string n,string pre,int cost,int item,int amount,string effect){
+   name=n;requires=pre;price=cost;part=item;count=amount;benefit=effect;
+  }
+ }
+ public static readonly Facility[] Plans={null,
+  new("발전기","-",3,0,2,"보급 비용 감소"),
+  new("배전반","1",2,6,2,"귀환 보상 +1 토큰"),
+  new("수동공방","1",2,16,2,"근접 공격력 +4"),
+  new("의무실","1",2,1,1,"치료 시간 1초 단축"),
+  new("재봉대","4",2,6,1,"지혈 시간 0.5초 단축"),
+  new("중계소","3|4",4,0,2,"구도심 출격"),
+  new("폐품분해기","6",3,6,3,"귀환 시 고철 1개"),
+  new("축전지","6+2",4,1,2,"기력 회복 +5"),
+  new("총몸선반","7+3",4,16,2,"근접 공격력 +4"),
+  new("정찰안테나","6",3,3,1,"수색 시간 15% 단축"),
+  new("약제실","6+4",4,1,2,"치료량 +15"),
+  new("정차신호기","9|10|11",6,2,2,"환승선 출격"),
+  new("정밀공방","12+9",5,3,2,"근접 공격력 +5"),
+  new("훈련장","12",4,6,3,"반격 피해 +15"),
+  new("채굴기","12+8",6,1,2,"귀환 시 채굴 수익 $90"),
+  new("외골격틀","12",6,4,1,"달리기 소모 감소"),
+  new("교란실","12+10",6,3,2,"수색 시간 10% 단축"),
+  new("화물선로","13|16|17",8,4,2,"자동 공단 출격"),
+  new("제련로","18",7,6,5,"피해 감소 +3"),
+  new("이식실","18+11",7,4,2,"근접 공격력 +7"),
+  new("냉각탑","18",7,17,2,"기력 회복 +5"),
+  new("동력가방","19+16",8,1,3,"획득 시간 20% 단축"),
+  new("자동수술대","20",8,3,2,"출혈 속도 절반"),
+  new("동력로","21",10,2,3,"상층 출격"),
+  new("광학병기대","24+13",9,18,2,"근접 공격력 +8"),
+  new("망막공방","24+20",9,18,1,"패링 허용 +0.04초"),
+  new("전력분배기","24+8",9,17,3,"귀환 보상 +2 토큰"),
+  new("위장막","24+17",10,18,2,"순찰 감지 거리 감소"),
+  new("기계정비소","24+19",10,4,3,"피해 감소 +4"),
+  new("공중선착장","25|26|27|28|29",12,1,4,"중심부 출격"),
+  new("위상가공대","30",12,19,1,"근접 공격력 +10"),
+  new("군집제어기","30+29",13,19,2,"수색 시간 15% 단축"),
+  new("신경동기화실","30+26",13,18,3,"반격 피해 +20"),
+  new("열회수기","30+25",14,17,4,"기력 회복 +8"),
+  new("도시관제실","31",15,3,4,"탈출 시간 1초 단축"),
+  new("광역송전망","35",18,19,3,"귀환 보상 +5 토큰")
+ };
+ public static readonly string[] Areas={"침수림","구도심","환승선","자동 공단","상층","중심부"};
+ public static readonly string[] Missions={"인증 칩 반출","정차 신호 정렬","선로 차단 해제","전력핵 회수","선착장 인증","송전선 점검"};
+ public static readonly string[] Chiefs={"랜달","징수관 미라","선로장 제드","직장장 칼렌","감찰관 이오","집행체 V-09"};
+ public static readonly string[,] Rooms={
+  {"숲길","침수 둑","수문","수문"},{"시장 골목","주거동","환승 광장","신호탑"},
+  {"대합실","폐승강장","정비선","화물선로"},{"용접동","조립선","제련실","동력로"},
+  {"공중 정원","연결 교량","관제동","선착장"},{"서버 회랑","제어실","중앙 코어","송전탑"}};
+ public static readonly int[,] Finds={
+  {0,6,1,8,2,0},{16,6,1,2,3,5},{4,6,3,1,4,2},{17,6,4,17,2,1},{18,3,17,4,18,1},{19,18,3,17,19,5}};
+ public int district,missions;
+ public readonly int[] paid=new int[37];
+ readonly bool[] made=new bool[37];
+ public bool Built(int i)=>i==1?powered:made[i];
+ public bool Unlocked(int z)=>z>=0&&z<6&&(z==0||Built(6*z));
+ public bool Completed(int z)=>(missions&(1<<z))!=0;
+ public int BuildCount {get{int count=0;for(int i=1;i<=36;i++)if(Built(i))count++;return count;}}
+ public int Level {get{int z=0;while(z<5&&Unlocked(z+1))z++;return z+1;}}
+ public bool Ready(int id){
+  if(id<2||id>36||Built(id)||!Unlocked((id-1)/6))return false;
+  foreach(string choice in Plans[id].requires.Split('|')){
+   bool ok=true;
+   foreach(string term in choice.Split('+'))ok&=Built(int.Parse(term));
+   if(ok)return true;
+  }
+  return false;
+ }
+ public string Wanted(int item){
+  for(int i=2;i<Plans.Length;i++)if(Plans[i].part==item&&paid[i]<Plans[i].count&&Ready(i))return Plans[i].name;
+  return "";
+ }
+ public bool Invest(int id){
+  if(!AtCamp||!CanEdit||!Ready(id))return false;
+  var p=Plans[id];
+  int qty=Math.Min(stash[p.part],p.count-paid[id]);
+  if(qty<=0)return false;
+  stash[p.part]-=qty;total-=qty*Loadout.Book[p.part].price;paid[id]+=qty;SaveBank();return true;
+ }
+ public bool Construct(int id){
+  if(!AtCamp||!CanEdit||!Ready(id))return false;
+  var p=Plans[id];
+  if(paid[id]<p.count||tokens<p.price||id%6==0&&!Completed(id/6-1))return false;
+  tokens-=p.price;made[id]=true;SaveBank();Sound("sword_clash",.28f);return true;
+ }
+ void Facilities(bool write){
+  string key=bankKey+"missions";
+  if(write)PlayerPrefs.SetInt(key,missions);else missions=PlayerPrefs.GetInt(key);
+  for(int id=2;id<=36;id++){
+   key=bankKey+"facility."+id;
+   if(write)PlayerPrefs.SetInt(key,Built(id)?-1:paid[id]);
+   else{
+    int val=PlayerPrefs.GetInt(key);made[id]=val==-1;
+    paid[id]=made[id]?Plans[id].count:Mathf.Clamp(val,0,Plans[id].count);
+   }
+  }
+ }
+ public bool Choose(int z){
+  if(!AtCamp||!CanEdit||!Unlocked(z)||active!=null||caches.Exists(c=>c.ground))return false;
+  district=z;FillCaches();return true;
+ }
+ void FillCaches(){
+  caches.Clear();
+  for(int i=0;i<3;i++){
+   cover[i]=450+720*i+(district==0?0:(district*23+i*51)%95);
+   int b=district==0&&i==0?6-route%3:Finds[district,i*2+1];
+   var box=new Cache(cover[i]-138,false,Finds[district,i*2],b);
+   if(district==0)box.Put(i==0?6:i==1?16:5,0,0,false,false);
+   caches.Add(box);
+  }
+ }
+ public float ExitSeconds=>Built(35)?2:3;
+ public float Timing=>Window+(Built(26)?.04f:0);
+ public float Treatment=>Built(5)?1.5f:2;
+ public float Healing=>Built(4)?4:5;
+ public int ExtraDamage=>(Built(3)?4:0)+(Built(9)?4:0)+(Built(13)?5:0)+(Built(20)?7:0)+(Built(25)?8:0)+(Built(31)?10:0);
+ void Rewards(){
+  bool deep=state==State.Clear&&x>=Exit-60;
+  if(district==0&&gear.items.Exists(a=>a.id==5||a.inner?.Find(5)!=null))missions|=1;
+  if(district>0&&inspected)missions|=1<<district;
+  if(!deep)return;
+  bonus=(plant?2:district>0?district+3:powered?2:0)+(Built(2)?1:0)+(Built(27)?2:0)+(Built(36)?5:0);
+  tokens+=bonus;
+  if(Built(7)){stash[6]++;total+=Loadout.Book[6].price;}
+  if(Built(15))dollars+=90;
+ }
+}

@@ -3,7 +3,7 @@ public sealed partial class Raid {
  public int dollars,tokens,copper,coil;
  public bool inspected,report,powered;
  public float inspection;
- public bool CanCheck=>!plant&&state==State.Clear&&Mathf.Abs(x-2310)<81&&!inspected&&!report;
+ public bool CanCheck=>!plant&&state==State.Clear&&Mathf.Abs(x-2310)<81&&!inspected&&(district==0?!report:!Completed(district));
  public bool CanPower=>AtCamp&&CanEdit&&!powered&&report&&tokens>=3&&copper==2&&coil==1;
  public bool Need(int id)=>id==0?copper<2:id==2&&coil<1;
  public bool Stocked(int id)=>id>=0&&id<stash.Length&&stash[id]>0;
@@ -11,15 +11,18 @@ public sealed partial class Raid {
  public static void EraseTest(string prefix){
   if(!prefix.StartsWith("qa.grid."))return;
   for(int i=0;i<Loadout.Book.Length;i++)PlayerPrefs.DeleteKey(prefix+i);
+  PlayerPrefs.DeleteKey(prefix+"missions");for(int i=2;i<=36;i++)PlayerPrefs.DeleteKey(prefix+"facility."+i);
   foreach(string name in events)PlayerPrefs.DeleteKey(prefix+name);
   PlayerPrefs.Save();
  }
  void ReadBase(){
+  Facilities(false);
   int Read(string key)=>PlayerPrefs.GetInt(bankKey+key);
   dollars=Read(events[0]);tokens=Read(events[1]);copper=Read(events[2]);coil=Read(events[3]);
   report=Read(events[4])==1;powered=Read(events[5])==1;
  }
  void SaveBase(){
+  Facilities(true);
   int[] values={dollars,tokens,copper,coil,report?1:0,powered?1:0};
   for(int i=0;i<events.Length;i++)PlayerPrefs.SetInt(bankKey+events[i],values[i]);
  }

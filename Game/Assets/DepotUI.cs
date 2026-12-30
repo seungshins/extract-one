@@ -25,8 +25,8 @@ public partial class Floodline {
  void DrawStation(){
   bool home=r.AtCamp&&!results;
   Caption(50,130,395,"01    폐역 발전기",22,ivory);
-  Pic("Depot",50,187,391,261,1,1,0,false,r.powered?Color.white:new Color(.7f,.77f,.85f));
-  Caption(50,468,392,r.powered?"가동 중":"전력 차단",19,r.powered?jade:amber);
+  Pic("Districts",50,187,391,237,2,3,5,false,r.powered?Color.white:new Color(.54f,.65f,.75f));
+  Caption(50,452,392,(r.powered?"전력 공급":"전력 차단")+"    /    시설 "+r.BuildCount+" · 36",18,r.powered?jade:amber);
   Caption(50,515,404,r.powered?"전력 공급으로 보급품 가격이 낮아졌습니다.":r.report?"차단기 기록을 받았습니다. 부품을 납품하세요.":"수문 옆 차단기를 조사하고 살아서 돌아오세요.",15,ivory);
   Caption(50,557,404,"창고에 보관한 재료는 한 개씩 납품할 수 있습니다.",15,silver);
   Caption(50,591,404,"납품한 재료는 다음 출격에도 유지됩니다.",15,silver);
@@ -59,4 +59,3 @@ public partial class Floodline {
   Caption(882,596,350,"장비창에서 반입하면 휴대할 수 있습니다.",15,silver);
  }
 }
-

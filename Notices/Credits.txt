@@ -12,3 +12,4 @@ GUI icons: Relic and Salvage original generated sheets processed with MotionKit.
 v0.4 - Original generated illustrations (OpenAI image generation): survivor portrait, Kit equipment sheet and Depot artwork. Equipment sheet processed with tools/motion.py.
 v0.6 raiderCall: OpenAI Sound original generated nonverbal vocal effect, mono edit via tools/raider.py. Steps reuse FoleyKit 0.3.0 CC0.
 v0.7 Turbine.png original generated hydroelectric hall background (OpenAI image generation).
+v0.8 Districts, Shelters and Components sprite atlases generated for Extract One with OpenAI image generation.

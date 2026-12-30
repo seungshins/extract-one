@@ -8,12 +8,22 @@ public partial class Floodline{
   var origin=new Vector3((Screen.width-1280*scale)/2,(Screen.height-720*scale)/2);
   var basis=Matrix4x4.TRS(origin,Quaternion.identity,Vector3.one*scale);
   GUI.matrix=basis*Matrix4x4.Translate(new Vector3(Sin(r.time*194)*shake,Cos(r.time*133)*shake*.48f));
-  if(r.plant)Pic("Turbine",-15-r.cam*.28f,-8,1710,795);
+  if(r.district>0)Pic("Districts",-15-r.cam*.27f,r.district==4?-30:-17,1690,750,2,3,r.district-1);
+  else if(r.plant)Pic("Turbine",-15-r.cam*.28f,-8,1710,795);
   else Pic("forest",-15-r.cam*.27f,-8,1690,736);
   for(int i=0;i<46;i++){float px=(i*137+r.time*12+1440-r.cam*.5f)%1440;Box(px,222+(i*77)%360+10*Sin(i+r.time),2,2,gold);}
-  Pic("Ruins3",Raid.Exit-r.cam-111,Ground-209,245,214);
-  if(!r.plant)Pic("Grove1",2145-r.cam,Ground-77,170,84,1,1,0,true);
-  if(!r.plant)Pic("Ruins1",2248-r.cam,Ground-126,141,130,1,1,0,false,new Color(.68f,.76f,.65f));
+  if(r.district>0){
+   float gx=Raid.Exit-r.cam;
+   Box(gx-62,Ground-5,124,5,mint);
+   for(int i=-1;i<=1;i+=2){
+    Box(gx+i*62-4,Ground-174,8,172,ink);
+    Box(gx+i*62-2,Ground-171,4,63,mint);
+   }
+   Box(gx-66,Ground-180,132,9,ink);Box(gx-61,Ground-177,122,3,mint);
+   Pic("Shelters",2250-r.cam,Ground-109,120,120,3,2,5);Box(2284-r.cam,Ground-79,26,12,r.CanCheck?gold:jade);
+  }else Pic("Ruins3",Raid.Exit-r.cam-111,Ground-209,245,214);
+  if(!r.plant&&r.district==0)Pic("Grove1",2145-r.cam,Ground-77,170,84,1,1,0,true);
+  if(!r.plant&&r.district==0)Pic("Ruins1",2248-r.cam,Ground-126,141,130,1,1,0,false,new Color(.68f,.76f,.65f));
   
   for(int i=0;i<3;i++){
    float c=r.cover[i]-r.cam;
@@ -40,7 +50,7 @@ public partial class Floodline{
   if(r.Enemy){
    Actor(true);
    if(r.state==State.Ambush&&r.pattern==2&&r.P<.38f)Cover(r.index,r.C-r.cam);
-   if(r.Live&&(r.Captain||r.life<90&&r.state!=State.Wind)){Box(r.foe-r.cam-36,Ground-220-r.y,72,5,ink);Box(r.foe-r.cam-36,Ground-220-r.y,72*r.life/r.MaxLife,5,red);if(r.Captain)Text(r.foe-r.cam-100,Ground-250-r.y,200,"송전실장  랜달",15,gold);}
+   if(r.Live&&(r.Captain||r.life<90&&r.state!=State.Wind)){Box(r.foe-r.cam-36,Ground-220-r.y,72,5,ink);Box(r.foe-r.cam-36,Ground-220-r.y,72*r.life/r.MaxLife,5,red);if(r.Captain)Text(r.foe-r.cam-100,Ground-250-r.y,200,Raid.Chiefs[r.district],15,gold);}
   }
   if(fx>0){
    int f=(int)((.43f-fx)*45);float q=fxX-r.cam;
@@ -77,6 +87,15 @@ public partial class Floodline{
   GUI.matrix=old;
  }
  void Cover(int i,float c){
+  if(r.district>0){
+   int frame=r.district switch{
+    1=>i==1?0:4,2=>i==1?5:0,3=>i==1?5:1,4=>i==1?3:2,_=>i==1?5:3
+   };
+   float size=frame==0?223:frame==3?207:frame==2?190:178;
+   Box(c-size*.34f,Ground-2,size*.68f,6,new Color(0,0,0,.34f));
+   Pic("Shelters",c-size/2,Ground-size*.91f,size,size,3,2,frame,i==2);
+   return;
+  }
   if(r.plant){
    if(i==1)Pic("Ruins3",c-117,Ground-194,230,199,1,1,0,true,new Color(.72f,.8f,.88f));
    else Pic("Ruins1",c-100,Ground-175,202,179,1,1,0,i==2,new Color(.79f,.89f,.96f));

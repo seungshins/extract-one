@@ -34,7 +34,7 @@ public partial class Floodline{
   Icon(0,19,17,74);
   Text(88,27,163,CeilToInt(Max(0,r.hp))+"  /  100",15,paper,TextAnchor.MiddleLeft);
   if(r.bleed){Icon(4,31,99,35);Text(76,99,215,(r.gear.Count(15)>0?Key(9)+"   지혈":"붕대 없음"),17,paper,TextAnchor.MiddleLeft);}
-  if(r.heal>0)Bar(76,138,120,6,r.heal/2,gold);
+  if(r.heal>0)Bar(76,138,120,6,r.heal/r.Treatment,gold);
   if(r.hidden)Hint("은폐 중",r.x-r.cam,Ground-206,115);
   if(r.blocking)Icon(3,25,151,38);
   Frame(1091,32,99,35);Icon(1,1055,16,67);Text(1113,33,73,r.slots+" / "+r.gear.Capacity,16,paper);
@@ -45,15 +45,17 @@ public partial class Floodline{
   Box(543,41,194,4,night);Box(543,42,194,1,brass);
   for(int i=0;i<4;i++)Stud(543+i*64.7f,43,8,i<=r.index?gold:night);
   Icon(2,523+194*Clamp01(r.x/Raid.Exit),20,41);
-  if(r.plant)Text(477,57,326,"폐수력발전소   /   "+r.Sector,16,paper);
+  if(r.district>0)Text(452,57,376,Raid.Areas[r.district]+"   /   "+r.Sector,16,paper);
+  else if(r.plant)Text(477,57,326,"폐수력발전소   /   "+r.Sector,16,paper);
   if(r.Gate&&!r.won&&r.hp>0){
    Hint(Key(10)+"  길게   ·   발전소 진입 (편도)",640,181,335);
    if(r.crossing>0)Bar(505,220,270,6,r.crossing/.75f,gold);
   }
-  if(r.evac>0){Hint("반출 중   "+(3-r.evac).ToString("0.0"),640,112,196);Bar(548,153,184,5,r.evac/3,mint);}
+  if(r.evac>0){Hint("반출 중   "+(r.ExitSeconds-r.evac).ToString("0.0"),640,112,196);Bar(548,153,184,5,r.evac/r.ExitSeconds,mint);}
   else if(r.WestOpen&&r.x<390)Hint("←  입구 탈출",110,318,156);
+  else if(r.district>0&&r.x>2130)Hint(r.CanCheck?Key(10)+"   "+Raid.Missions[r.district]+(r.inspection>0?"  "+r.inspection.ToString("0.0"):""):r.inspected?"기록 확보   ·   탈출 →":"동쪽 탈출 →",1010,280,260);
   else if(r.CanCheck)Hint(r.inspection>0?"차단기 조사   "+r.inspection.ToString("0.0"):Key(10)+"   차단기 조사",1010,315,216);
-  else if(r.plant&&r.x>2210)Hint("방류 수문 탈출   +2 토큰   →",1060,271,266);
+  else if(r.plant&&r.x>2210)Hint("방류 수문 탈출   →",1060,271,266);
   else if(r.plant&&r.x<300&&r.index==0)Hint("취수구 통과 후 입구 탈출 가능",310,281,305);
   else if(r.x>2210)Hint(r.inspected&&!r.report?"기록 확보   ·   수문 탈출 →":"수문 탈출   →",1070,271,255);
   if(r.active!=null){
@@ -80,7 +82,7 @@ public partial class Floodline{
    Frame(430,248,420,196);
    Text(430,267,420,r.won?"반출 성공":"출격 실패",33,gold);
    Text(430,327,420,r.won?"반출 가치   $ "+r.cash:"전리품 손실   $ "+r.lost,20,paper);
-   if(r.won&&(r.inspected||r.bonus>0))Text(430,354,420,(r.inspected?"차단기 +3   ":"")+(r.bonus>0?"방류 수문 +2   ":"")+"토큰",15,mint);
+   if(r.won&&(r.inspected||r.bonus>0))Text(430,354,420,(r.inspected?"조사 완료   ":"")+"+"+(r.bonus+(r.inspected&&r.district==0?3:0))+" 토큰",15,mint);
    Text(430,385,420,Key(13)+"   창고 확인      "+Key(16)+"   다시 출격",16,mint);
   }
   if(paused)Controls();

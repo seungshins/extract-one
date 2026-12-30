@@ -48,10 +48,12 @@ public sealed partial class Raid {
   if(hunter)hunter=false;else index++;life=MaxLife;flinch=turn=0;follow=false;enemyPace=0;y=0;hidden=false;
   To(index==3?State.Clear:State.Waiting,0);
  }
+ int NextPattern=>district>0?(index==2?2:(district+index+route)%3):
+  plant?(index==0?1:index==1?0:2):index==0?0:1+(index-1+route)%2;
  void Trigger(){
-  pattern=plant?(index==0?1:index==1?0:2):index==0?0:1+(index-1+route)%2;
+  pattern=NextPattern;
   foe=C+(pattern==0?335:pattern==1?185:15);enemyFace=-1;
-  if(Captain)life=MaxLife;
+  life=MaxLife;
   if(pattern==0){To(State.Patrol,4);Sound("bush_rustle",.6f);}
   else{
    start=foe;end=x+113;To(State.Ambush,pattern==1?.78f:.53f);
@@ -98,11 +100,11 @@ public sealed partial class Raid {
   if(k.attack)buffer=.17f;
   if(freeze>0){freeze-=d;return;}
   time+=d;hit-=d;flinch-=d;guard-=d;lockout-=d;step-=d;stepCD-=d;delay-=d;buffer-=d;
-  if(bleed){hp-=d*2;if(hp<=0){Lose();return;}}
+  if(bleed){hp-=d*(Built(23)?1:2);if(hp<=0){Lose();return;}}
   if(PassGate(d,k))return;
   Search(d,k);
   if(k.aid&&gear.Find(15)!=null&&usingItem==null&&bleed&&k.dir==0&&!k.attack&&!k.block&&hit<=0){
-   heal+=d;if(heal>=2){gear.Remove(gear.Find(15));heal=0;bleed=false;Sound("cloth",.6f);}
+   heal+=d;if(heal>=Treatment){gear.Remove(gear.Find(15));heal=0;bleed=false;Sound("cloth",.6f);}
   }else heal=0;
   if(k.evade&&stepCD<=0&&energy>=24&&hit<=0&&swing<=0){
    stepDir=k.dir!=0?k.dir:-face;step=.26f;stepCD=.69f;energy-=24;delay=.54f;Sound("air",.39f);
@@ -111,7 +113,7 @@ public sealed partial class Raid {
     bool burst=k.run&&k.dir!=0&&!k.low&&free&&energy>2&&(!k.block||sprinting);
   exposed=burst?.115f:Max(0,exposed-d);
   if(burst)guard=0;
-  if(k.press&&weapon>=0&&free&&exposed<=0&&lockout<=0){guard=Window;lockout=.43f;Sound("cloth",.33f);}
+  if(k.press&&weapon>=0&&free&&exposed<=0&&lockout<=0){guard=Timing;lockout=.43f;Sound("cloth",.33f);}
   blocking=k.block&&weapon>=0&&free&&exposed<=0;
   if(buffer>0&&free&&guard<=0){
    heavy=state==State.Open&&Range<=175;swing=.42f;buffer=0;blocking=false;
@@ -120,8 +122,8 @@ public sealed partial class Raid {
   if(swing>0){var old=swing;swing-=d;if(old>.26f&&swing<=.26f)Land();}
   bool sneak=active==null&&k.low&&free&&!blocking;
   bool sprint=burst&&!blocking&&swing<=0;sprinting=sprint;
-  if(sprint){energy-=d*15;delay=.36f;}
-  else if(delay<=0)energy=Min(100,energy+d*(blocking?10:26));
+  if(sprint){energy-=d*(Built(16)?10:15);delay=.36f;}
+  else if(delay<=0)energy=Min(100,energy+d*((blocking?10:26)+(Built(8)?5:0)+(Built(21)?5:0)+(Built(34)?8:0)));
   crouch=MoveTowards(crouch,sneak?1:0,d*6);
   brace=MoveTowards(brace,blocking||guard>0?1:0,d*14);
   run=MoveTowards(run,sprint?1:0,d*6);
@@ -147,7 +149,7 @@ public sealed partial class Raid {
     bool west=x<=85&&WestOpen,east=state==State.Clear&&x>=Exit-60;
   if((west||east)&&active==null&&usingItem==null){
    evac+=d;
-   if(evac>=3){won=true;Bank();Sound("train_horn",.48f);return;}
+   if(evac>=ExitSeconds){won=true;Bank();Sound("train_horn",.48f);return;}
   }else evac=0;
   switch(state){
    case State.Waiting:
@@ -156,10 +158,10 @@ public sealed partial class Raid {
      hunter=hunted=true;life=MaxLife;pattern=2;foe=Max(5,x-460);enemyFace=1;
      Sound("twig",.74f);To(State.Chase,0);break;
     }
-    if(x>=C-((plant?index==1:index==0)?170:88)||active!=null&&!active.ground&&Abs(active.pos-C)<225&&searchAge>.65f)Trigger();break;
+    if(x>=C-(NextPattern==0?170:88)||active!=null&&!active.ground&&Abs(active.pos-C)<225&&searchAge>.65f)Trigger();break;
    case State.Patrol:
     foe-=155*d;
-    if(!hidden&&(Range<(sprint?254:sneak?94:174)||k.attack)){To(State.Chase,0);}
+    if(!hidden&&(Range<(sprint?254:sneak?94:174)*(Built(28)?.72f:1)||k.attack)){To(State.Chase,0);}
     else if(foe<C-172&&hidden)Advance(true);
     else if(t<=0)To(State.Chase,0);
     break;
@@ -171,8 +173,8 @@ public sealed partial class Raid {
     enemyFace=x<foe?-1:1;
     if(Range>131)foe=MoveTowards(foe,x,302*d);else Prepare();break;
    case State.Wind:
-    if(!lit&&t<=Window){lit=true;Sound("chime",.68f);Sound("sword_swing",.27f);}
-    if(t>Window)enemyFace=x<foe?-1:1;
+    if(!lit&&t<=Timing){lit=true;Sound("chime",.68f);Sound("sword_swing",.27f);}
+    if(t>Timing)enemyFace=x<foe?-1:1;
     if(t<.18f&&Range>100)foe+=enemyFace*d*188;
     if(t<=0)Strike();break;
    case State.Rest:case State.Open:

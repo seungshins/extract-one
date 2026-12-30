@@ -108,7 +108,7 @@ public partial class Floodline{
   Piece(6,hand,18,16,angle);
   if(wind&&r.lit){
    V tip=hand+blade*115;
-   float pulse=Clamp01(r.t/Raid.Window);
+   float pulse=Clamp01(r.t/r.Timing);
    GUI.matrix=root*Matrix4x4.TRS(hand,Quaternion.Euler(0,0,angle),Vector3.one);
    Box(-4,-112,8,80,new Color(1,.56f,.12f,.4f*pulse));
    Box(0,-112,3,80,new Color(1,.98f,.78f,.85f*pulse));

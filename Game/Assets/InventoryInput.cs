@@ -71,7 +71,7 @@ public partial class Floodline{
    }else if(a.Loaded){Notice("먼저 안쪽 가방을 비워 주세요.");return;}
    else if(index==0){
     if(a.Info.Wearable)ok=r.gear.Toggle(a);
-    else if(a.id>=13){
+    else if(a.id>=13&&a.id<=15){
      ok=r.Use(a);
      if(ok)OpenBag(false);else {Notice("지금은 이 물품을 사용할 필요가 없습니다.");return;}
     }else {Rotate(a);return;}
@@ -90,7 +90,13 @@ public partial class Floodline{
    ShowInside(selectedItem);return;
   }
   if(leftDown&&CloseRect.Contains(mouse)){OpenBag(false);return;}
-  if(leftDown&&StationTab.Contains(mouse)){innerBag=null;Unselect();depot=!depot;alertUntil=0;return;}
+  if(leftDown&&PlanTab.Contains(mouse)){
+   Unselect();innerBag=null;depot=true;planning=!planning;alertUntil=0;
+   planZone=r.district;planId=planZone*6+6;return;
+  }
+  if(planning&&leftDown&&StationTab.Contains(mouse)){depot=planning=false;return;}
+  if(planning){if(leftDown)PlanClick();return;}
+  if(leftDown&&StationTab.Contains(mouse)){planning=false;innerBag=null;Unselect();depot=!depot;alertUntil=0;return;}
   if(depot){if(leftDown)DepotClick();return;}
   if(selectedItem!=null&&!Nested(selectedItem)&&!r.gear.items.Contains(selectedItem)||chosenLoot>=0&&(!IsLoot||r.active.items[chosenLoot]<0))Unselect();
   if(rotate){

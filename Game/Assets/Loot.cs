@@ -52,9 +52,9 @@ public sealed partial class Raid {
  public float searchAge,left,wait,full;
  public Cache active;
  public int weapon=>gear.Worn(Zone.Weapon);
- public int protection=>gear.Worn(Zone.Armor)==9?10:0;
- public int damage=>weapon==11?46:weapon==12?34:12;
- public int counter=>weapon==11?120:weapon==12?104:20;
+ public int protection=>(gear.Worn(Zone.Armor)==9?10:0)+(Built(19)?3:0)+(Built(29)?4:0);
+ public int damage=>(weapon==11?46:weapon==12?34:12)+ExtraDamage;
+ public int counter=>(weapon==11?120:weapon==12?104:20)+(Built(14)?15:0)+(Built(33)?20:0);
  public bool AtCamp=>state==State.Waiting&&index==0&&x<218&&!deployed;
  public bool Busy=>inspection>0||usingItem!=null||left>0||swing>0||hit>0||step>0||heal>0;
  public bool CanEdit=>!Busy&&!won&&hp>0;
@@ -67,7 +67,7 @@ public sealed partial class Raid {
   save=persist;bankKey=prefix;
   if(save)ReadBase();
   if(save)for(int i=0;i<stash.Length;i++){stash[i]=PlayerPrefs.GetInt(bankKey+i);total+=Loadout.Book[i].price*stash[i];}
-  for(int i=0;i<3;i++)caches.Add(new Cache(cover[i]-138,false,i,i==1?8:i==2?0:6-(i+route)%3));
+  FillCaches();
  }
  void SaveBank(){
   if(!save)return;
@@ -99,8 +99,8 @@ public sealed partial class Raid {
  void Lose(){lost=cash;gear.items.Clear();Cancel();}
  void Bank(){
   if(settled||hp<=0)return;
-  settled=true;if(plant&&x>=Exit-60&&state==State.Clear){bonus=2;tokens+=bonus;}
-  if(inspected&&!report){report=true;tokens+=3;}
+  settled=true;Rewards();
+  if(district==0&&inspected&&!report){report=true;tokens+=3;}
   void Store(Loadout bag){
    foreach(var a in bag.items){
     if(!a.issued){stash[a.id]++;total+=a.Info.price;}
@@ -114,7 +114,7 @@ public sealed partial class Raid {
   if(!CanEdit||!gear.items.Contains(a))return false;
   if(a.id==13&&energy<100){energy=Min(100,energy+45);gear.Remove(a);return true;}
   if((a.id==14&&hp<100)||(a.id==15&&bleed)){
-   Cancel();usingItem=a;useTime=a.id==14?5:2;return true;
+   Cancel();usingItem=a;useTime=a.id==14?Healing:Treatment;return true;
   }
   return false;
  }
@@ -124,7 +124,7 @@ public sealed partial class Raid {
   useTime-=d;
   if(useTime>0)return;
   if(gear.Remove(usingItem)){
-   if(usingItem.id==14)hp=Min(100,hp+50);else bleed=false;
+   if(usingItem.id==14)hp=Min(100,hp+(Built(11)?65:50));else bleed=false;
    Sound("cloth",.48f);
   }
   usingItem=null;
@@ -136,7 +136,7 @@ public sealed partial class Raid {
   receiver=to??gear;
   if(!receiver.Receive(id,active.issued||active.free[i],area,px,py,rotate,true)){full=1.3f;return false;}
   destination=area;targetX=px;targetY=py;targetRot=rotate;
-  selected=i;left=wait=.32f+.21f*Loadout.Book[id].Cells;Sound("cloth",.3f);
+  selected=i;left=wait=(.32f+.21f*Loadout.Book[id].Cells)*(Built(22)?.8f:1);Sound("cloth",.3f);
   return true;
  }
  void Search(float d,Keys k){
@@ -147,7 +147,7 @@ public sealed partial class Raid {
   }
   if(k.search){
    if(active!=null){Cancel();return;}
-   active=k.target!=null&&caches.Contains(k.target)&&k.target.Accessible&&Abs(x-k.target.pos)<79?k.target:Near();if(active!=null){left=wait=active.opened?0:active.body?1.65f:2.1f;Sound("cloth",.5f);}
+   active=k.target!=null&&caches.Contains(k.target)&&k.target.Accessible&&Abs(x-k.target.pos)<79?k.target:Near();if(active!=null){left=wait=active.opened?0:(active.body?1.65f:2.1f)*(1-(Built(10)?.15f:0)-(Built(17)?.1f:0)-(Built(32)?.15f:0));Sound("cloth",.5f);}
   }
   if(active==null)return;
   searchAge+=d;
