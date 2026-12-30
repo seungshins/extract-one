@@ -148,21 +148,21 @@ public partial class Floodline{
   ArrangeStash();
   Visit(1);ArrangeStash();Debug.Log("CHECK vault-tier3 "+(pageCount==4?"PASS":"FAIL"));Visit(2);
   mouse=TreeNode(15).center;PlanClick();
-  Debug.Log("CHECK miner-locked "+(workshop&&planId==15&&ExtraNode()==8&&StageIcon(15)==3&&StageIcon(8)==2&&StageIcon(12)==0?"PASS":"FAIL"));
+  Debug.Log("CHECK miner-locked "+(workshop&&planId==15&&Column(8)<Column(15)&&StageIcon(15)==3&&StageIcon(8)==2&&StageIcon(12)==0?"PASS":"FAIL"));
   if(show){
    yield return Shot(1400);
-   planZone=4;planId=25;yield return Shot(1602);
-   planZone=1;planId=9;yield return Shot(1603);
-   planZone=2;planId=15;
+   FocusPlan(25);yield return Shot(1602);
+   FocusPlan(9);yield return Shot(1603);
+   FocusPlan(15);
   }
-  mouse=ExtraLink.center;PlanClick();
+  mouse=NeedRect(2,1).center;PlanClick();
   bool jumped=planId==8&&planZone==1;r.tokens++;
   bool installed=r.Install(8,r.yard[0]);
   Debug.Log("CHECK miner-unlocked "+(jumped&&installed&&r.Ready(15)&&StageIcon(15)==2?"PASS":"FAIL"));
   bool distinct=true;
   for(int k=1;k<=36;k++)distinct&=!Loadout.Book[Raid.Plans[k].part].SaleOnly;
   Debug.Log("CHECK sale-only-separated "+(distinct&&Loadout.Book[49].SaleOnly?"PASS":"FAIL"));
-  planId=15;planZone=2;r.stash[1]=4;r.tokens=1;r.dollars=500;
+  FocusPlan(15);r.stash[1]=4;r.tokens=1;r.dollars=500;
   bool stages=NodeStatus(15)=="납품 가능";
   if(show)yield return Shot(1620);
   r.paid[15]=2;stages&=NodeStatus(15)=="토큰 부족";
@@ -182,14 +182,14 @@ public partial class Floodline{
   ResetRun();home=true;OpenBag(true);planning=depot=true;routeMenu=false;
   bool treeOK=true;
   for(int z=5;z>=0;z--){
-   mouse=ZoneButton(z).center;PlanClick();
+   ScrollPlans(firstColumn[z]-treeLeft);
    for(id=z*6+1;id<=z*6+6;id++){
     mouse=TreeNode(id).center;PlanClick();treeOK&=planId==id&&planZone==z;
    }
    if(show)yield return Shot(1300+z);
   }
   Debug.Log("CHECK tree-36 "+(treeOK?"PASS":"FAIL"));
-  mouse=TreeNode(4).center;PlanClick();
+  ScrollPlans(-99);mouse=TreeNode(4).center;PlanClick();
   if(show)yield return Shot(979);
   ResetRun();OpenBag(true);
   Interact(PlanTab.center,true,false,false,false);

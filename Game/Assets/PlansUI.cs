@@ -4,7 +4,7 @@ public partial class Floodline {
  Rect CheckKit=>new Rect(826,554,186,62);
  Rect GoBare=>new Rect(1024,554,192,62);
  void SelectZone(int z){
-  planZone=z;planId=z*6+1;
+  planZone=z;planId=z*6+1;treeLeft=Mathf.Clamp(firstColumn[z]-1,0,LastScroll);
   for(int priority=0;priority<2;priority++)for(int i=z*6+1;i<=z*6+6;i++){
    if(r.Built(i))continue;
    if(priority==0&&(i==1?!r.Stocked(0)&&!r.Stocked(2):!r.Ready(i)||!r.Stocked(Raid.Plans[i].part)))continue;
@@ -73,34 +73,26 @@ public partial class Floodline {
  }
  int planZone,planId;
  Rect PlanTab=>new Rect(468,39,148,43);
- Rect ZoneButton(int z)=>routeMenu?new Rect(landmarks[z].x-79,landmarks[z].y-39,158,105):new Rect(49+z*198,116,183,47);
+ Rect ZoneButton(int z)=>new Rect(landmarks[z].x-79,landmarks[z].y-39,158,105);
  // Positions are column and row on a five-track switching diagram.
  static readonly int[,] tracks={
-  {2,10,21,13,24,32},{10,11,20,12,14,32},{10,11,12,13,14,32},
-  {10,12,14,20,22,34},{10,11,12,13,14,32},{10,11,12,13,20,30}};
- Rect TreeNode(int id){
-  int n=id==planZone*6?2:tracks[planZone,(id-1)%6];
-  float y=187+87*(n%10);
-  if(id==planZone*6&&ExtraNode()>0){
-   int row=tracks[planZone,(planId-1)%6]%10;
-   y+=row==2?-115:row==1?34:row==3?-34:0;
-  }
-  return new Rect(47+196*(n/10),y,172,76);
+  {2,10,21,13,24,32},{10,11,20,12,14,32},{10,11,12,13,14,22},
+  {10,12,14,20,22,34},{10,11,12,13,14,22},{10,11,12,13,20,30}};
+ static readonly int[] firstColumn={0,4,7,9,12,14};
+ const int LastScroll=13;
+ int treeLeft;
+ bool dragTree;
+ Rect TreeRail=>new Rect(92,610,670,38);
+ int Column(int id){
+  int z=(id-1)/6;
+  return firstColumn[z]+tracks[z,(id-1)%6]/10-(z==0?0:1);
  }
- int ExtraNode(){
-  if(planId<=1)return 0;
-  foreach(string s in Raid.Plans[planId].requires.Split('+','|')){
-   int n=int.Parse(s);if(n<planZone*6)return n;
-  }
-  return 0;
+ Rect TreeNode(int id)=>new Rect(47+196*(Column(id)-treeLeft),184+85*(tracks[(id-1)/6,(id-1)%6]%10),172,76);
+ void FocusPlan(int id){
+  planId=id;planZone=(id-1)/6;treeLeft=Mathf.Clamp(Column(id)-1,0,LastScroll);alertUntil=0;
  }
- Rect ExtraBox{
-  get{
-   var d=TreeNode(planId);
-   return new Rect(47,d.x>400?185:d.y,172,76);
-  }
- }
- Rect ExtraLink=>new Rect(ExtraBox.x,ExtraBox.y+(ExtraBox.y>=443?-33:76),172,32);
+ void ScrollPlans(int delta)=>treeLeft=Mathf.Clamp(treeLeft+delta,0,LastScroll);
+ void SlideTree()=>treeLeft=Mathf.RoundToInt(LastScroll*Mathf.InverseLerp(TreeRail.x+78,TreeRail.xMax-78,mouse.x));
  int StageIcon(int id)=>r.Built(id)?0:r.CanInstall(id)?1:
   id==1||r.Ready(id)&&(id%6!=0||r.Completed(id/6-1))?2:3;
  string NodeStatus(int id){
@@ -115,7 +107,7 @@ public partial class Floodline {
   bool cash=r.dollars<Raid.Labor(id);
   return r.tokens<p.price?(cash?"비용 부족":"토큰 부족"):cash?"시공비 부족":"설치 대기";
  }
- void Node(int id,Rect b,bool extra=false){
+ void Node(int id,Rect b){
   int icon=StageIcon(id);bool selected=id==planId;
   int state=selected||b.Contains(mouse)?2:icon==0?1:0;
   GUI.DrawTextureWithTexCoords(b,art["TreePlates"],new Rect(.01f,1-(state==0?.329f:state==1?.647f:.976f),.98f,.303f));
@@ -123,43 +115,43 @@ public partial class Floodline {
   Caption(b.x+61,b.y+11,105,Raid.Plans[id].name,14,selected?gold:ivory);
   Badge(icon,b.x+58,b.y+40,26);
   Caption(b.x+88,b.y+36,80,NodeStatus(id),13,icon==0?jade:icon==1?gold:icon==2?amber:silver);
-  if(extra){
-   var link=ExtraLink;
-   Control(link,"ACT "+((id-1)/6+1)+"  "+Raid.Areas[(id-1)/6]+"  이동 ›",2,true,13);
-  }
  }
  void Tree(){
-  int start=planZone*6;
-  for(int id=start+1;id<=start+6;id++){
-   if(id==1)continue;
+  void Horizontal(float a,float b,float y,Color ink){
+   a=Mathf.Max(41,a);b=Mathf.Min(809,b);
+   if(a<b)Box(a,y-1,b-a,2,ink);
+  }
+  void Vertical(float x,float a,float b,Color ink){
+   if(x>=41&&x<=809)Box(x-1,Mathf.Min(a,b)-1,2,Mathf.Abs(b-a)+2,ink);
+  }
+  for(int col=0;col<4;col++){
+   int z=5;while(firstColumn[z]>treeLeft+col)z--;
+   if(col>0&&treeLeft+col!=firstColumn[z])continue;
+   int width=Mathf.Min(4-col,(z==5?17:firstColumn[z+1])-treeLeft-col)*196-24;
+   Text(47+col*196,115,width,"ACT "+(z+1)+"    "+Raid.Areas[z],16,gold);
+   Box(47+col*196,149,width,1,brass);
+  }
+  for(int pass=0;pass<2;pass++)for(int id=2;id<=36;id++){
+   if((id==planId)!=(pass==1))continue;
    var dst=TreeNode(id);
    foreach(var term in Raid.Plans[id].requires.Split('+','|')){
-    int from=int.Parse(term);if(from<start)continue;
-    var src=TreeNode(from);
-    Color c=planId==id?gold:r.Built(from)?jade:new Color(.34f,.4f,.39f);
-    float joint=src.xMax+12;
-    Box(src.xMax-4,src.center.y-1,joint-src.xMax+5,2,c);
-    Box(joint-1,Mathf.Min(src.center.y,dst.center.y)-1,2,Mathf.Abs(src.y-dst.y)+2,c);
-    Box(joint,dst.center.y-1,dst.x-joint+5,2,c);
+    int from=int.Parse(term);var src=TreeNode(from);
+    if(src.x>808||dst.xMax<42)continue;
+    Color ink=pass==1?gold:r.Built(from)?jade:new Color(.33f,.4f,.38f);
+    bool far=Column(id)-Column(from)>1;
+    float a=src.xMax+8,b=dst.x-8;
+    float lane=far?157+4*((id-1)%6):dst.center.y;
+    Horizontal(src.xMax-3,a+1,src.center.y,ink);
+    Vertical(a,src.center.y,lane,ink);
+    Horizontal(a,far?b:dst.x+3,lane,ink);
+    if(far){Vertical(b,lane,dst.center.y,ink);Horizontal(b,dst.x+3,dst.center.y,ink);}
    }
   }
-  int extra=ExtraNode();
-  if(extra>0){
-   var target=TreeNode(planId);var b=ExtraBox;
-   Color tint=r.Built(extra)?jade:amber;
-   if(target.x>400){
-    float lane=target.y-11;
-    Box(b.xMax-3,b.center.y-1,11,2,tint);
-    Box(226,lane,2,b.center.y-lane,tint);
-    Box(226,lane,301,2,tint);
-    Box(525,lane,2,13,tint);
-   }else{
-    Box(b.xMax-3,b.center.y-1,target.x-b.xMax+6,2,tint);
-   }
-   Node(extra,b,true);
-  }
-  for(int id=Mathf.Max(1,start);id<=start+6;id++)Node(id,TreeNode(id));
-  Caption(49,619,755,"시설을 눌러 선행 조건 확인    ·    금색 테두리는 선택한 시설                   가동   "+r.BuildCount+" / 36",14,silver);
+  for(int id=1;id<=36;id++)if(Column(id)>=treeLeft&&Column(id)<treeLeft+4)Node(id,TreeNode(id));
+  Control(new Rect(44,610,43,38),"‹",0,treeLeft>0);
+  Control(new Rect(767,610,43,38),"›",0,treeLeft<LastScroll);
+  Surface(TreeRail,3);
+  Control(new Rect(92+514f*treeLeft/LastScroll,611,156,36),"휠  ↔  "+(treeLeft+1)+"–"+(treeLeft+4)+" / 17",2,true,14);
  }
  Rect NeedRect(int count,int i)=>new Rect(826+i*(390f/count),284,390f/count-4,45);
  Rect Dispatch=>new Rect(826,554,390,62);
@@ -179,29 +171,32 @@ public partial class Floodline {
     return;
    }
   }
-  for(int z=0;z<6;z++)if(ZoneButton(z).Contains(mouse)){
+  if(routeMenu)for(int z=0;z<6;z++)if(ZoneButton(z).Contains(mouse)){
    confirmUnarmed=false;SelectZone(z);alertUntil=0;return;
   }
   if(routeMenu){
    if(!Dispatch.Contains(mouse)||!r.AtCamp||results)return;
-   if(!r.Unlocked(planZone)){routeMenu=false;planId=planZone*6;planZone--;return;}
+   if(!r.Unlocked(planZone)){routeMenu=false;FocusPlan(planZone*6);return;}
    if(r.WarnUnarmed){
     if(!confirmUnarmed){confirmUnarmed=true;return;}
     if(CheckKit.Contains(mouse)){OpenBag(true);return;}
     if(!GoBare.Contains(mouse))return;
    }
-   if(r.Choose(planZone)){r.BeginRaid();room=-1;home=false;r.pace=r.stride=0;r.face=1;OpenBag(false);}else Notice("바닥 물품을 회수하고 진행 중인 동작을 마치세요.");
+   if(r.Choose(planZone)){r.BeginRaid();room=-1;home=false;r.pace=r.stride=0;r.face=1;OpenBag(false);StartArrival();}else Notice("바닥 물품을 회수하고 진행 중인 동작을 마치세요.");
    return;
   }
-  for(int n=Mathf.Max(1,planZone*6);n<=planZone*6+6;n++)if(TreeNode(n).Contains(mouse)){
+  if(TreeRail.Contains(mouse)){dragTree=true;SlideTree();return;}
+  if(new Rect(44,610,43,38).Contains(mouse)){ScrollPlans(-1);return;}
+  if(new Rect(767,610,43,38).Contains(mouse)){ScrollPlans(1);return;}
+  for(int n=1;n<=36;n++)if(Column(n)>=treeLeft&&Column(n)<treeLeft+4&&TreeNode(n).Contains(mouse)){
    planId=n;planZone=(n-1)/6;alertUntil=0;return;
   }
   if(planId>1){
-   int other=ExtraNode();
+
    var terms=Raid.Plans[planId].requires.Split('+','|');
-   if(other>0&&(ExtraBox.Contains(mouse)||ExtraLink.Contains(mouse))){planId=other;planZone=(other-1)/6;return;}
+
    for(int i=0;i<terms.Length;i++)if(NeedRect(terms.Length,i).Contains(mouse)){
-    planId=int.Parse(terms[i]);planZone=(planId-1)/6;return;
+    FocusPlan(int.Parse(terms[i]));return;
    }
   }
   if(planId==1&&BuildButton.Contains(mouse)){if(r.powered)StartPlacement(1);else planning=false;return;}
@@ -218,10 +213,7 @@ public partial class Floodline {
   int z=planZone,id=planId;
   bool home=r.AtCamp&&!results,open=r.Unlocked(z),built=r.Built(id),ready=r.Ready(id);
   var p=Raid.Plans[id];
-  for(int i=0;i<6;i++){
-   Rect b=ZoneButton(i);Control(b,"0"+(i+1)+"   "+Raid.Areas[i],i==z?2:0);if(!r.Unlocked(i))Emblem(4,b.xMax-32,b.y+11,23);
-   if(i==z)Signal(6,new Rect(b.x+7,b.y+12,21,23));
-  }
+  Caption(826,118,385,"ACT "+(z+1)+"  "+Raid.Areas[z]+"       가동  "+r.BuildCount+" / 36",16,gold);
   Tree();
   int wingId=Raid.Wing(id),level=r.WingCount(wingId);
   var matrix=GUI.matrix;

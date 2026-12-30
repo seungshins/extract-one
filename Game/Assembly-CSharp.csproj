@@ -92,6 +92,7 @@
     <Compile Include="Assets\Controls.cs" />
     <Compile Include="Assets\Loadout.cs" />
     <Compile Include="Assets\Station.cs" />
+    <Compile Include="Assets\ArrivalFilm.cs" />
     <Compile Include="Assets\YardChecks.cs" />
   </ItemGroup>
   <ItemGroup>

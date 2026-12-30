@@ -9,6 +9,8 @@ public sealed partial class Raid {
   public float hp=84,cool=.6f,warn,flash,alert,hurt,walk;
   public bool moving,seeing,drone;
   public float down;public V push;
+  public float Fall=>down>0?SmoothStep(0,1,(.72f-down)/.29f)*(hp<=0?1:SmoothStep(0,1,down/.28f)):0;
+  public float Tilt=>(push.x>=0?1:-1)*(Fall*83+Max(0,hurt)*45);
   public Watch(float x,float y){pos=anchor=new V(x,y);}
  }
  public static readonly string[] YardNames={"저수지 마당","시장 뒷골목","화물 조차장","주조 야적장","공중 정원뜰","중앙 연산광장"};
@@ -72,7 +74,9 @@ public sealed partial class Raid {
  public readonly Dictionary<Cache,V> sites=new();
  public static readonly V plantDoor=new(extent-110,510),boat=new(120,810),tower=new(1020,347);
  public const float YardZoom=.93f, SightHeight=60;
- public V YardCam=>foot-V.up*SightHeight-new V(640,360)/YardZoom;
+ public V YardCam=>new V(
+  Clamp(foot.x-640/YardZoom,8,extent-1280/YardZoom-8),
+  Clamp(foot.y-SightHeight-360/YardZoom,8,depth-720/YardZoom-8));
  public V YardScreen(V world)=>(world-YardCam)*YardZoom;
  public V YardWorld(V screen)=>YardCam+screen/YardZoom;
  public void Scatter(V at,int a,int b,bool body=false){
@@ -193,12 +197,42 @@ public sealed partial class Raid {
   V q=p+delta;if(ClearSpot(new V(q.x,p.y)))p.x=q.x;if(ClearSpot(new V(p.x,q.y)))p.y=q.y;
   return new V(Clamp(p.x,60,extent-60),Clamp(p.y,136,depth-135));
  }
+ static readonly Dictionary<string,Texture2D> coverArt=new();
+ static readonly float[] propCuts={0,.212f,.381f,.59f,.793f,1};
+ public static void CacheCover(Dictionary<string,Texture2D> textures){
+  foreach(string key in new[]{"Marsh","PumpHouses","YardProps"})coverArt[key]=textures[key];
+ }
+ public (string name,Rect uv,Rect box) CoverSprite(int i){
+  Rect b=walls[i];
+  bool big=i>=8&&i<12||i>=18&&i<=21||i>=28;
+  if(district==0){
+   int f=big?i%4:i%3;bool flip=!big&&i%2==1;
+   var crop=new Rect((f%2+(flip?1:0))*.5f,f/2*.5f,flip?-.5f:.5f,.5f);
+   return (big?"PumpHouses":"Marsh",crop,big?new Rect(b.x-11,b.y-112,b.width+22,b.height+135):
+    new Rect(b.x-5,b.y-(f==0?51:39),b.width+10,b.height+(f==0?68:49)));
+  }
+  int row=district-1;
+  float trim=big?(row==3?.10f:.012f):(row==4?.12f:.023f);
+  var uv=new Rect((big?.5f:0)+trim,propCuts[row],.5f-2*trim,propCuts[row+1]-propCuts[row]);
+  var tex=coverArt["YardProps"];
+  float h=(b.width+14)*uv.height*tex.height/(uv.width*tex.width);
+  return ("YardProps",uv,new Rect(b.x-7,b.yMax+5-h,b.width+14,h));
+ }
+ public bool SolidPixel(int i,V point){
+  var sprite=CoverSprite(i);Rect b=sprite.box,u=sprite.uv;
+  if(!b.Contains(point))return false;
+  return coverArt[sprite.name].GetPixelBilinear(u.x+u.width*(point.x-b.x)/b.width,1-u.y-u.height*(point.y-b.y)/b.height).a>=.52f;
+ }
  public float RayStop(V start,V dir,float max){
-  foreach(var b in walls){
+  for(int i=0;i<walls.Length;i++){
+   Rect b=walls[i];
    float dx=Abs(dir.x)<.0001f?.0001f:dir.x,dy=Abs(dir.y)<.0001f?.0001f:dir.y;
    float x1=(b.x-start.x)/dx,x2=(b.xMax-start.x)/dx,y1=(b.y-start.y)/dy,y2=(b.yMax-start.y)/dy;
    float a=Max(Min(x1,x2),Min(y1,y2)),end=Min(Max(x1,x2),Max(y1,y2));
-   if(end>=a&&a>=0&&a<max)max=a;
+   a=Max(0,a);if(end<a||a>=max)continue;
+   for(float d=a;d<=end&&d<max;d+=.75f){
+    if(SolidPixel(i,start+dir*d-V.up*SightHeight)){max=d;break;}
+   }
   }return max;
  }
  public sealed class Shot {
@@ -231,7 +265,7 @@ public sealed partial class Raid {
   float rad=Sin(rounds*74.21f+time*17)*spread*Deg2Rad;
   V dir=new V(aim.x*Cos(rad)-aim.y*Sin(rad),aim.x*Sin(rad)+aim.y*Cos(rad));
   bloom=Min(7,bloom+ShotKick(id)*1.7f);origin=trace=foot;
-  shots.Add(new Shot(foot,dir,Arsenal.Model(id),ShotDamage(id),ShotRange(id)));
+  shots.Add(new Shot(foot-V.up*17,dir,Arsenal.Model(id),ShotDamage(id),ShotRange(id)));
   foreach(var e in watchers)if(V.Distance(e.pos,foot)<(id<0?135:Arsenal.Model(id)==5?190:630)){e.alert=5;e.last=foot;}
   Sound(Arsenal.Model(id) switch{-1=>"air",5=>"air",0=>"yardCrack",2=>"yardSide",3=>"yardHunt",4=>"yardPulse",_=>"yardBurst"},.8f);
  }
@@ -255,7 +289,31 @@ public sealed partial class Raid {
     dist=near;return true;
    }
    Watch target=null;
-   if(!s.hostile)foreach(var e in watchers)if(e!=s.pierced&&e.hp>0&&Hit(e.pos,24))target=e;
+   if(!s.hostile)foreach(var e in watchers){
+    if(e==s.pierced||e.hp<=0||(e.pos-s.p).sqrMagnitude>(travel+155)*(travel+155))continue;
+    if(e.drone||e==command){
+     if(Hit(e.pos+V.up*(e.drone&&signalOff?56:5),e.drone?25:41))target=e;
+     continue;
+    }
+    var turn=Quaternion.Euler(0,0,e.Tilt);
+    V At(float x,float y)=>e.pos+V.up*SightHeight+(V)(turn*new V(x,y));
+    float hip=-50+25*e.Fall;
+    bool struck=Hit(At(0,hip-44),14);
+    struck|=Hit(At(0,hip-26),16);
+    struck|=Hit(At(0,hip-10),16);
+    struck|=Hit(At(0,hip),13);
+    float phase=e.walk*.056f;
+    V heading=((e.warn>0?e.line:e.alert>0?e.last:e.anchor)-e.pos).normalized;
+    if(heading.sqrMagnitude<.1f)heading=V.right;
+    for(int leg=-1;leg<=1;leg+=2){
+     float x=leg*(e.moving?6.8f+heading.x*Sin(phase)*17:11)+leg*9*e.Fall;
+     float y=e.moving?-3.4f+leg*heading.y*Sin(phase)*6-Max(0,leg*Cos(phase))*11:-5;
+     struck|=Hit(At(x,y),8);
+     struck|=Hit(At(x*.83f,Lerp(y,hip,.32f)),9);
+     struck|=Hit(At(x*.58f,Lerp(y,hip,.65f)),10);
+    }
+    if(struck)target=e;
+   }
    bool player=s.hostile&&step<=0&&Hit(foot,22);
    s.p+=s.dir*dist;s.left-=dist;s.flown+=dist;
    if(target==null&&!player&&!wall&&s.left>.01f)continue;
@@ -342,7 +400,7 @@ public sealed partial class Raid {
   if(venting||shine<=0)heat=Max(0,heat-dt*(venting?.49f:.34f));
   if(heat<=.2f)venting=false;
   entry-=dt;cd-=dt;shine-=dt;bloom=Max(0,bloom-dt*4);markHit-=dt;buffer=0;
-  if(k.cursor.sqrMagnitude>0)aim=(k.cursor-foot+V.up*SightHeight).normalized;
+  if(k.cursor.sqrMagnitude>0)aim=(k.cursor-foot+V.up*(SightHeight+17)).normalized;
   V input=V.ClampMagnitude(new V(k.dir,k.vertical),1);
   if(input.sqrMagnitude>0){k.dir=1;Cancel();}
   if(usingItem!=null)Treat(dt,k);
@@ -371,7 +429,7 @@ public sealed partial class Raid {
     else if(marks>=2){rescueCall=!rescueCall;confirm=0;Sound("forgeClick",.4f);}
    }
    else if((k.search||input.x>0&&!k.attack&&V.Distance(foot,plantDoor)<56)&&k.target==null&&V.Distance(foot,plantDoor)<82&&active==null&&CanEdit){FromOutside();return;}
-   else if(k.search){active=k.target??YardCache(foot);if(active!=null){left=wait=active.opened?0:1.1f;Sound(active.opened?"itemTurn":"pocketOpen",active.opened?.16f:.34f);}}
+   else if(k.search){active=k.target??YardCache(foot);if(active!=null){left=wait=SearchSeconds(active);Sound(active.opened?"itemTurn":"pocketOpen",active.opened?.16f:.34f);}}
    else if(k.attack&&active==null)Shoot(k.block);
   }
   if(active!=null&&left>0){left=Max(0,left-dt);if(left==0){active.opened=true;Sound("itemClink",.19f);}}

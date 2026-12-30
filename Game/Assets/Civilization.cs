@@ -31,7 +31,7 @@ public sealed partial class Raid {
   new("이식실","18+11",7,4,2,"근접 공격력 +7"),
   new("냉각탑","18",7,17,2,"기력 회복 +5"),
   new("동력가방","19+16",8,1,3,"수색 시간 20% 단축"),
-  new("자동수술대","20",8,3,2,"출혈 속도 절반"),
+  new("자동수술대","20",8,3,2,"출혈 지속 20초 → 10초"),
   new("동력로","21",10,2,3,"상층 출격"),
   new("광학병기대","24+13",9,18,2,"근접 공격력 +8"),
   new("망막공방","24+20",9,18,1,"패링 허용 +0.04초"),
@@ -245,6 +245,9 @@ public sealed partial class Raid {
   SaveBank();return true;
  }
  public float Timing=>Window+(implant==1?.025f:0)+(Built(26)?.04f:0);
+ public int SearchBonus=>(Built(10)?15:0)+(Built(17)?10:0)+(Built(32)?15:0)+(Built(22)?20:0);
+ public float SearchSeconds(Cache c)=>c.opened?0:(outdoor?1.1f:c.body?1.65f:2.1f)*(100-SearchBonus)/100f;
+ public float BleedDuration=>Built(23)?10:20;
  public float Treatment=>Built(5)?1.5f:2;
  public float Healing=>Built(4)?4:5;
  public int ExtraDamage=>(training==1?Skill*2:0)+(Built(3)?4:0)+(Built(9)?4:0)+(Built(13)?5:0)+(Built(20)?7:0)+(Built(25)?8:0)+(Built(31)?10:0);

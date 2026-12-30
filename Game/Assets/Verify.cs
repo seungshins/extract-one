@@ -4,10 +4,46 @@ using State=Raid.State;
 public partial class Floodline{
  IEnumerator Test(){
   if(show)yield return new WaitForSecondsRealtime(.46f);
+  if(System.Array.IndexOf(System.Environment.GetCommandLineArgs(),"-chapterReel")>=0){
+   Screen.SetResolution(960,540,FullScreenMode.FullScreenWindow);
+   yield return new WaitForSecondsRealtime(1);
+   Screen.SetResolution(1920,1080,FullScreenMode.FullScreenWindow);
+   yield return new WaitForSecondsRealtime(1);
+   var path=System.IO.Path.Combine(Application.temporaryCachePath,"ExtractOneReel");
+   System.IO.Directory.CreateDirectory(path);
+   Debug.Log("REEL "+path);
+   var frame=new Texture2D(Screen.width,Screen.height,TextureFormat.RGB24,false);
+   for(int z=0;z<6;z++){
+    ResetRun();r.district=z;
+    for(int i=0;i<192;i++){
+     actTime=i/24f;yield return new WaitForEndOfFrame();
+     frame.ReadPixels(new Rect(0,0,Screen.width,Screen.height),0,0,false);
+     if(i==30&&frame.GetPixel(0,0)==frame.GetPixel(Screen.width/2,Screen.height/2)&&frame.GetPixel(0,0)==frame.GetPixel(Screen.width/4,Screen.height/2)){
+      Debug.LogError("REEL blank");Application.Quit(2);yield break;
+     }
+     System.IO.File.WriteAllBytes(System.IO.Path.Combine(path,(z*192+i).ToString("D4")+".jpg"),frame.EncodeToJPG(93));
+    }
+   }
+   Destroy(frame);Debug.Log("REEL complete");Application.Quit();yield break;
+  }
   var k=new Raid.Keys();
   void Step(int count=1){for(int i=0;i<count;i++){Fade(.016f);r.Tick(.016f,k);}}
   void Check(string name,bool ok){Debug.Log("CHECK "+name+" "+(ok?"PASS":"FAIL"));}
   string videoKey="qa.video."+System.Guid.NewGuid()+".";
+  BeginDisplay();
+  mouse=MixTrack(1).center;ScreenInput(true);
+  Check("mix-preview",mix[1]==50);
+  CancelDisplay();Check("mix-cancel",mix[1]==baseMix[1]);
+  for(int i=0;i<5;i++)mix[i]=i*20;
+  SaveMix(videoKey);baseMix.CopyTo(mix,0);ReadMix(videoKey);
+  Check("mix-restore",mix[0]==0&&mix[1]==20&&mix[2]==40&&mix[3]==60&&mix[4]==80);
+  for(int i=0;i<5;i++)PlayerPrefs.DeleteKey(videoKey+i);
+  BeginDisplay();mouse=MixDefault.center;ScreenInput(true);
+  Check("mix-defaults",mix[0]==100&&mix[1]==80&&mix[4]==100);
+  var beforeSize=new Vector2Int(Screen.width,Screen.height);
+  mouse=VideoButton(1).center;ScreenInput(true);
+  Check("mix-size",beforeSize==new Vector2Int(Screen.width,Screen.height)&&!displayMenu);
+  baseMix.CopyTo(mix,0);ApplyMaster();
   var fresh=ReadVideo(videoKey);
   Check("video-default",!fresh.full&&fresh.size==new Vector2Int(1920,1080)&&fresh.scale==100);
   SaveVideo(videoKey,new Vector2Int(2560,1440),true,85);

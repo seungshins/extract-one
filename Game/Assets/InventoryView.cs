@@ -286,7 +286,7 @@ public partial class Floodline {
     if(r.active.mine[i]){Box(b.x,b.yMax-23,48,23,ink);Caption(b.x+9,b.yMax-26,47,"보관",13,mint);}
    }
    if(r.left>0){
-    Caption(882,364,328,"물품 확인 중",15,amber);
+    Caption(882,364,210,r.SearchBonus>0?"물품 확인   −"+r.SearchBonus+"%":"물품 확인 중",15,amber);
     Caption(1080,364,132,r.left.ToString("0.0")+"초",15,silver,TextAnchor.MiddleRight);
     Bar(882,395,330,5,1-r.left/r.wait,amber);
    }else Caption(882,365,336,"클릭 획득  ·  두 번 장착  ·  끌어서 교환",15,silver);

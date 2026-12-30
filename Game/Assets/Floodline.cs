@@ -18,7 +18,7 @@ public partial class Floodline:MonoBehaviour {
   if(qa||muted)return;
   lineIndex=i;broadcast.clip=clips["Overseer"+i];
   broadcast.panStereo=Direction(r.foe-r.x)*.64f;
-  broadcast.volume=.82f;broadcast.Play();
+  broadcast.volume=.82f*Level(4);broadcast.Play();
  }
  void LateUpdate(){
   if(qa)return;
@@ -26,7 +26,7 @@ public partial class Floodline:MonoBehaviour {
   if(paused){broadcast.Pause();return;}
   broadcast.UnPause();
   bool quiet=r.state==State.Wind&&r.t<.45f||fx>0;
-  broadcast.volume=MoveTowards(broadcast.volume,quiet?.14f:.82f,Time.deltaTime*7);
+  broadcast.volume=MoveTowards(broadcast.volume,(quiet?.14f:.82f)*Level(4),Time.deltaTime*7);
  }
  AudioSource[] voices=new AudioSource[12];int voice;
  Raid r;bool muted,paused,qa,show,inventory;
@@ -43,6 +43,7 @@ public partial class Floodline:MonoBehaviour {
    font=Font.CreateDynamicFontFromOSFont(new[]{"Apple SD Gothic Neo","Malgun Gothic","Arial"},28);
   }
   foreach(var a in Resources.LoadAll<Texture2D>(""))art[a.name]=a;
+  Raid.CacheCover(art);
   foreach(string atlas in new[]{"Detonation","ContactFX"}){
    var tex=art[atlas];
    if(!tex.isReadable)continue;
@@ -68,11 +69,12 @@ public partial class Floodline:MonoBehaviour {
   }
 
   travelMode=qa?0:Clamp(PlayerPrefs.GetInt(TravelKey),0,2);
+  if(!qa)ReadMix("sound.");
   LoadBindings();ResetRun();if(qa)StartCoroutine(Test());
  }
  void ResetRun(){
   r=new Raid(qa?0:Random.Range(0,600),qa);r.Load(!qa);broadcast.Stop();r.taunt=Speak;r.cue=Sound;r.effect=Impact;r.damaged=DismissInventory;
-  forkOpen=false;contract=0;journey=0;passage=0;
+  prologue=false;actTime=-1;forkOpen=false;contract=0;journey=0;passage=0;
   unarmedTip=arrivalTag=0;suggestLayout=false;placing=placed=0;room=-1;home=!qa;arrival=0;walkTo=-1;position=new V(640,459);
   paused=false;OpenBag(false);fx=shake=flash=duck=0;
  }
@@ -92,7 +94,7 @@ public partial class Floodline:MonoBehaviour {
   if(inventory&&id=="cloth")gain*=.35f;
   if(id=="raiderCall")duck=.65f;
   if(step){v.pitch*=.9f;duck=Max(duck,.34f);}
-  v.PlayOneShot(clips[id],gain);
+  v.PlayOneShot(clips[id],gain*Level(2));
   if(id=="chime"||id=="twig")duck=.44f;
  }
  void Impact(string id,float pos,float stop){
@@ -246,14 +248,26 @@ public partial class Floodline:MonoBehaviour {
   if(qa)return;
   hush-=Time.unscaledDeltaTime;
   bool engaged=!home&&(r.outdoor?r.shine>0||r.salvo>0||r.shots.Count>0:r.Enemy);
-  float music=paused?.025f:hush>0||duck>0?.032f:engaged?.061f:inventory?.087f:home?.17f:.13f;
-  score.volume=MoveTowards(score.volume,music,Time.unscaledDeltaTime*(music<score.volume?1.4f:.085f));
+  float music=Level(1)*(displayMenu?.42f:paused?.12f:hush>0||duck>0?.10f:engaged?.29f:inventory?.26f:home?.46f:.39f);
+  var track=clips[home?"AfterRain":prologue?"Overture":"Battle"+r.district];
+  if(prologue)music=Level(1)*.63f;
+  if(score.clip!=track){
+   score.volume=MoveTowards(score.volume,0,Time.unscaledDeltaTime*2);
+   if(score.volume<=0){score.clip=track;score.Play();}
+   music=0;
+  }else if(displayMenu)score.volume=music;
+  score.volume=MoveTowards(score.volume,music,Time.unscaledDeltaTime*(music<score.volume?1.4f:.52f));
   var bed=clips[EnvironmentClip];
   bool transition=ambient.clip!=bed;
   float volume=transition?0:paused||duck>0?.022f:inventory?.045f:home?.08f:r.district==4?.085f:.16f;
+  volume=Level(3)*(displayMenu&&!transition?.16f:volume);
   ambient.volume=MoveTowards(ambient.volume,volume,Time.unscaledDeltaTime*.58f);
   if(transition&&ambient.volume<=0){ambient.clip=bed;ambient.Play();}
   ambient.pitch=home?1:r.district==4?1.22f:r.plant?.86f:1;
+  if(actTime>=0){
+   AdvanceArrival(Time.unscaledDeltaTime,Input.GetKeyDown(KeyCode.Escape)||Input.GetKeyDown(KeyCode.Space));
+   return;
+  }
   if(home&&placing!=0){PlacementInput();return;}
   if(home&&r.injured){RecoveryInput();return;}
   if(results&&!paused){

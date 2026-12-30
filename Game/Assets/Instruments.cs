@@ -30,16 +30,20 @@ public partial class Floodline{
   Label(b.x,b.center.y-(size+15)/2f,b.width,label,size,!enabled?silver*.83f:tile==1||tile==2?night:hot?gold:ivory);
  }
  bool wiping;
- Rect ResetTab=>new Rect(700,72,153,40);
+ bool resetPage;
+ Rect KeyTab=>new Rect(258,68,211,45);
+ Rect ResetTab=>new Rect(815,68,207,45);
+ Rect ResetAction=>new Rect(652,474,260,52);
+ Rect ResetBack=>new Rect(368,474,260,52);
  void ResetPrompt(){
   Surface(new Rect(325,201,630,309),0,23);
   Emblem(11,360,235,60);Text(435,240,447,"게임 진행을 초기화할까요?",25,gold);
   Text(345,312,590,"현재 출격, 창고, 재화, 임무와 시설 기록이 모두 삭제됩니다.",17,paper);
-  Text(345,355,590,"키와 화면 설정은 유지됩니다. 삭제 후 복구할 수 없습니다.",16,silver);
+  Text(345,355,590,"키·화면·소리 설정은 유지됩니다. 삭제 후 복구할 수 없습니다.",16,silver);
   Control(KeepRun,"취소",2);Control(LeaveRun,"진행 기록 삭제",1);
  }
  void ResetInput(bool click,bool cancel){
   if(cancel||click&&KeepRun.Contains(mouse)){wiping=false;return;}
-  if(click&&LeaveRun.Contains(mouse)){wiping=false;r.ResetProgress();ResetRun();}
+  if(click&&LeaveRun.Contains(mouse)){wiping=resetPage=false;r.ResetProgress();ResetRun();}
  }
 }

@@ -2,9 +2,9 @@ using UnityEngine;
 using static UnityEngine.Mathf;
 using State=Raid.State;
 public partial class Floodline{
- bool SkyDock=>r.Deep&&r.district>=4;
+ bool SkyDock=>r.district==4||r.Deep&&r.district==5;
  void DrawDock(float scroll,float floorScroll){
-  string panorama=r.district==5?"CoreHall":"SkyDock";var tex=art[panorama];
+  string panorama=r.district==4?(r.Deep?"SkyDock":"SkyGarden"):r.district==5&&r.Deep?"CoreHall":"Horizon"+(r.district==5?8:r.district*2+(r.plant?1:0));var tex=art[panorama];
   const float height=742,top=-14;
   float width=height*tex.width/tex.height;
   float left=-Mathf.Clamp(scroll,0,Mathf.Max(0,width-1280));
@@ -20,29 +20,6 @@ public partial class Floodline{
     new Rect(i%2==0?.07f:.93f,0,i%2==0?.86f:-.86f,(top+height-split)/height));
   }
  }
- void GroundStrip(float span){
-  bool zone=r.district>0&&!r.Hall,turbine=r.district==0&&r.plant;
-  int cols=zone?2:1,rows=zone?3:1,frame=zone?r.district-1:0;
-  float height=turbine?795:zone?750:736;
-  float top=zone?(r.district==4?-30:-17):-8;
-  var atlas=SceneArt(r.Hall?"TollHall":zone?"Districts":turbine?"Turbine":"forest");
-  if(r.Deep){atlas=art["DeepZones"];frame=r.district-2;rows=2;top=r.district<4?-36:-6;height=r.district<4?760:808;}
-  // Mirror a safe interior crop. The world-space contact line stays at Ground at every zoom.
-  const float w=1450;
-  for(int i=0;i<3;i++){
-   float x=i*w-r.cam;
-   if(x+w<0||x>1280*span)continue;
-   for(int j=0;j<=6;j++){
-    float y=Ground-10+j*2,h=j==6?126*span-2:2;
-    float srcH=j==6?124:2;
-    GUI.color=new Color(1,1,1,(j+1)/7f);
-    float u=(frame%cols+.07f+(i%2)*.86f)/cols;
-    float v=1-(frame/cols+(y-top+srcH)/height)/rows;
-    GUI.DrawTextureWithTexCoords(new Rect(x,y,w,h),atlas,new Rect(u,v,(i%2==0?1:-1)*.86f/cols,srcH/height/rows));
-   }
-  }
-  GUI.color=Color.white;
- }
  bool combatSheet;
  bool suitSheet,gaitSheet;
  void OnGUI(){
@@ -51,6 +28,7 @@ public partial class Floodline{
   var origin=new Vector3((Screen.width-1280*scale)/2,(Screen.height-720*scale)/2);
   var basis=Matrix4x4.TRS(origin,Quaternion.identity,Vector3.one*scale);
   GUI.matrix=basis*Matrix4x4.Translate(new Vector3(Sin(r.time*194)*shake,Cos(r.time*133)*shake*.48f));
+  if(actTime>=0){GUI.matrix=basis;ArrivalFilm();GUI.matrix=Matrix4x4.identity;return;}
   if(suitSheet){
    Box(0,0,1280,720,new Color(.12f,.15f,.16f));
    int[] suits={10,9,23,25,24};
@@ -108,15 +86,9 @@ public partial class Floodline{
    if(origin.y>0){Box(0,0,Screen.width,origin.y,Color.black);Box(0,Screen.height-origin.y,Screen.width,origin.y,Color.black);}
    return;
   }
-  if(StripName!=null)Strip(15+r.cam*.27f);
-  else if(SkyDock)DrawDock(15+r.cam*.27f,r.cam/span);
-  else if(r.Deep)Pic("DeepZones",-15-r.cam*.27f,r.district<4?-36:-6,1690,r.district<4?760:808,2,2,r.district-2);
-  else if(r.Hall)Pic("TollHall",-15-r.cam*.27f,-8,1690,736);
-  else if(r.district>0)Pic("Districts",-15-r.cam*.27f,r.district==4?-30:-17,1690,750,2,3,r.district-1);
-  else if(r.plant)Pic("Turbine",-15-r.cam*.28f,-8,1710,795);
-  else Pic("forest",-15-r.cam*.27f,-8,1690,736);
+  DrawDock(15+r.cam*.27f,r.cam/span);
   GUI.matrix=GUI.matrix*Matrix4x4.TRS(new Vector3(0,Ground*(1-1/span)),Quaternion.identity,Vector3.one/span);
-  if(!SkyDock&&StripName==null)GroundStrip(span);
+
   if(r.district>0){
    float gx=Raid.Exit-r.cam;
    Pic("EvacGate",gx-92,Ground-205,184,211);

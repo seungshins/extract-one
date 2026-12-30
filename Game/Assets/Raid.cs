@@ -169,7 +169,7 @@ public sealed partial class Raid {
    Sound("guardWood",.61f);FX("block",mid,.041f);
   }else{
    if(Captain&&!plant&&district==1)bell=true;
-   if(!follow)To(State.Rest,2.15f);Cancel();hp-=(slam?46:38)-protection;bleed=true;bleedLeft=20;aidBuffer=heal=0;hit=.36f;buffer=swing=guard=0;
+   if(!follow)To(State.Rest,2.15f);Cancel();hp-=(slam?46:38)-protection;bleed=true;bleedLeft=BleedDuration;aidBuffer=heal=0;hit=.36f;buffer=swing=guard=0;
    x=Max(55,x+enemyFace*23);Sound("mace_hit",.83f);Sound("cutBody",.48f);
    damaged?.Invoke();FX("hurt",x,.063f);if(hp<=0)Lose();
   }
@@ -199,7 +199,7 @@ public sealed partial class Raid {
   time+=d;hit-=d;flinch-=d;guard-=d;lockout-=d;step-=d;stepCD-=d;delay-=d;buffer-=d;
   if(recovery>0){hp=Min(100,hp+Min(d,recovery)*4);recovery=Max(0,recovery-d);}
   if(bleed){
-   hp-=Min(d,bleedLeft)*(Built(23)?.3f:.6f);bleedLeft-=d;
+   hp-=Min(d,bleedLeft)*.6f;bleedLeft-=d;
    if(hp<=0){Lose();return;}
    if(bleedLeft<=0){bleed=false;heal=aidBuffer=0;if(usingItem?.id==15)Cancel();}
   }

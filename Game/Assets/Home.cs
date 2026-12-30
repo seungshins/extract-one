@@ -14,6 +14,13 @@ public partial class Floodline{
  }
  int room=-1,roomGoal;
  V roomFeet,roomCursor;
+ Rect PlazaExit=>new Rect(518,634,244,58);
+ Rect Door(int g)=>new Rect(r.yard[g].x-65,r.yard[g].y-19,130,39);
+ int DoorAt(V p){
+  for(int g=0;g<6;g++)if(r.WingCount(g)>0&&Door(g).Contains(p))return g;
+  return -1;
+ }
+ bool ByStairs=>roomFeet.y>=555&&Mathf.Abs(roomFeet.x-640)<115;
  void EnterRoom(int wing){
   room=wing;roomGoal=0;walkTo=-1;roomFeet=new V(640,580);r.pace=r.run=0;
  }
@@ -32,21 +39,23 @@ public partial class Floodline{
  }
  void WalkRoom(float dt,V dir,V cursor,bool click,bool use,bool sprint){
   roomCursor=cursor;
-  if(click)roomGoal=new Rect(520,615,240,105).Contains(cursor)?-1:RoomFocus(cursor,false);
+  if(click&&(PlazaExit.Contains(cursor)||cursor.y>=610&&Mathf.Abs(cursor.x-640)<105)||use&&ByStairs){
+   ExitRoom();return;
+  }
+  if(click)roomGoal=RoomFocus(cursor,false);
   if(dir!=V.zero)roomGoal=0;
   int id=RoomFocus(roomFeet,true);
   if(use&&id>0)roomGoal=id;
   if(roomGoal!=0){
-   V gap=(roomGoal<0?new V(640,655):Machine(roomGoal)+new V(0,46))-roomFeet;
+   V gap=Machine(roomGoal)+new V(0,46)-roomFeet;
    if(gap.magnitude<16){
-    if(roomGoal<0){ExitRoom();return;}
-    Visit(2);planning=true;planId=roomGoal;planZone=(planId-1)/6;roomGoal=0;r.pace=r.run=0;return;
+    Visit(2);planning=true;FocusPlan(roomGoal);roomGoal=0;r.pace=r.run=0;return;
    }
    dir=gap.normalized;
   }
   V old=roomFeet;
   roomFeet+=dir*dt*(sprint?380:250);
-  if(roomFeet.y>=635&&Mathf.Abs(roomFeet.x-640)<100){ExitRoom();return;}
+  if(dir.y>0&&roomFeet.y>=625&&Mathf.Abs(roomFeet.x-640)<105){ExitRoom();return;}
   roomFeet.x=Mathf.Clamp(roomFeet.x,135,1145);roomFeet.y=Mathf.Clamp(roomFeet.y,395,632);
   if(dir.x!=0)r.face=dir.x>0?1:-1;
   r.pace=Mathf.MoveTowards(r.pace,dir.magnitude,dt*10);
@@ -67,7 +76,7 @@ public partial class Floodline{
   Text(464,31,352,Raid.Wings[room]+"    "+r.WingCount(room)+" / 6",19,paper);
   int focus=hot>0?hot:near;
   if(focus>0)Hint((focus==near?Key(10)+"   ":"")+Raid.Plans[focus].name,Machine(focus).x,183,185);
-  if(roomFeet.y>535||roomCursor.y>615)Hint("폐역 광장  ↓",640,658,165);
+  Control(PlazaExit,(ByStairs?Key(10)+"    ":"")+"폐역 광장으로  ↓",PlazaExit.Contains(roomCursor)?2:0,true,18);
  }
  void WalkHome(){
   float dt=Mathf.Min(.05f,Time.deltaTime);
@@ -78,7 +87,12 @@ public partial class Floodline{
   var cursor=CursorInField(Input.mousePosition,Screen.width,Screen.height);
   if(room>=0){WalkRoom(dt,dir,cursor,Input.GetMouseButtonDown(0),Down(10),Held(2));return;}
   int wing=WingAt(cursor);
-  if(wing>=0&&Input.GetMouseButtonDown(0)){EnterRoom(wing);return;}
+  int door=DoorAt(cursor);
+  if(Input.GetMouseButtonDown(0)){
+   if(door>=0){EnterRoom(door);return;}
+   if(wing>=0){walkTo=-1;return;}
+  }
+  if(door>=0)wing=door;
   if(wing>=0&&Input.GetMouseButtonDown(1)){
    for(int id=36;id>0;id--)if(r.Built(id)&&Raid.Wing(id)==wing){StartPlacement(id);return;}
   }
@@ -160,7 +174,7 @@ public partial class Floodline{
  }
  void PlacementInput(){
   if(Input.GetKeyDown(KeyCode.Escape)||Input.GetMouseButtonDown(1)){
-   int id=placing;placing=0;suggestLayout=false;Visit(2);planning=id!=1||r.powered;planZone=(id-1)/6;planId=id;return;
+   int id=placing;placing=0;suggestLayout=false;Visit(2);planning=id!=1||r.powered;FocusPlan(id);return;
   }
   if(Input.GetKeyDown(KeyCode.Return)){ConfirmSite(suggestLayout?Raid.Layout[Raid.Wing(placing)]:r.SnapSite(placing,r.yard[Raid.Wing(placing)]));return;}
   if(Input.GetKeyDown(KeyCode.R)){suggestLayout=!suggestLayout;return;}
@@ -248,10 +262,15 @@ public partial class Floodline{
    Surface(new Rect(259,24,762,52),0);
    Text(259,34,762,suggestLayout?"전체 자동 정돈   ·   클릭 또는 Enter 확정    /    R 수동 배치    /    우클릭 취소":Raid.Wings[held]+"   /   "+(valid?"클릭 배치   ·   Enter 가까운 빈자리":"좌우 마당의 빈 공간 선택")+"    ·    R 추천 배치    ·    우클릭 취소",17,valid?jade:paper);
   }else{
-   int focus=WingAt(cursor);
+   int focus=DoorAt(cursor);
+   for(int g=0;g<6;g++)if(r.WingCount(g)>0){
+    var sign=Door(g);
+    Control(sign,Raid.Wings[g]+"  ›",focus==g?2:0,true,15);
+   }
+   if(focus<0)focus=WingAt(cursor);
    if(focus>=0&&arrivalTag<=Time.unscaledTime){
     Surface(new Rect(371,24,492,52),0);
-    Text(371,34,492,Raid.Wings[focus]+"    "+r.WingCount(focus)+" / 6     ·     입장  ·  우클릭 이동",17,paper);
+    Text(371,34,492,Raid.Wings[focus]+"    "+r.WingCount(focus)+" / 6     ·     명판 클릭 입장  ·  우클릭 이동",17,paper);
    }
   }
  }

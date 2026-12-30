@@ -3,24 +3,6 @@ using V=UnityEngine.Vector2;
 using static UnityEngine.Mathf;
 
 public partial class Floodline {
- string StripName=>SkyDock||r.Hall?null:r.district==0?r.plant?"DeepStrip":null:r.Deep?r.district==5?"HighStrip":"DeepStrip":r.district<=3?"EastStrip":"HighStrip";
- void Strip(float scroll){
-  int panel=r.district==0?2:r.Deep?r.district==5?2:r.district-2:r.district<=3?r.district-1:r.district-4;
-  var tex=SceneArt(StripName);
-  float v=panel==0?0:panel==1?.334f:.667f;
-  float bottom=panel==0?.329f:panel==1?.659f:.996f;
-  if(StripName=="DeepStrip"){v=panel==0?0:panel==1?.33f:.666f;bottom=panel==0?.323f:panel==1?.658f:.996f;}
-  v+=.008f;bottom-=.009f;
-  float h=760,w=h*tex.width/(tex.height*(bottom-v));
-  GUI.DrawTextureWithTexCoords(new Rect(-Clamp(scroll,10,w-1292),-23,w,h),tex,new Rect(.003f,1-bottom,.994f,bottom-v));
-  if(r.won)return;
-  float unit=w*.8f;
-  for(int i=0;i<3;i++){
-   float x=i*unit-r.cam/WorldSpan;
-   if(x>1280||x+unit<0)continue;
-   GUI.DrawTextureWithTexCoords(new Rect(x,599,unit,138),tex,new Rect(i%2==0?.1f:.9f,1-bottom,i%2==0?.8f:-.8f,138/h*(bottom-v)));
-  }
- }
  void Streak(V a,V b,float size,Color c){
   V d=b-a;var old=GUI.matrix;
   GUI.matrix=old*Matrix4x4.TRS(a,Quaternion.Euler(0,0,Atan2(d.y,d.x)*Rad2Deg),Vector3.one);
@@ -98,30 +80,8 @@ public partial class Floodline {
    Pic("Marsh",tx-38,-96+Sin(j*8)*32,218,237,2,2,3);
    Pic("Marsh",tx-29,871+Cos(j*4)*31,210,226,2,2,3);
   }
-  for(int j=-1;j<7;j++){
-   Pic("Marsh",-122,95+j*133,177,199,2,2,3);
-   Pic("Marsh",Raid.extent-70,54+j*149,184,218,2,2,3);
-  }
   }else{
-   YardFloor(new Rect(-800,-560,Raid.extent+1600,2110));
-   Box(-800,-560,Raid.extent+1600,2110,new Color(0,0,0,.63f));
-   for(int side=0;side<2;side++){
-    float border=side==0?-492:Raid.extent+116;
-    for(int j=-2;j<8;j++){
-     YardProp((j+side+r.district)%3!=0,new Rect(border+Sin(j*7)*29,j*197-71,322,246),.78f);
-    }
-   }
-   Box(-800,-560,Raid.extent+1600,2110,new Color(.025f,.038f,.045f,.41f));
-   YardFloor(new Rect(0,70,Raid.extent,850));
-   for(int j=-1;j<8;j++){
-    float y=j*151+18;
-    YardProp(j%3==1,new Rect(-202+Cos(j*3)*13,y-44,226,190),1);
-    YardProp(j%3==2,new Rect(Raid.extent-15,y-49,231,199),1);
-   }
-   for(int j=0;j<30;j++){
-    YardProp((j+r.district)%3==0,new Rect(j*208-43,-54+Sin(j*4)*16,204,185),1);
-    YardProp(false,new Rect(j*208-43,897,205,99),1);
-   }
+   YardFloor(new Rect(0,0,Raid.extent,Raid.depth));
   }
   Pic("EvacGate",Raid.plantDoor.x-73,344,146,178);
   Pic("StationProps",46,679,146,143,3,3,1);
@@ -165,8 +125,8 @@ public partial class Floodline {
    foreach(var e in r.watchers){
     if(e.pos.y<lo||e.pos.y>=hi||e.hp<=0&&e.down<=0)continue;
     var saved=GUI.matrix;
-    float fall=e.down>0?SmoothStep(0,1,(.72f-e.down)/.29f)*(e.hp<=0?1:SmoothStep(0,1,e.down/.28f)):0;
-    float tilt=(e.push.x>=0?1:-1)*(fall*83+Max(0,e.hurt)*45);
+    float fall=e.Fall;
+    float tilt=e.Tilt;
     GUI.matrix=saved*Matrix4x4.TRS(e.pos,Quaternion.Euler(0,0,tilt),Vector3.one)*Matrix4x4.Translate(-e.pos);
     V dir=((e.warn>0?e.line:e.alert>0?e.last:e.anchor)-e.pos).normalized;
     if(e==r.command){
@@ -197,22 +157,11 @@ public partial class Floodline {
   foreach(int i in r.wallOrder){
    var b=r.walls[i];People(from,b.yMax);from=b.yMax;
    LightPool(new V(b.center.x,b.yMax),b.width+42,44,new Color(0,0,0,.78f));
-   bool building=i>=8&&i<12||i>=18&&i<=21||i>=28;
-   if(r.district>0){
-    float height=building?b.height+79:b.height+26;
-    bool behind=r.foot.x>b.x-25&&r.foot.x<b.xMax+25&&r.foot.y>b.yMax-height&&r.foot.y<b.yMax;
-    YardProp(building,new Rect(b.x-7,b.yMax-height+5,b.width+14,height),behind?.34f:1);
-    continue;
-   }
-   if(building){
-    bool fade=r.foot.x>b.x-35&&r.foot.x<b.xMax+35&&r.foot.y>b.y-101&&r.foot.y<b.yMax;
-    LightPool(new V(b.center.x+33,b.yMax-20),b.width+106,110,new Color(0,0,0,.8f));
-    Pic("PumpHouses",b.x-11,b.y-112,b.width+22,b.height+135,2,2,i%4,false,new Color(1,1,1,fade?.32f:1));
-    continue;
-   }
-   int piece=i%3;
-   Pic("Marsh",b.x-5,b.y-(piece==0?51:39),b.width+10,b.height+(piece==0?68:49),2,2,piece,i%2==1);
-   if(i==7||i==2||i==1)Pic("Marsh",b.x-12,b.y-140,b.width+25,202,2,2,3,false,new Color(1,1,1,V.Distance(r.foot,b.center)<140?.42f:1));
+   var shape=r.CoverSprite(i);
+   var box=shape.box;
+   bool behind=r.foot.x>box.xMin-15&&r.foot.x<box.xMax+15&&r.foot.y>box.y&&r.foot.y<b.yMax;
+   Slice(shape.name,shape.uv,box,new Color(1,1,1,behind?.32f:1));
+   if(r.district==0&&(i==7||i==2||i==1))Pic("Marsh",b.x-12,b.y-140,b.width+25,202,2,2,3,false,new Color(1,1,1,V.Distance(r.foot,b.center)<140?.42f:1));
   }
   People(from,1200);
   foreach(var shot in r.shots)DrawProjectile(shot,up);
@@ -286,28 +235,18 @@ public partial class Floodline {
   var tex=SceneArt("YardTiles");
   // Reflect adjacent panels so the pavement retains its native aspect and density.
   float span=r.district==4?.275f:.305f;
-  float w=dst.width/(dst.width>Raid.extent?11:9),h=w*tex.height*span/(tex.width*.488f);
+  float w=dst.width/9,h=w*tex.height*span/(tex.width*.488f);
   for(int y=0;y*h<dst.height;y++)for(int x=0;x*w<dst.width-.01f;x++){
    float cut=Min(1,(dst.height-y*h)/h);
    float u=i%2*.5f+.006f,v=1-(1+i/2)/3f+.014f+(.305f-span)/2;
-   GUI.DrawTextureWithTexCoords(new Rect(dst.x+x*w,dst.y+y*h,w,h*cut),tex,
+   GUI.DrawTextureWithTexCoords(new Rect(dst.x+x*w,dst.y+y*h,w+.6f,h*cut+.6f),tex,
     new Rect(u+(x%2)*.488f,v+(y%2==0?1-cut:cut)*span,x%2==0?.488f:-.488f,(y%2==0?span:-span)*cut));
   }
- }
- static readonly float[] propCuts={0,.212f,.381f,.59f,.793f,1};
- void YardProp(bool big,Rect box,float opacity){
-  int row=r.district-1;
-  float trim=big?(row==3?.10f:.012f):(row==4?.12f:.023f);
-  var uv=new Rect((big?.5f:0)+trim,propCuts[row],.5f-2*trim,propCuts[row+1]-propCuts[row]);
-  var tex=art["YardProps"];
-  float h=box.width*uv.height*tex.height/(uv.width*tex.width);
-  box.y=box.yMax-h;box.height=h;
-  Slice("YardProps",uv,box,new Color(1,1,1,opacity));
  }
  Texture2D copperShot;
  void DrawProjectile(Raid.Shot s,V up){
   var before=GUI.matrix;
-  GUI.matrix=before*Matrix4x4.TRS(s.p+up-(s.hostile?V.zero:V.up*17*Clamp01(1-s.flown/135)),Quaternion.Euler(0,0,Atan2(s.dir.y,s.dir.x)*Rad2Deg),Vector3.one);
+  GUI.matrix=before*Matrix4x4.TRS(s.p+up,Quaternion.Euler(0,0,Atan2(s.dir.y,s.dir.x)*Rad2Deg),Vector3.one);
   if(s.model<0||s.model==5){
    GUI.matrix*=Matrix4x4.Rotate(Quaternion.Euler(0,0,-135));
    Pic("ArrowFlight",-24,-24,48,48);

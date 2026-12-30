@@ -216,7 +216,7 @@ public sealed partial class Raid {
   }
   if(k.search){
    if(active!=null){Cancel();return;}
-   active=k.target!=null&&caches.Contains(k.target)&&k.target.Accessible&&Abs(x-k.target.pos)<79?k.target:Near();if(active!=null){left=wait=active.opened?0:(active.body?1.65f:2.1f)*(1-(Built(10)?.15f:0)-(Built(17)?.1f:0)-(Built(32)?.15f:0)-(Built(22)?.2f:0));Sound(active.opened?"itemTurn":"pocketOpen",active.opened?.16f:.36f);}
+   active=k.target!=null&&caches.Contains(k.target)&&k.target.Accessible&&Abs(x-k.target.pos)<79?k.target:Near();if(active!=null){left=wait=SearchSeconds(active);Sound(active.opened?"itemTurn":"pocketOpen",active.opened?.16f:.36f);}
   }
   if(active==null)return;
   searchAge+=d;

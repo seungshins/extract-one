@@ -55,3 +55,16 @@ Rooms0–2 created with OpenAI image generation. boot0–3, pocketOpen, itemTurn
 CoreHall, ContactFX and Detonation are original OpenAI image generation assets. CoreHum and RailAir are edited original OpenAI Sound ambience.
 
 BladeQuick and BladeHeavy are original edited OpenAI Sound effects. AfterRain is an original instrumental generated with OpenAI Sound for Extract One.
+
+SkyGarden.png generated with OpenAI image generation for the elevated garden corridor.
+
+Horizon0 through Horizon8 generated with OpenAI image generation as original corridor panoramas.
+
+Original orchestral score generated for Extract One with OpenAI Sound. Master processing in tools/score44.py.
+Overture  audiogen_6b351e52a77a5e808c2021a3ed1ca7c4
+Battle0  audiogen_6b351e8c4399eb34a9d747b9ab9bca75
+Battle1  audiogen_6b351ea2320f718d607fd96ecc9fa594
+Battle2  audiogen_6b351eba1a0a53c97cbdba1b91900f61
+Battle3  audiogen_6b351ece05a5fb6e8ae98d7afe1de856
+Battle4  audiogen_6b351edcccb2e403d7e24c0eed09fc54
+Battle5  audiogen_6b351eebe9817b658e9c9ecac5cfe7c8

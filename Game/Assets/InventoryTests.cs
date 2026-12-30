@@ -190,7 +190,8 @@ public partial class Floodline{
   Assert("loss-inner",r.lost==740&&r.total==0&&g.items.Count==0);
   ResetRun();
   if(show){
-   paused=true;BeginDisplay();yield return Shot(523);
+   paused=resetPage=true;yield return Shot(1880);resetPage=false;
+   BeginDisplay();yield return Shot(523);
    displayMenu=paused=false;
    for(int n=0;n<4;n++){
     for(int t=0;t<10;t++)r.Tick(.016f,new Raid.Keys{dir=1});

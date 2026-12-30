@@ -56,7 +56,10 @@ public partial class Floodline{
   Text(x+85,y+33,239,CeilToInt(Clamp(r.hp,0,100))+"  /  100",17,ivory);
   GUI.matrix=original;
   if(r.bleed){Icon(4,startX+17,startY+92,35);Text(startX+58,startY+93,215,(r.gear.Count(15)>0?Key(9)+" 지혈":"붕대 없음")+"  "+CeilToInt(r.bleedLeft)+"초",16,paper,TextAnchor.MiddleLeft);}
-  if(r.heal>0)Bar(startX+58,startY+130,120,6,r.heal/r.Treatment,gold);
+  if(r.heal>0){
+   Bar(startX+58,startY+130,120,6,r.heal/r.Treatment,gold);
+   Text(startX+186,startY+117,76,(r.Treatment-r.heal).ToString("0.0")+"초",14,paper);
+  }
  }
  void Hud(){
   if(inventory){DrawBag();if(paused)Controls();return;}
@@ -131,12 +134,7 @@ public partial class Floodline{
   GUI.matrix=basis;
   float left=-95-74*t;
   if(r.outdoor)YardFloor(new Rect(left,-100,1680,946));
-  else if(StripName!=null)Strip(-left);
-  else if(SkyDock)DrawDock(-left,-1);
-  else if(r.Deep)Pic("DeepZones",left,-32,1680,784,2,2,r.district-2);
-  else if(r.Hall)Pic("TollHall",left,-8,1680,736);
-  else if(r.district>0)Pic("Districts",left,-17,1680,750,2,3,r.district-1);
-  else Pic(r.plant?"Turbine":"forest",left,-8,1680,736);
+  else DrawDock(-left,-1);
   Box(0,0,1280,720,new Color(.015f,.048f,.05f,.34f));
   float gate=1130-104*t;
   Pic("EvacGate",gate-121,Ground-270,242,277);
@@ -165,9 +163,17 @@ public partial class Floodline{
   Box(0,0,1280,720,new Color(0,0,0,.57f));
   if(wiping){ResetPrompt();return;}
   Surface(new Rect(218,45,844,638),0,24);
+  Control(KeyTab,"키 변경",!displayMenu&&!resetPage?2:0);
+  Control(DisplayTab,"디스플레이 및 사운드",displayMenu?2:0);
+  Control(ResetTab,"초기화",resetPage?2:0);
   if(displayMenu){DrawDisplay();return;}
-  Control(DisplayTab,"화면 설정",2);Control(ResetTab,"진행 초기화");
-  Emblem(5,258,65,53);Caption(332,70,350,"설정    /    키 배정",24,paper);
+  if(resetPage){
+   Emblem(11,600,187,80);
+   Text(272,285,736,"게임 진행 초기화",25,gold);
+   Text(272,346,736,"출격 기록과 창고, 재화, 임무, 시설을 모두 삭제합니다.",18,paper);
+   Text(272,386,736,"키 변경과 디스플레이 및 사운드 설정은 유지됩니다.",16,silver);
+   Control(ResetBack,"돌아가기",2);Control(ResetAction,"진행 초기화…");return;
+  }
   Text(310,113,660,edit<0?"항목 선택 후 새 키 입력   ·   중복 키는 서로 교환   ·   Esc 닫기":"새 키를 누르세요     /     Esc 취소",15,gold);
   for(int i=0;i<keys.Length;i++){
    Rect row=Row(i);bool focus=row.Contains(mouse)||edit==i;
@@ -175,7 +181,7 @@ public partial class Floodline{
    Text(row.x+16,row.y+3,187,actions[i],16,paper,TextAnchor.MiddleLeft);
    Control(new Rect(row.x+208,row.y+4,149,32),edit==i?"…":Key(i),edit==i?1:focus?2:3,true,15);
   }
-  Text(236,562,808,home?"화면 설정과 키 배정은 진행 초기화 후에도 유지됩니다.":"재시작하면 반출하지 않은 물품을 잃습니다.",14,paper);
+  Text(236,562,808,home?"화면·소리 설정과 키 배정은 진행 초기화 후에도 유지됩니다.":"재시작하면 반출하지 않은 물품을 잃습니다.",14,paper);
   for(int i=0;i<3;i++){
    Rect b=Button(i);
    Control(b,i==0?"키 기본값 복원":i==1?"계속하기":"게임 종료",i==1?1:0);

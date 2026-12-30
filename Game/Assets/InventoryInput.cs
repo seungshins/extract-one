@@ -461,6 +461,12 @@ public partial class Floodline{
   if(r.gear.Interior(a)!=null){innerBag=a;Unselect();}
  }
  void BagInput(){
+  if(!Input.GetMouseButton(0))dragTree=false;
+  if(planning&&!routeMenu&&splitMax==0){
+   if(dragTree){SlideTree();return;}
+   float wheel=Input.mouseScrollDelta.y;
+   if(wheel!=0){ScrollPlans(wheel<0?1:-1);return;}
+  }
   if(splitMax>0&&Input.mouseScrollDelta.y!=0)splitCount=Clamp(splitCount+(Input.mouseScrollDelta.y>0?1:-1),1,splitMax);
   if(Wide&&splitMax==0){
    if(VaultGrid.Contains(mouse)&&Input.mouseScrollDelta.y!=0)ScrollVault(TopRow+(Input.mouseScrollDelta.y<0?2:-2));

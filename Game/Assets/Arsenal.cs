@@ -14,7 +14,7 @@ public static class Arsenal {
  public static readonly int[] parts={6,16,3,18,6,17,6,4,6,6,18,6}, secondary={16,0,0,3,0,16,0,2,0,3,1,0};
  public static readonly int[] facilities={9,3,3,13,3,9,1,9,1,3,25,3};
  public static readonly int[] costs={2,1,1,3,1,2,1,3,1,2,8,2};
- public static readonly string[] effects={"위력 상승 · 느린 연사","빠른 연사 · 위력 감소","이동 사격 분산 감소","정밀 조준 분산 크게 감소","이동 속도 상승","반동 감소 · 이동 둔화"};
+ public static readonly string[] effects={"위력 +24% · 발사 간격 +32%","위력 −21% · 발사 간격 −24%","탄 퍼짐 −35%","정밀 조준 시 탄 퍼짐 −77%","이동 속도 +16%","반동 −48% · 이동 속도 −7%"};
  public static readonly int[] prices={205,120,265,485,105,270};
  public static int Gun(int model,int barrel=0,int optic=0,int stock=0)=> (model==5?337:Base+model*27)+barrel+optic*3+stock*9;
  public const int FieldBase=Base+27*5;
