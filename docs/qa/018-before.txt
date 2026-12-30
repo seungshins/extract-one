@@ -1,0 +1,3 @@
+CHECK occupied-keeps-item FAIL
+CHECK dispatch-no-bank FAIL
+CHECK dispatch-no-trade FAIL

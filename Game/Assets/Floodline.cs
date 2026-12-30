@@ -136,6 +136,7 @@ public partial class Floodline:MonoBehaviour {
  }
 
  IEnumerator Shot(int i){
+  if(!show)yield break;
   yield return new WaitForEndOfFrame();
   var snap=new Texture2D(Screen.width,Screen.height,TextureFormat.RGB24,false);
   snap.ReadPixels(new Rect(0,0,Screen.width,Screen.height),0,0);snap.Apply();

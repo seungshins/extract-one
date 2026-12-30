@@ -298,7 +298,7 @@ public partial class Floodline {
   if(bank>=0){
    if(r.AtCamp){ButtonSkin(ActionRect(0),"반입");if(data.Wearable)ButtonSkin(ActionRect(1),"바로 장착");
     ButtonSkin(ActionRect(2),confirm==key?"판매 확정":"판매");if(r.Need(key))Caption(881,542,345,"발전기 납품에 필요한 부품입니다.",14,amber);else if(r.Wanted(key)!="")Caption(881,542,345,r.Wanted(key)+" 납품에 필요한 부품입니다.",14,amber);}
-   else Caption(881,582,341,"다음 출격의 입구에서 반입할 수 있습니다.",14,silver);
+   else Caption(881,582,341,"폐역 기지에서 반입할 수 있습니다.",14,silver);
   }else if(loot>=0){ButtonSkin(ActionRect(0),"챙기기");if(data.Wearable)ButtonSkin(ActionRect(1),"바로 장착");}
   else if(selection!=null){
    if(data.Wearable)ButtonSkin(ActionRect(0),selection.zone>=Z.Weapon?"해제":"장착");

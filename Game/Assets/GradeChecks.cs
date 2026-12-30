@@ -44,6 +44,6 @@ public partial class Floodline{
   tradeLock=0;mouse=TradeTab(0).center;DepotClick();mouse=Pay.center;DepotClick();
   Assert("trader-buy",r.stash[14]==1&&r.dollars==260-r.Cost(14));
   yield return Shot(971);OpenBag(false);Visit(3);mouse=Dispatch.center;PlanClick();
-  Assert("board-train",!home&&!inventory&&r.AtCamp);ResetRun();
+  Assert("board-train",!home&&!inventory&&!r.AtCamp&&r.deployed);ResetRun();
  }
 }

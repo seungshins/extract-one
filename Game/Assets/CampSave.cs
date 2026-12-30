@@ -37,7 +37,7 @@ public sealed partial class Raid{
  }
  bool inField;
  public void BeginRaid(){
-  inField=true;
+  inField=deployed=true;
   if(save){PlayerPrefs.DeleteKey(bankKey+"kit");PlayerPrefs.Save();}
  }
  public void SaveHome(){

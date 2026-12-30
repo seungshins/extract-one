@@ -9,6 +9,7 @@ public partial class Floodline{
  bool DropTarget(out Z z,out int x,out int y,out Rect preview){
   x=y=0;z=Z.Pocket;preview=default;
   if(ToVault){
+   ArrangeStash();
    preview=r.Stocked(grab.id)&&chosenBank<0?bankRects[grab.id]:StockRect(grab.id,VaultDestination());return true;
   }
   bool into=Inside!=null&&InnerGrid.Contains(mouse);
@@ -29,7 +30,10 @@ public partial class Floodline{
    int dest=VaultDestination();
    if(chosenBank>=0)return MoveStock(chosenBank,dest,preview);
    if(StorageIssue(grab)!=null)return false;
-   bool pin=!r.Stocked(grab.id)&&FitsStock(grab.id,dest);
+   bool pin=!r.Stocked(grab.id);
+   if(pin&&!FitsStock(grab.id,dest))return false;
+   if(!pin)for(int i=0;i<bankRects.Length;i++)
+    if(i!=grab.id&&bankRects[i].Contains(mouse))return false;
    var source=Nested(grab)?Inside:r.gear;
    if(preview)return source.items.Contains(grab);
    if(!r.ReturnToCamp(grab,source))return false;
@@ -145,7 +149,7 @@ public partial class Floodline{
    if(leftDown){
     if(DropTarget(out var z,out int col,out int row,out _)&&Transfer(z,col,row,false)){
      var placed=grab;Unselect();if(Nested(placed)||r.gear.items.Contains(placed))selectedItem=placed;Sound("cloth",.43f);
-    }else Notice(ToVault?StorageIssue(grab)??"보관할 수 없습니다.":"빈칸에 놓거나 우클릭으로 취소하세요.");
+    }else Notice(ToVault?StorageIssue(grab)??"다른 물품과 겹칩니다. 빈칸에 놓으세요.":"빈칸에 놓거나 우클릭으로 취소하세요.");
     return;
    }
   }
@@ -210,7 +214,7 @@ public partial class Floodline{
     lastTap=null;
     if(r.CanEdit&&DropTarget(out Z area,out int x,out int y,out _)&&Transfer(area,x,y,false))
      {Unselect();Sound("cloth",.43f);}
-    else Notice(ToVault?StorageIssue(grab)??"보관할 수 없습니다.":"놓을 수 없는 위치입니다. 원래 자리로 돌렸습니다.");
+    else Notice(ToVault?StorageIssue(grab)??"다른 물품과 겹칩니다. 빈칸에 놓으세요.":"놓을 수 없는 위치입니다. 원래 자리로 돌렸습니다.");
    }
    else if(chosenLoot>=0&&IsLoot&&WorldRect(chosenLoot).Contains(mouse)){
     if(r.Pick(chosenLoot))Unselect();else Notice("연속된 빈칸이 부족합니다.");
