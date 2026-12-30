@@ -143,8 +143,11 @@ public sealed partial class Raid {
   if(id==1)return CanPower;
   return Ready(id)&&paid[id]>=Plans[id].count&&tokens>=Plans[id].price&&dollars>=Labor(id)&&(id%6!=0||Completed(id/6-1));
  }
- public bool Install(int id,Vector2 tile){
-  if(!CanInstall(id)||!Available(id,tile))return false;
+ public bool Install(int id,Vector2 tile,bool arrange=false){
+  if(!CanInstall(id))return false;
+  var old=arrange?(Vector2[])yard.Clone():null;
+  if(arrange){Array.Copy(Layout,yard,6);tile=Layout[wing[id]];}
+  if(!Available(id,tile)){if(arrange)Array.Copy(old,yard,6);return false;}
   yard[wing[id]]=new Vector2(Mathf.Round(tile.x),Mathf.Round(tile.y));
   if(Built(id)){SaveBank();return true;}
   return id==1?RestorePower():Construct(id);

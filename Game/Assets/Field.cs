@@ -63,6 +63,7 @@ public partial class Floodline{
    if(askLeave)ExitPrompt();
    GUI.matrix=Matrix4x4.identity;return;
   }
+  if(r.won){DepartureFilm(basis);GUI.matrix=Matrix4x4.identity;return;}
   float span=WorldSpan;
   if(r.Deep)Pic("DeepZones",-15-r.cam*.27f,r.district<4?-36:-6,1690,r.district<4?760:808,2,2,r.district-2);
   else if(r.Hall)Pic("TollHall",-15-r.cam*.27f,-8,1690,736);

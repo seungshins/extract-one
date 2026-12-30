@@ -149,8 +149,13 @@ public partial class Floodline{
   Visit(1);ArrangeStash();Debug.Log("CHECK vault-tier3 "+(pageCount==4?"PASS":"FAIL"));Visit(2);
   mouse=TreeNode(15).center;PlanClick();
   Debug.Log("CHECK miner-locked "+(workshop&&planId==15&&ExtraNode()==8&&StageIcon(15)==3&&StageIcon(8)==2&&StageIcon(12)==0?"PASS":"FAIL"));
-  if(show)yield return Shot(1400);
-  mouse=ExtraBox.center;PlanClick();
+  if(show){
+   yield return Shot(1400);
+   planZone=4;planId=25;yield return Shot(1602);
+   planZone=1;planId=9;yield return Shot(1603);
+   planZone=2;planId=15;
+  }
+  mouse=ExtraLink.center;PlanClick();
   bool jumped=planId==8&&planZone==1;r.tokens++;
   bool installed=r.Install(8,r.yard[0]);
   Debug.Log("CHECK miner-unlocked "+(jumped&&installed&&r.Ready(15)&&StageIcon(15)==2?"PASS":"FAIL"));

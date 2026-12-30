@@ -159,10 +159,12 @@ public sealed partial class Raid {
   }
   gear.items.Clear();Cancel();injured=true;SaveBank();
  }
+ public int tokenGain,dollarGain;
  void Bank(){
   if(settled||hp<=0)return;
-  settled=true;Rewards();
+  settled=true;int priorTokens=tokens,priorDollars=dollars;Rewards();
   if(district==0&&inspected&&!report){report=true;tokens+=3;}
+  tokenGain=tokens-priorTokens;dollarGain=dollars-priorDollars;
   void Store(Loadout bag){
    foreach(var a in bag.items){
     if(!a.issued){stash[a.id]+=a.qty;total+=a.Info.price*a.qty;}

@@ -35,11 +35,12 @@ public partial class Floodline{
  void Bone(int id,V a,V b,float w,float shade){
   V z=b-a;Piece(id,(a+b)*.5f,w,z.magnitude+9,Atan2(-z.x,z.y)*Rad2Deg,shade);
  }
- void Actor(bool enemy){
+ void Actor(bool enemy,float escape=-1){
   var old=GUI.matrix;
   rig=enemy?"Warden":"Rook";
   int sign=enemy?r.enemyFace:r.face;
   float px=(enemy?r.foe:r.x)-r.cam;
+  if(escape>=0){px=265+escape*365;sign=1;}
   bool falling=enemy&&r.state==State.Down;
   float drop=falling?SmoothStep(0,1,r.P):!enemy&&(r.hp<=0||r.injured)?1:0;
   float z=enemy?r.y:0;
@@ -50,6 +51,7 @@ public partial class Floodline{
   float run=enemy?(r.state==State.Chase?1:0):r.run;
   float low=enemy?(r.state==State.Open?.47f:0):SmoothStep(0,1,r.crouch);
   if(enemy&&r.state==State.Ambush&&r.pattern==2)low=1-SmoothStep(0,1,r.P);
+  if(escape>=0){pace=run=1;stride=escape*365/184;low=0;}
   float guard=enemy?0:Max(r.brace,r.state==State.Open?Clamp01(1-r.P*6):0);
   bool wind=enemy&&r.state==State.Wind;
   float hurt=enemy?Clamp01(r.flinch*6):Clamp01(r.hit*4);

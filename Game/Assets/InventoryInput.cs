@@ -80,7 +80,8 @@ public partial class Floodline{
    if(preview)return source.items.Contains(grab);
    if(!r.ReturnToCamp(grab,source))return false;
    if(pin){r.cells[grab.id]=dest+1;r.SaveHome();}
-   if(!pin&&bankPages[grab.id]!=stashPage){stashPage=bankPages[grab.id];LayoutVault();}
+   if(filter!=0){filter=Category(grab.id);stashPage=0;LayoutVault();}
+   if(filter==0&&!pin&&bankPages[grab.id]!=stashPage){stashPage=bankPages[grab.id];LayoutVault();}
    Notice(grab.Info.name+"   × "+grab.qty+"   창고 보관 완료");return true;
   }
   if(!equip&&ToWorld){
@@ -277,9 +278,10 @@ public partial class Floodline{
   }else{
    if(!splitBag.items.Contains(grab)||grab.qty<splitCount||StorageIssue(grab)!=null)return false;
    if(!r.Stocked(grab.id))r.cells[grab.id]=splitX+1;
-   else stashPage=bankPages[grab.id];
+   else if(filter==0)stashPage=bankPages[grab.id];
    if(grab.qty==splitCount)splitBag.items.Remove(grab);else grab.qty-=splitCount;
    r.stash[grab.id]+=splitCount;r.total+=grab.Info.price*splitCount;
+   if(filter!=0){filter=Category(grab.id);stashPage=0;}
   }
   LayoutVault();r.SaveHome();return true;
  }
@@ -313,7 +315,8 @@ public partial class Floodline{
    }
    return;
   }
-  if(Wide&&leftDown){
+  if(Wide&&leftDown&&Inside==null){
+   for(int i=0;i<categories.Length;i++)if(CategoryTab(i).Contains(mouse)){SetCategory(i);return;}
    for(int i=0;i<pageCount;i++)if(PageTab(i).Contains(mouse)){VaultPage(i);return;}
   }
   if(leftDown&&quickGear!=null){

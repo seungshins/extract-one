@@ -61,9 +61,8 @@ public partial class Floodline {
   return null;
  }
  void Vault(){
-  ArrangeStash();Emblem(1,645,107,38);
-  Caption(690,109,157,"폐역 창고  "+pageCount*PageSize+"칸",16,ivory);
-  Caption(1090,109,132,"$ "+r.total.ToString("N0"),16,gold,TextAnchor.MiddleRight);
+  ArrangeStash();
+  for(int i=0;i<categories.Length;i++)Control(CategoryTab(i),categories[i],i==filter?2:0,true,15);
   for(int i=0;i<pageCount;i++)Control(PageTab(i),(i+1).ToString(),stashPage==i?2:0,true,15);
   for(int y=0;y<8;y++)for(int x=0;x<12;x++)Surface(new Rect(646+x*48,153+y*48,48,48),3,5);
   int hover=-1;
@@ -79,8 +78,8 @@ public partial class Floodline {
   Thing a=selectedItem??Under(mouse);
   int key=chosenBank>=0?chosenBank:a?.id??hover;
   if(key<0){
-   Caption(646,552,585,"가방에서 이곳으로 끌어 보관하세요.",18,paper);
-   Caption(646,595,585,"같은 품목은 수량으로 합산됩니다.   ·   창고에서 가방으로 끌어 반입",15,silver);return;
+   Caption(646,552,585,"폐역 창고    "+(filter==0?pageCount*PageSize+"칸":categories[filter])+"     ·     $ "+r.total.ToString("N0"),18,paper);
+   Caption(646,595,585,filter==0?"가방에서 끌어 보관   ·   같은 품목은 합산됩니다.":"전체 탭에서 위치 변경   ·   자동 정리는 창고 전체에 적용",15,silver);return;
   }
   var data=B.Book[key];
   Caption(646,544,354,data.Grade+"   "+data.name+"   × "+(a?.qty??r.stash[key]),17,quality[data.Rank]);
@@ -119,7 +118,7 @@ public partial class Floodline {
  void OpenBag(bool on){
   if(!on&&r.active!=null)r.Cancel();
   if(on&&r.hit>0&&!results)return;
-  confirmUnarmed=false;quickGear=null;lastExternal=-1;routeMenu=trading=false;lastTap=null;innerBag=null;inventory=on;depot=planning=false;stashPage=0;Unselect();alertUntil=0;
+  confirmUnarmed=false;quickGear=null;lastExternal=-1;routeMenu=trading=false;lastTap=null;innerBag=null;inventory=on;depot=planning=false;stashPage=filter=0;Unselect();alertUntil=0;
  }
  Thing innerBag;
  Loadout Inside=>innerBag!=null&&innerBag.zone<Z.Weapon&&r.gear.items.Contains(innerBag)?innerBag.inner:null;
@@ -362,7 +361,7 @@ public partial class Floodline {
    Plate(StationTab,depot?"장비 · 창고":"공방");
    Plate(PlanTab,routeMenu?"공방":"승강장");
   }
-  Caption(642,42,218,depot?"폐역   /   T"+r.Level:r.slots+" / "+r.gear.Capacity+" 칸",18,silver);
+  if(!Wide)Caption(642,42,218,depot?"폐역   /   T"+r.Level:r.slots+" / "+r.gear.Capacity+" 칸",18,silver);
   if(depot||Wide)Wallet();else Caption(882,42,284,"반출 가치    $ "+r.cash.ToString("N0"),18,amber);
   ButtonSkin(CloseRect,"×");
   if(Selling){DrawEquipment();Vault();if(Inside!=null)DrawInner();}

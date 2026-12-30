@@ -84,14 +84,55 @@ public partial class Floodline{
   }
   if(r.full>0)Hint("빈칸 부족",640,272,145);
   if(r.usingItem!=null)Hint(r.usingItem.Info.name+"    "+r.useTime.ToString("0.0"),640,215,294);
-  if(r.won||r.hp<=0){
+  if(r.hp<=0){
    Frame(430,248,420,196);
-   Text(430,267,420,r.won?"반출 성공":"출격 실패",33,gold);
-   Text(430,327,420,r.won?"반출 가치   $ "+r.cash:"전리품 손실   $ "+r.lost,20,paper);
-   if(!r.won)Text(430,354,420,"파우치   "+r.rescued+"개 창고 회수",15,mint);
-   if(r.won&&(r.inspected||r.bonus>0))Text(430,354,420,(r.inspected?"조사 완료   ":"")+"+"+(r.bonus+(r.inspected&&r.district==0?3:0))+" 토큰",15,mint);
+   Text(430,267,420,"출격 실패",33,gold);
+   Text(430,327,420,"전리품 손실   $ "+r.lost,20,paper);
+   Text(430,354,420,"파우치   "+r.rescued+"개 창고 회수",15,mint);
    Text(430,385,420,"폐역으로 귀환 중     ·     Enter  건너뛰기",16,mint);
   }
+  if(paused)Controls();
+ }
+ void RewardIcons(float x,float y,float progress,int tokens,int dollars,int value){
+  for(int i=0;i<3;i++){
+   float p=SmoothStep(0,1,Clamp01(progress*1.4f-i*.2f));
+   int amount=i==0?tokens:i==1?dollars:value;
+   float size=(i==1?50:40)+Sin(p*PI)*8;
+   Emblem(i==0?8:i==1?7:1,x+21-size/2,y+18-size/2,size);
+   Caption(x+47,y,119,(i==2?"$ ":amount>0?"+":"")+RoundToInt(amount*p).ToString("N0"),21,i==0?paper:gold);
+   x+=166;
+  }
+ }
+ void DepartureFilm(Matrix4x4 basis){
+  float t=arrival;
+  GUI.matrix=basis;
+  float left=-95-74*t;
+  if(r.Deep)Pic("DeepZones",left,-32,1680,784,2,2,r.district-2);
+  else if(r.Hall)Pic("TollHall",left,-8,1680,736);
+  else if(r.district>0)Pic("Districts",left,-17,1680,750,2,3,r.district-1);
+  else Pic(r.plant?"Turbine":"forest",left,-8,1680,736);
+  Box(0,0,1280,720,new Color(.015f,.048f,.05f,.34f));
+  float gate=1130-104*t;
+  Pic("EvacGate",gate-121,Ground-270,242,277);
+  LightPool(new Vector2(gate,Ground-90),178,235,new Color(1,.68f,.27f,.44f+.12f*Sin(t*6)));
+  if(t<1.86f)Actor(false,t);
+  float flare=Exp(-Pow((t-1.84f)*7,2));
+  LightPool(new Vector2(gate,Ground-105),220+flare*400,265+flare*220,new Color(1,.86f,.53f,flare));
+  for(int i=0;i<24;i++){
+   float p=Repeat(t*.64f+i*.137f,1);
+   Box(gate-70+Sin(i*19)*95-p*65,Ground-p*220,3,3,new Color(1,.79f,.38f,Sin(PI*p)*.8f));
+  }
+  Box(0,0,1280,72,Color.black);Box(0,648,1280,72,Color.black);
+  Text(0,17,1280,"ACT "+(r.district+1)+"    "+Raid.Areas[r.district]+"     →     폐역",19,paper);
+  float y=141+34*(1-SmoothStep(0,1,t*2));
+  Surface(new Rect(341,y,598,132),3,15);
+  Text(390,y+7,500,"반출 성공",23,mint);
+  RewardIcons(398,y+51,Clamp01((t-.28f)/1.6f),r.tokenGain,r.dollarGain,r.cash);
+  Caption(394,y+90,135,r.inspected?"조사 완료":"획득 토큰",13,silver,TextAnchor.MiddleCenter);
+  Caption(560,y+90,135,"현금 수익",13,silver,TextAnchor.MiddleCenter);
+  Caption(726,y+90,165,"창고 보관 가치",13,silver,TextAnchor.MiddleCenter);
+  Text(985,667,235,"Enter    건너뛰기",15,silver);
+  Box(0,0,1280,720,new Color(0,0,0,SmoothStep(0,1,(t-2.93f)/.32f)));
   if(paused)Controls();
  }
  void Controls(){

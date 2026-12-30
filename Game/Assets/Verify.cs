@@ -166,6 +166,7 @@ public partial class Floodline{
   r.life=80;r.state=State.Chase;r.foe=r.x+120;r.freeze=0;Step();
   Check("chief-triple",r.chainLeft==2);
   r.state=State.Clear;r.index=3;r.x=2490;Step(240);
+  if(show){arrival=.55f;yield return Shot(1600);arrival=2.35f;yield return Shot(1601);}
   Check("hall-return",r.won&&r.Completed(1)&&r.bonus>=8);
   ResetRun();for(int i=0;i<10;i++)RouteTest(i,30<<(i%3));yield return CampaignTests();yield return DetailChecks();yield return GradeChecks();yield return DepotChecks();if(show){
    for(int z=1;z<=5;z++){

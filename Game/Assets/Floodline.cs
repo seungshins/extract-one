@@ -82,12 +82,14 @@ public partial class Floodline:MonoBehaviour {
   if(home&&r.injured){RecoveryInput();return;}
   if(results&&!paused){
    arrival+=Time.deltaTime;
-   if(arrival>1.65f||Input.GetKeyDown(KeyCode.Return)||Down(16)){
-    arrivalLabel=r.won?"반출 완료    $ "+r.cash+" 상당 물품 창고 보관":"출격 실패    $ "+r.lost+" 상당 물품 손실";
+   if(arrival>(r.won?3.25f:1.65f)||Input.GetKeyDown(KeyCode.Return)||Down(16)){
+    returnTokens=r.tokenGain;returnDollars=r.dollarGain;returnValue=r.cash;
+    arrivalLabel=r.won?null:"출격 실패    $ "+r.lost+" 상당 물품 손실";
     ResetRun();arrivalTag=Time.unscaledTime+4;return;
    }
   }
   r.viewWidth=1280*WorldSpan;
+  if(r.won&&!paused)return;
   bool inMenu=MenuInput();
   if(home){
    if(!inMenu&&!inventory)WalkHome();

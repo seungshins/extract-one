@@ -76,7 +76,12 @@ public partial class Floodline {
   {10,12,14,20,22,34},{10,11,12,13,14,32},{10,11,12,13,20,30}};
  Rect TreeNode(int id){
   int n=id==planZone*6?2:tracks[planZone,(id-1)%6];
-  return new Rect(47+196*(n/10),183+89*(n%10),172,80);
+  float y=187+87*(n%10);
+  if(id==planZone*6&&ExtraNode()>0){
+   int row=tracks[planZone,(planId-1)%6]%10;
+   y+=row==2?-115:row==1?34:row==3?-34:0;
+  }
+  return new Rect(47+196*(n/10),y,172,76);
  }
  int ExtraNode(){
   if(planId<=1)return 0;
@@ -85,7 +90,13 @@ public partial class Floodline {
   }
   return 0;
  }
- Rect ExtraBox=>new Rect(47,TreeNode(planId).center.y>390?183:539,172,80);
+ Rect ExtraBox{
+  get{
+   var d=TreeNode(planId);
+   return new Rect(47,d.x>400?185:d.y,172,76);
+  }
+ }
+ Rect ExtraLink=>new Rect(ExtraBox.x,ExtraBox.y+(ExtraBox.y>=443?-33:76),172,32);
  int StageIcon(int id)=>r.Built(id)?0:r.CanInstall(id)?1:
   id==1||r.Ready(id)&&(id%6!=0||r.Completed(id/6-1))?2:3;
  string NodeStatus(int id){
@@ -104,7 +115,10 @@ public partial class Floodline {
   Caption(b.x+61,b.y+11,105,Raid.Plans[id].name,14,selected?gold:ivory);
   Badge(icon,b.x+58,b.y+40,26);
   Caption(b.x+88,b.y+36,80,NodeStatus(id),13,icon==0?jade:icon==1?gold:icon==2?amber:silver);
-  if(extra)Caption(b.x,b.y+(b.y<300?82:-32),172,Raid.Areas[(id-1)/6]+"에서 보기",14,gold,TextAnchor.MiddleCenter);
+  if(extra){
+   var link=ExtraLink;
+   Control(link,"ACT "+((id-1)/6+1)+"  "+Raid.Areas[(id-1)/6]+"  이동 ›",2,true,13);
+  }
  }
  void Tree(){
   int start=planZone*6;
@@ -124,11 +138,16 @@ public partial class Floodline {
   int extra=ExtraNode();
   if(extra>0){
    var target=TreeNode(planId);var b=ExtraBox;
-   float rail=225;
    Color tint=r.Built(extra)?jade:amber;
-   Box(b.xMax-3,b.center.y-1,rail-b.xMax+4,2,tint);
-   Box(rail-1,Mathf.Min(b.center.y,target.center.y),2,Mathf.Abs(target.y-b.y),tint);
-   Box(rail,target.center.y-1,target.x-rail+2,2,tint);
+   if(target.x>400){
+    float lane=target.y-11;
+    Box(b.xMax-3,b.center.y-1,11,2,tint);
+    Box(226,lane,2,b.center.y-lane,tint);
+    Box(226,lane,301,2,tint);
+    Box(525,lane,2,13,tint);
+   }else{
+    Box(b.xMax-3,b.center.y-1,target.x-b.xMax+6,2,tint);
+   }
    Node(extra,b,true);
   }
   for(int id=Mathf.Max(1,start);id<=start+6;id++)Node(id,TreeNode(id));
@@ -159,7 +178,7 @@ public partial class Floodline {
   if(planId>1){
    int other=ExtraNode();
    var terms=Raid.Plans[planId].requires.Split('+','|');
-   if(other>0&&ExtraBox.Contains(mouse)){planId=other;planZone=(other-1)/6;return;}
+   if(other>0&&(ExtraBox.Contains(mouse)||ExtraLink.Contains(mouse))){planId=other;planZone=(other-1)/6;return;}
    for(int i=0;i<terms.Length;i++)if(NeedRect(terms.Length,i).Contains(mouse)){
     planId=int.Parse(terms[i]);planZone=(planId-1)/6;return;
    }
@@ -201,16 +220,17 @@ public partial class Floodline {
   var terms=p.requires.Split('+','|');
   for(int i=0;i<terms.Length;i++){
    int parent=int.Parse(terms[i]);Rect slot=NeedRect(terms.Length,i);
-   if(slot.Contains(mouse))Surface(slot,3);
+   bool cross=(parent-1)/6!=z;
+   if(cross||slot.Contains(mouse))Surface(slot,3);
    float w=terms.Length>3?17:25;
    Badge(r.Built(parent)?0:3,slot.x,slot.y+10,w);
-   Caption(slot.x+w+3,slot.y+5,slot.width-w,Raid.Plans[parent].name,terms.Length>3?11:15,r.Built(parent)?jade:amber);
+   Caption(slot.x+w+3,slot.y+5,slot.width-w,(cross?"ACT "+((parent-1)/6+1)+"  ":"")+Raid.Plans[parent].name+(cross?" ›":""),terms.Length>3?11:cross?13:15,r.Built(parent)?jade:amber);
   }
   if(terms.Length>1)Caption(826,256,218,p.requires.Contains("|")?"선행 시설 중 하나 필요":"선행 시설 모두 필요",12,silver);
   if(id%6!=0&&!built){
    int missing=0;
    foreach(string s in terms)if(!r.Built(int.Parse(s))){missing=int.Parse(s);break;}
-   string reason=missing>0?Raid.Areas[(missing-1)/6]+" "+Raid.Plans[missing].name+" "+(r.paid[missing]>=Raid.Plans[missing].count?"납품 완료 · 설치 필요":"가동 필요"):
+   string reason=missing>0?"ACT "+((missing-1)/6+1)+"  "+Raid.Areas[(missing-1)/6]+" "+Raid.Plans[missing].name+" "+(r.paid[missing]>=Raid.Plans[missing].count?"납품 완료 · 설치 필요":"가동 필요"):
     r.paid[id]<p.count?"재료 납품 필요":r.CanInstall(id)?"설치 가능":"납품 완료 · 비용 확인";
    Caption(826,334,390,reason,15,r.CanInstall(id)?jade:gold);
   }

@@ -2,6 +2,7 @@ using UnityEngine;
 using V=UnityEngine.Vector2;
 public partial class Floodline{
  bool home,trading;float arrivalTag;string arrivalLabel;
+ int returnTokens,returnDollars,returnValue;
  float arrival;
  int walkTo=-1;
  V position;
@@ -88,12 +89,11 @@ public partial class Floodline{
  }
  void StartPlacement(int id){
   if(!r.CanInstall(id)){Notice(r.dollars<Raid.Labor(id)?"시공비가 $ "+(Raid.Labor(id)-r.dollars)+" 부족합니다. 보급관에게 환금품을 판매하세요.":"선행 조건과 납품 수량, 토큰을 확인하세요.");return;}
-  suggestLayout=false;home=true;OpenBag(false);walkTo=-1;placing=id;arrivalTag=0;position=new V(640,363);r.pace=r.run=0;
+  suggestLayout=!r.Built(id);home=true;OpenBag(false);walkTo=-1;placing=id;arrivalTag=0;position=new V(640,363);r.pace=r.run=0;
  }
  void ConfirmSite(V tile){
   if(placing==0||!r.CanInstall(placing))return;
-  if(suggestLayout)r.ArrangeYard();
-  if(!r.Install(placing,tile)){arrivalLabel="배치 공간이 부족합니다. R로 추천 배치를 확인하세요.";arrivalTag=Time.unscaledTime+2;return;}
+  if(!r.Install(placing,tile,suggestLayout)){arrivalLabel="배치 공간이 부족합니다. R로 추천 배치를 확인하세요.";arrivalTag=Time.unscaledTime+2;return;}
   suggestLayout=false;
   placed=placing;placing=0;placedAt=Time.unscaledTime;arrivalTag=placedAt+2;
   arrivalLabel=Raid.Plans[placed].name+" 배치 완료";Sound("cloth",.45f);
@@ -186,7 +186,7 @@ public partial class Floodline{
    var anchor=r.yard[held];
    if(!suggestLayout&&preview!=anchor)LightPool(anchor,130,29,new Color(1,.78f,.38f,.6f));
    Surface(new Rect(259,24,762,52),0);
-   Text(259,34,762,suggestLayout?"전체 추천 배치   ·   좌클릭 확정    /    R 원래 위치    /    우클릭 취소":Raid.Wings[held]+"   /   "+(valid?"클릭 배치   ·   Enter 가까운 빈자리":"좌우 마당의 빈 공간 선택")+"    ·    R 추천 배치    ·    우클릭 취소",17,valid?jade:paper);
+   Text(259,34,762,suggestLayout?"전체 자동 정돈   ·   클릭 또는 Enter 확정    /    R 수동 배치    /    우클릭 취소":Raid.Wings[held]+"   /   "+(valid?"클릭 배치   ·   Enter 가까운 빈자리":"좌우 마당의 빈 공간 선택")+"    ·    R 추천 배치    ·    우클릭 취소",17,valid?jade:paper);
   }else{
    int focus=WingAt(cursor);
    if(focus>=0&&arrivalTag<=Time.unscaledTime){
@@ -239,7 +239,8 @@ public partial class Floodline{
    if(near){Surface(new Rect(x-80,y-39,160,38),3);Text(x-80,y-36,160,Key(10)+"   "+new[]{"거래하기","창고 열기","정비하기","노선 보기"}[i],15,gold);}
    if(walkTo==i)Emblem(10,stops[i].x-17,stops[i].y-34,34);
   }
-  if(arrivalTag>Time.unscaledTime){Surface(new Rect(409,28,462,51),3);Emblem(9,419,30,45);Text(470,36,387,arrivalLabel,17,paper);}
+  if(arrivalTag>Time.unscaledTime&&arrivalLabel==null){Surface(new Rect(351,28,532,52),3);RewardIcons(365,35,1,returnTokens,returnDollars,returnValue);}
+  else if(arrivalTag>Time.unscaledTime){Surface(new Rect(409,28,462,51),3);Emblem(9,419,30,45);Text(470,36,387,arrivalLabel,17,paper);}
   Box(30,658,405,39,ink);Text(30,662,405,"WASD  이동    ·    시설 클릭    ·    "+Key(13)+"  가방",15,paper);
  }
 }

@@ -58,7 +58,7 @@ public partial class Floodline{
   r.Tick(.016f,new Raid.Keys{search=true});Step(108);
   Check("switch-no-credit-yet",r.inspected&&!r.report&&r.tokens==0);
   r.x=2500;Step(220);
-  Check("switch-paid",r.won&&r.tokens==3&&r.report);
+  Check("switch-paid",r.won&&r.tokens==3&&r.tokenGain==3&&r.dollarGain==0&&r.report);
   ResetRun();r.state=Raid.State.Clear;r.index=3;r.inspected=true;r.hp=.01f;r.bleed=true;Step(2);
   Check("switch-loss",r.hp<=0&&!r.report&&r.tokens==0);
   ResetRun();r.stash[0]=2;r.stash[2]=1;r.stash[3]=1;r.total=560;
@@ -78,11 +78,14 @@ public partial class Floodline{
   Check("delivery-exclusive",r.Deliver(0)&&!r.Sell(0)&&!r.Deliver(0)&&r.Deliver(2)&&!r.Withdraw(2));
   Interact(StartPower.center,true,false,false,false);
   Check("preview-generator",placing==1&&!r.powered&&r.tokens==3);
+  Check("auto-yard-default",suggestLayout);suggestLayout=false;
   ConfirmSite(Vector2.zero);Check("reject-road",placing==1&&!r.powered);
   bool clear=!r.Available(1,new Vector2(640,495));
   foreach(var point in Raid.Layout)clear&=r.Available(1,point);
   Check("yard-path",clear);
-  ConfirmSite(Raid.Layout[0]);
+  r.yard[1]=Raid.Layout[0];
+  suggestLayout=true;ConfirmSite(Raid.Layout[0]);
+  Check("auto-yard-confirm",r.yard[1]==Raid.Layout[1]&&r.yard[0]==Raid.Layout[0]);
   Check("restore-once",r.powered&&r.tokens==0&&!r.RestorePower()&&r.Cost(14)<old);
   int cost=r.Cost(14);
   Check("supply-trade",r.Buy(14)&&r.dollars==340-cost&&r.stash[14]==1&&r.total==125);

@@ -142,6 +142,24 @@ public partial class Floodline{
    if(show&&stashPage==1)yield return Shot(1331);
   }
   Check("vault-all-pages-reload",stable&&seen==Loadout.Book.Length&&pageCount>1);
+  for(int tab=1;tab<=4;tab++){
+   TapAt(CategoryTab(tab).center);bool clean=filter==tab;int count=0;
+   for(int pg=0;pg<pageCount;pg++){VaultPage(pg);
+    for(int id=0;id<bankRects.Length;id++){
+     clean&=savedCells[id]==r.cells[id];
+     if(bankRects[id].width>0){count++;clean&=Category(id)==tab;}
+    }
+   }
+   Check("vault-filter-"+tab,clean&&count==System.Array.FindAll(Loadout.Book,s=>Category(System.Array.IndexOf(Loadout.Book,s))==tab).Length);
+   if(show&&tab==1)yield return Shot(1604);
+  }
+  TapAt(CategoryTab(5).center);
+  bool sorted=filter==0;
+  for(int id=0;id<bankRects.Length;id++)sorted&=r.stash[id]==1+id%4&&FitsStock(id,r.cells[id]-1);
+  Check("vault-sort",sorted);
+  var ordered=(int[])r.cells.Clone();r=new Raid(0);r.Load(true,vaultKey);LayoutVault();
+  for(int i=0;i<ordered.Length;i++)sorted&=r.cells[i]==ordered[i]&&r.stash[i]==1+i%4;
+  Check("vault-sorted-save",sorted);
   Raid.EraseTest(vaultKey);ResetRun();home=true;Visit(1);
   for(int i=0;i<28;i++){r.stash[i]=1+i%4;r.total+=r.stash[i]*Loadout.Book[i].price;}
   ArrangeStash();bool valid=true;
