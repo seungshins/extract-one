@@ -90,7 +90,10 @@ public partial class Floodline:MonoBehaviour {
   var v=voices[voice++%voices.Length];v.pitch=Random.Range(.94f,1.06f);
   bool step=id=="foeStep"||id=="foeLeaf";
   bool threat=step||id=="raiderCall"||id=="twig"||id=="sword_draw"||id=="bush_rustle"||id=="chime";
-  v.panStereo=id=="yardEnemy"?r.enemyPan:threat?Direction(r.foe-r.x):0;
+  bool positional=r.outdoor&&(step||id=="aimLatch"||id=="yardEnemy"||id=="yardHit"||id=="yardPing"||id=="collapse"||id=="SalvoBoom");
+  v.panStereo=positional?r.enemyPan:threat?Direction(r.foe-r.x):0;
+  if(id=="aimLatch"){id="forgeClick";v.pitch=1.18f;hush=Max(hush,.55f);}
+  if(id=="salvoAlarm"||id=="SalvoBoom")v.pitch=1;
   if(threat||id=="yardEnemy"||id=="salvoAlarm")hush=1.35f;
   if(threat&&inventory)gain=Min(.98f,gain*(step?1.28f:1.12f));
   if(inventory&&id=="cloth")gain*=.35f;
@@ -244,8 +247,9 @@ public partial class Floodline:MonoBehaviour {
   Box(left,y-height*.153f,w,height*.306f,red);
   Box(left,y-height*.153f,w,1,new Color(1,.64f,.34f,.87f));
  }
- string EnvironmentClip=>home?(room==5?"CoreHum":"RailAir"):
-  r.district==5?"CoreHum":r.district==0&&!r.plant?"forest_dawn":"RailAir";
+ static readonly string[] RoomBeds={"Dynamo","Clinic","Lathe","Relay","Hoist","CoreHum"};
+ string EnvironmentClip=>home?(room>=0&&room<RoomBeds.Length?RoomBeds[room]:"RailAir"):
+  r.district==5?"CoreHum":r.district==4?"SkyWind":r.district==0&&!r.plant?"forest_dawn":"RailAir";
  void Update(){
   if(qa)return;
   if(r.victoryPending&&!paused&&!inventory&&!home)StartEnding();
@@ -270,7 +274,7 @@ public partial class Floodline:MonoBehaviour {
   volume=Level(3)*(displayMenu&&!transition?.16f:volume);
   ambient.volume=MoveTowards(ambient.volume,volume,Time.unscaledDeltaTime*.58f);
   if(transition&&ambient.volume<=0){ambient.clip=bed;ambient.Play();}
-  ambient.pitch=home?1:r.district==4?1.22f:r.plant?.86f:1;
+  ambient.pitch=!home&&r.plant&&r.district<4?.86f:1;
   if(actTime>=0){
    AdvanceArrival(Time.unscaledDeltaTime,Input.GetKeyDown(KeyCode.Escape)||Input.GetKeyDown(KeyCode.Space));
    return;

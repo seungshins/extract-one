@@ -8,6 +8,38 @@ public partial class Floodline {
   void Assert(string name,bool ok)=>Debug.Log("CHECK yard-"+name+(ok?" PASS":" FAIL"));
   void Steps(int n,Raid.Keys k=default){for(int i=0;i<n;i++)r.Tick(1f/60,k);}
   void Reload(){r=new Raid(2);r.Load(true,prefix);}
+  ResetRun();r.EnterYard();r.watchers=System.Array.Empty<Raid.Watch>();r.energy=100;
+  Steps(1,new Raid.Keys{evade=true,dir=1});Steps(36);
+  Assert("dash-recovery-delay",Mathf.Approximately(r.energy,80));
+  Steps(6);Assert("dash-resume",r.energy>80&&r.energy<81);
+  // Simulate the first encounter without rendering or touching user saves.
+  for(int zone=0;zone<6;zone++){
+   var openings=new System.Collections.Generic.HashSet<V>();
+   int exposed=0,evaded=0, stationary=0, contacts=0;
+   bool safe=true;
+   for(int seed=0;seed<100;seed++){
+    var probe=new Raid(seed*6){district=zone};probe.EnterYard();
+    openings.Add(probe.watchers[0].pos);
+    foreach(var e in probe.watchers)safe&=probe.ClearSpot(e.pos)&&V.Distance(probe.foot,e.pos)>350;
+    if(seed%10!=0)continue;
+    for(int mode=0;mode<2;mode++){
+     var run=new Raid(seed*6){district=zone};run.EnterYard();
+     bool engaged=false;
+     for(int frame=0;frame<540&&run.hp>0;frame++){
+      float lane=zone==5?494:zone==1?496:465;
+      if(run.foot.x>=646&&run.foot.x<965)lane=zone==5?492:554;
+      float dy=lane-run.foot.y;
+      var k=new Raid.Keys{dir=engaged?0:1,vertical=engaged?mode:Mathf.Abs(dy)<5?0:Mathf.Sign(dy),run=true};
+      run.Tick(1f/60,k);
+      if(!engaged&&run.shots.Count>0){engaged=true;contacts++;}
+     }
+     if(mode==0){if(run.hp<100)exposed++;if(run.hp<=0)stationary++;}
+     else if(run.hp<100)evaded++;
+    }
+   }
+   Debug.Log($"REVIEW sector={zone+1} openings={openings.Count} contacts={contacts}/20 idleHits={exposed}/10 idleDeaths={stationary}/10 southHits={evaded}/10");
+   Assert("placements-"+zone,safe&&openings.Count>=80&&contacts>0);
+  }
   ResetRun();Reload();
   for(int z=0;z<6;z++){
    ResetRun();home=false;r.district=z;r.state=Raid.State.Clear;r.index=3;r.x=Raid.AnnexX;
@@ -111,6 +143,11 @@ public partial class Floodline {
   ResetRun();bool beds=EnvironmentClip=="forest_dawn";
   for(int z=1;z<6;z++){r.district=z;beds&=EnvironmentClip!="forest_dawn"&&clips.ContainsKey(EnvironmentClip);}
   Assert("ambience",beds);
+  var oldRoom=room;var oldHome=home;home=true;
+  var interiors=new System.Collections.Generic.HashSet<string>();
+  for(room=0;room<6;room++)beds&=interiors.Add(EnvironmentClip)&&clips.ContainsKey(EnvironmentClip);
+  room=oldRoom;home=oldHome;
+  Assert("interiors",beds&&clips.ContainsKey("SkyWind")&&clips.ContainsKey("SalvoBoom"));
   if(show){
    r.plant=true;yield return Shot(1870);r.plant=false;r.EnterYard();
    r.entry=0;r.foot=new V(950,550);r.strike=r.foot+V.right*180;r.blast=.27f;
@@ -367,15 +404,27 @@ public partial class Floodline {
   Steps(1,new Raid.Keys{run=true,vertical=1});
   r.travel=53;Steps(1,new Raid.Keys{run=true,vertical=1});
   Assert("sprint-noise",listener.alert>0&&listener.last==r.foot);
+  for(int side=-1;side<=1;side+=2){
+   ResetRun();r.EnterYard();r.entry=0;r.foot=new V(320,460);
+   r.watchers=new[]{new Raid.Watch(320+side*125,460){cool=0}};
+   int heard=0;bool spatial=true;
+   r.cue=(id,gain)=>{
+    if(id=="foeStep"||id=="aimLatch"||id=="yardEnemy"){spatial&=side*r.enemyPan>0;heard++;}
+   };
+   Steps(47);Assert("direction-"+side,spatial&&heard==3);
+  }
   for(int mode=0;mode<3;mode++){
    ResetRun();r.district=3;r.EnterYard();Steps(40);
    foreach(var guard in r.watchers){guard.cool=30;guard.warn=0;}
+   int booms=0,alarms=0;
+   r.cue=(id,gain)=>{if(id=="SalvoBoom")booms++;if(id=="salvoAlarm")alarms++;};
    r.watchers[0].pos=r.foot+V.right*100;Steps(150);
    Assert("spotter-"+mode,r.salvo>0);
    if(show&&mode==0)yield return Shot(1813);
    if(mode==1)r.foot=Raid.boat;
    if(mode==2){r.foot=Raid.tower;Steps(1,new Raid.Keys{search=true});}
-   Steps(113);Assert("battery-"+mode,mode==0?r.hp<100:r.hp==100&&(mode==1||r.signalOff&&r.salvo==0));
+   Steps(113);Assert("salvo-audio-"+mode,alarms==1&&booms==(mode==2?0:1));
+   Assert("battery-"+mode,mode==0?r.hp<100:r.hp==100&&(mode==1||r.signalOff&&r.salvo==0));
   }
   ResetRun();r.EnterYard();r.foot=Raid.tower;Steps(40);Steps(1,new Raid.Keys{search=true});
   Assert("radio",r.signalOff);

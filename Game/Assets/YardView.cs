@@ -141,7 +141,7 @@ public partial class Floodline {
     }else Rifleman(e.pos,dir,false,e.moving,e.walk,e.flash,e.hurt,fall);
     GUI.matrix=saved;
     if(e.hp<=0)continue;
-    if(e==r.command)FoeMeter(e.pos.x,e.pos.y-132,e.hp/98,true);
+    if(e==r.command)FoeMeter(e.pos.x,e.pos.y-132,e.hp/Raid.CommandLife,true);
     else if(e.alert>0||e.hp<r.WatchLife)FoeMeter(e.pos.x,e.pos.y-132,e.hp/r.WatchLife,false);
     if(e.warn>0){
      V delta=e.line-e.pos;
@@ -189,6 +189,8 @@ public partial class Floodline {
   foreach(var c in r.contacts){
    V at=c.at+up;
    float size=c.wall?102:84;
+   float hot=Clamp01(1-c.age/.085f);
+   if(hot>0)LightPool(at,85*hot,54*hot,c.wall?new Color(1,.67f,.23f,.55f*hot):new Color(1,.23f,.05f,.38f*hot));
    Pic("ContactFX",at.x-size*.5f,at.y-size*.8f,size,size,4,4,(c.wall?0:8)+Min(7,(int)(c.age*25)));
   }
   if(r.cd>0&&r.GunId>=0&&Arsenal.Model(r.GunId)<4){
