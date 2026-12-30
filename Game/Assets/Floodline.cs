@@ -11,17 +11,34 @@ public partial class Floodline:MonoBehaviour {
  readonly Dictionary<string,Texture2D> art=new();
  readonly Dictionary<string,AudioClip> clips=new();
  readonly Color gold=new(1,.81f,.46f),mint=new(.48f,1,.84f),red=new(1,.37f,.25f),ink=new(.018f,.055f,.064f,.91f);
- Font font;AudioSource ambient;
+ Font font;AudioSource ambient,broadcast;
+ readonly string[] lines={"아직도 살아 있었나, 인간.","네놈의 시대는 끝났다.","숨을 죽여 봐라. 심장은 들린다.","그 무딘 칼로 신을 베겠다고?","인류의 마지막 기록은, 비명뿐이더군.","인간.","심장은 들린다."};
+ int lineIndex;
+ void Speak(int i){
+  if(qa||muted)return;
+  lineIndex=i;broadcast.clip=clips["Overseer"+i];
+  broadcast.panStereo=Direction(r.foe-r.x)*.64f;
+  broadcast.volume=.82f;broadcast.Play();
+ }
+ void LateUpdate(){
+  if(qa)return;
+  if(r.won||r.hp<=0||muted){broadcast.Stop();return;}
+  if(paused){broadcast.Pause();return;}
+  broadcast.UnPause();
+  bool quiet=r.state==State.Wind&&r.t<.45f||fx>0;
+  broadcast.volume=MoveTowards(broadcast.volume,quiet?.14f:.82f,Time.deltaTime*7);
+ }
  AudioSource[] voices=new AudioSource[12];int voice;
  Raid r;bool muted,paused,qa,show,inventory;
  float fx,fxX,shake,flash,duck;string effect;
  void Start(){
   Application.runInBackground=true;Application.targetFrameRate=120;QualitySettings.vSyncCount=0;
   var camera=new GameObject("Field").AddComponent<Camera>();camera.clearFlags=CameraClearFlags.SolidColor;camera.backgroundColor=Color.black;
-  font=Font.CreateDynamicFontFromOSFont(new[]{"Malgun Gothic","맑은 고딕","Arial"},28);
+  font=Font.CreateDynamicFontFromOSFont(new[]{"Malgun Gothic","맑은 고딕","Apple SD Gothic Neo","AppleGothic","Arial"},28);
   foreach(var a in Resources.LoadAll<Texture2D>(""))art[a.name]=a;
   foreach(var a in Resources.LoadAll<AudioClip>(""))clips[a.name]=a;
   for(int i=0;i<voices.Length;i++)voices[i]=gameObject.AddComponent<AudioSource>();
+  broadcast=gameObject.AddComponent<AudioSource>();broadcast.priority=32;
   ambient=gameObject.AddComponent<AudioSource>();ambient.clip=clips["forest_dawn"];ambient.volume=.15f;ambient.loop=true;ambient.Play();
   qa=System.Array.IndexOf(System.Environment.GetCommandLineArgs(),"-raidQA")>=0;
   show=System.Array.IndexOf(System.Environment.GetCommandLineArgs(),"-play")>=0;
@@ -31,7 +48,8 @@ public partial class Floodline:MonoBehaviour {
   LoadBindings();ResetRun();if(qa)StartCoroutine(Test());
  }
  void ResetRun(){
-  r=new Raid(qa?0:Random.Range(0,6));r.Load(!qa);r.cue=Sound;r.effect=Impact;r.damaged=DismissInventory;
+  r=new Raid(qa?0:Random.Range(0,6));r.Load(!qa);broadcast.Stop();r.taunt=Speak;r.cue=Sound;r.effect=Impact;r.damaged=DismissInventory;
+  home=!qa;arrival=0;walkTo=-1;position=new V(640,487);
   paused=false;OpenBag(false);fx=shake=flash=duck=0;
  }
  static float Direction(float delta)=>Sign(delta)*Lerp(.45f,.78f,Clamp01(Abs(delta)/430));
@@ -55,7 +73,17 @@ public partial class Floodline:MonoBehaviour {
  void Fade(float d){if(r.freeze<=0){fx-=d;shake=Max(0,shake-d*48);flash-=d;}}
  void Update(){
   if(qa)return;
-  if(MenuInput()||r.won||r.hp<=0)return;
+  if(results&&!paused){
+   arrival+=Time.deltaTime;
+   if(arrival>1.65f||Input.GetKeyDown(KeyCode.Return)||Down(16)){ResetRun();return;}
+  }
+  bool inMenu=MenuInput();
+  if(home){
+   if(!inMenu&&!inventory)WalkHome();
+   else if(inventory&&r.usingItem!=null)r.Tick(Time.deltaTime,new Raid.Keys{bag=true});
+   return;
+  }
+  if(inMenu||results)return;
   float d=Min(.05f,Time.deltaTime);duck-=d;
   ambient.volume=MoveTowards(ambient.volume,duck>0?.025f:inventory?.042f:r.plant?.075f:.16f,d*.85f);
   Fade(d);

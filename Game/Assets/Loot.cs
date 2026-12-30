@@ -40,7 +40,7 @@ public sealed partial class Raid {
     (from!=gear&&!gear.items.Exists(t=>t.inner==from))||
     (a.zone==Zone.Back&&gear.Used(Zone.Pack)>0))return false;
   if(!active.Put(a.id,x,y,rot,a.issued,true,preview,true))return false;
-  return preview||from.Remove(a);
+  return preview||from.TakeOne(a);
  }
  public readonly List<Cache> caches=new();
  public readonly Loadout gear=new();
@@ -51,9 +51,9 @@ public sealed partial class Raid {
  public float searchAge,left,wait,full;
  public Cache active;
  public int weapon=>gear.Worn(Zone.Weapon);
- public int protection=>(gear.Worn(Zone.Armor)==9?10:0)+(Built(19)?3:0)+(Built(29)?4:0);
- public int damage=>(weapon==11?46:weapon==12?34:12)+ExtraDamage;
- public int counter=>(weapon==11?120:weapon==12?104:20)+(Built(14)?15:0)+(Built(33)?20:0);
+ public int protection=>(gear.Worn(Zone.Armor) switch{23=>5,9=>10,24=>14,25=>18,_=>0})+(Built(19)?3:0)+(Built(29)?4:0);
+ public int damage=>(weapon switch{12=>34,20=>40,11=>46,21=>54,22=>62,_=>12})+ExtraDamage;
+ public int counter=>(weapon switch{12=>104,20=>112,11=>120,21=>136,22=>152,_=>20})+(Built(14)?15:0)+(Built(33)?20:0);
  public bool AtCamp=>state==State.Waiting&&index==0&&x<218&&!deployed;
  public bool Busy=>inspection>0||usingItem!=null||left>0||swing>0||hit>0||step>0||heal>0;
  public bool CanEdit=>!Busy&&!won&&hp>0;
@@ -80,16 +80,27 @@ public sealed partial class Raid {
  }
  public bool ReturnToCamp(Loadout.Thing a){
   if(!AtCamp||!CanEdit||a.issued||!gear.Remove(a))return false;
-  stash[a.id]++;total+=a.Info.price;SaveBank();return true;
+  stash[a.id]+=a.qty;total+=a.Info.price*a.qty;SaveBank();return true;
  }
  public bool Leave(Loadout.Thing a){
-  if(!CanEdit||!gear.Remove(a))return false;
+  if(!CanEdit||!gear.TakeOne(a))return false;
   Cancel();
   var pile=new Cache(x,false,a.id,-1){issued=a.issued,opened=true,ground=true};
   pile.free[0]=a.issued;pile.mine[0]=true;pile.issued=false;
   caches.Insert(0,pile);return true;
  }
- void Drop(float at)=>caches.Add(new Cache(at,true,hunter?15:Captain?11:index==0?9:index==1?11:5,Captain?9:index==0?3:index==1?4:2));
+ void Drop(float at){
+  bool blade=(route+index)%2==0;
+  int a=hunter?15:Captain?11:index==0?9:index==1?11:5;
+  int b=Captain?9:index==0?3:index==1?4:2;
+  if(!hunter&&index==0&&district<=1&&!plant)a=blade?20:23;
+  if(Captain&&district>=3){
+   a=blade?21:24;
+   if(district==5)b=blade?25:22;
+   else b=blade?9:11;
+  }
+  caches.Add(new Cache(at,true,a,b));
+ }
  public Cache Near(){
   Cache best=null;float dist=79;
   foreach(var c in caches)if(c.Accessible&&Abs(c.pos-x)<dist){best=c;dist=Abs(c.pos-x);}
@@ -103,7 +114,7 @@ public sealed partial class Raid {
   if(district==0&&inspected&&!report){report=true;tokens+=3;}
   void Store(Loadout bag){
    foreach(var a in bag.items){
-    if(!a.issued){stash[a.id]++;total+=a.Info.price;}
+    if(!a.issued){stash[a.id]+=a.qty;total+=a.Info.price*a.qty;}
     if(a.Loaded)Store(a.inner);
    }
   }

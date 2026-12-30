@@ -11,13 +11,16 @@ public sealed class Loadout {
   public Spec(string n,string pic,int width,int height,int dollars,string category,string use,Zone where=Zone.Pocket){
    name=n;picture=pic;w=width;h=height;price=dollars;type=category;detail=use;slot=where;
   }
+  // Values are final sale amounts. Bands also apply to older saved item IDs.
+  public int Rank=>price>=950?4:price>=600?3:price>=300?2:price>=100?1:0;
+  public string Grade=>Rank switch{4=>"전설",3=>"영웅",2=>"희귀",1=>"고급",_=>"일반"};
   public int Cells=>w*h;
   public bool Wearable=>slot>=Zone.Weapon;
  }
  public static readonly Spec[] Book={
   new Spec("구리선","Salvage0",1,1,45,"전기 부품","발전기 배선과 감지기 수리에 쓰인다."),
   new Spec("배터리","Salvage1",2,1,180,"전기 부품","축전지와 광학 장치의 전원이다."),
-  new Spec("발전기 코일","Salvage2",1,3,130,"희귀 부품","폐역 발전기에 필요한 구리 권선이다."),
+  new Spec("발전기 코일","Salvage2",1,3,130,"전기 부품","폐역 발전기에 필요한 구리 권선이다."),
   new Spec("광학계","Salvage3",2,1,340,"광학 부품","정밀 조준기 제작에 쓰인다."),
   new Spec("구동기","Salvage4",3,1,480,"기계 부품","외골격 관절을 움직이는 동력 장치다."),
   new Spec("인증 칩","Salvage5",1,1,260,"도시 인증","위임대에서 회수한 보안 부품이다."),
@@ -34,11 +37,20 @@ public sealed class Loadout {
   new Spec("판스프링","Part0",1,1,75,"공방 부품","수동공방과 총몸선반의 소재다."),
   new Spec("냉각판","Part1",2,1,520,"산업 부품","냉각탑과 전력분배기에 쓰인다."),
   new Spec("렌즈","Part2",2,1,720,"광학 부품","상층 광학 장비의 핵심 소재다."),
-  new Spec("위상핵","Part3",3,1,950,"도시 동력","중심부 송전망의 전원이다.")
+  new Spec("위상핵","Part3",3,1,950,"도시 동력","중심부 송전망의 전원이다."),
+  new Spec("경비용 군도","Grade0",2,1,210,"근접 무기","일반 공격 40   ·   강화 반격 112",Zone.Weapon),
+  new Spec("자광 절단검","Grade1",3,1,810,"근접 무기","일반 공격 54   ·   강화 반격 136",Zone.Weapon),
+  new Spec("여명 집행검","Grade2",3,1,1480,"근접 무기","일반 공격 62   ·   강화 반격 152",Zone.Weapon),
+  new Spec("경비용 조끼","Grade3",2,2,235,"몸통","검격 피해를 5 줄인다.",Zone.Armor),
+  new Spec("자광 복합갑","Grade4",2,2,865,"몸통","검격 피해를 14 줄인다.",Zone.Armor),
+  new Spec("여명 외골갑","Grade5",2,2,1560,"몸통","검격 피해를 18 줄인다.",Zone.Armor)
  };
  public sealed class Thing {
   public readonly int id;
   public readonly bool issued;
+  public int qty=1;
+  public int Limit=>id==0||id==5?10:1;
+  public bool Accept(Thing other)=>this!=other&&id==other.id&&issued==other.issued&&qty+other.qty<=Limit;
   public Zone zone;public int x,y;public bool turned,reversed;
   public Loadout inner;
   public bool Loaded=>inner!=null&&inner.items.Count>0;
@@ -59,6 +71,12 @@ public sealed class Loadout {
   return a.inner??=new Loadout(false){bagId=a.id};
  }
  public bool Shift(Thing a,Loadout target,Zone z,int x,int y,bool flip,bool preview){
+  if(!items.Contains(a))return false;
+  var stack=target.At(z,x,y);
+  if(stack!=null&&stack.Accept(a)){
+   if(!preview){stack.qty+=a.qty;items.Remove(a);}
+   return true;
+  }
   if(target==this)return Move(a,z,x,y,flip,preview);
   if(!items.Contains(a)||a.zone>=Zone.Weapon||z>=Zone.Weapon||!target.Fits(a,z,x,y,flip))return false;
   if(!preview){items.Remove(a);Place(a,z,x,y,flip);target.items.Add(a);}
@@ -71,8 +89,8 @@ public sealed class Loadout {
  public int Used(Zone? z=null){
   int n=0;foreach(var a in items)if(a.zone<Zone.Weapon&&(!z.HasValue||z==a.zone))n+=a.Info.Cells;return n;
  }
- public int Value{get{int v=0;foreach(var a in items){if(!a.issued)v+=a.Info.price;v+=a.inner?.Value??0;}return v;}}
- public int Count(int id){int n=0;foreach(var a in items)if(a.id==id)n++;return n;}
+ public int Value{get{int v=0;foreach(var a in items){if(!a.issued)v+=a.Info.price*a.qty;v+=a.inner?.Value??0;}return v;}}
+ public int Count(int id){int n=0;foreach(var a in items)if(a.id==id)n+=a.qty;return n;}
  public Thing Find(int id)=>items.Find(t=>t.id==id);
  public Loadout(bool starter=true){
   if(!starter)return;
@@ -102,10 +120,12 @@ public sealed class Loadout {
  bool Stow(Thing a)=>a.Info.Cells==1?(First(a,Zone.Pocket)||First(a,Zone.Pack)):(First(a,Zone.Pack)||First(a,Zone.Pocket));
  public bool Add(int id,bool issued=false){
   var a=new Thing(id,issued);
+  var stack=items.Find(t=>t.Accept(a));
+  if(stack!=null){stack.qty++;return true;}
   if(!Stow(a))return false;
   items.Add(a);return true;
  }
- public bool CanAdd(int id)=>Stow(new Thing(id));
+ public bool CanAdd(int id,bool issued=false){var a=new Thing(id,issued);return items.Exists(t=>t.Accept(a))||Stow(a);}
  struct Slot{
   Thing item;Zone zone;int x,y;bool turn;
   public Slot(Thing a){item=a;zone=a.zone;x=a.x;y=a.y;turn=a.turned;}
@@ -118,7 +138,7 @@ public sealed class Loadout {
   return ok;
  }
  public bool Valid(){
-  foreach(var a in items)if(!Fits(a,a.zone,a.x,a.y,a.turned))return false;
+  foreach(var a in items)if(a.qty<1||a.qty>a.Limit||!Fits(a,a.zone,a.x,a.y,a.turned))return false;
   return true;
  }
  bool Repack(){
@@ -151,8 +171,10 @@ public sealed class Loadout {
  }
  // An incoming item has no footprint until the whole transfer is legal.
  public bool Receive(int id,bool issued,Zone? area=null,int x=0,int y=0,bool rotate=false,bool preview=false){
-  if(!area.HasValue)return preview?CanAdd(id):Add(id,issued);
+  if(!area.HasValue)return preview?CanAdd(id,issued):Add(id,issued);
   var incoming=new Thing(id,issued){zone=Zone.Pocket,x=-100,y=-100};
+  var stack=At(area.Value,x,y);
+  if(stack!=null&&stack.Accept(incoming)){if(!preview)stack.qty++;return true;}
   items.Add(incoming);
   bool ok=Move(incoming,area.Value,x,y,rotate,preview);
   if(preview||!ok)items.Remove(incoming);
@@ -163,6 +185,11 @@ public sealed class Loadout {
   if(a.zone<Zone.Weapon)return Move(a,a.Info.slot);
   if(a.zone==Zone.Back)return Move(a,Zone.Pocket);
   return Trial(()=>Stow(a),false);
+ }
+ public bool TakeOne(Thing a){
+  if(!items.Contains(a))return false;
+  if(a.qty==1)return Remove(a);
+  a.qty--;return true;
  }
  public bool Remove(Thing a){
   if(!items.Contains(a))return false;

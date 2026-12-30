@@ -19,7 +19,7 @@ public partial class Floodline {
   if(!r.AtCamp||results){Notice("출격 전 폐역 입구에서만 변경할 수 있습니다.");return;}
   if(Dispatch.Contains(mouse)){
    if(!r.Unlocked(planZone)){Notice(Raid.Plans[planZone*6].name+" 건설이 필요합니다.");return;}
-   if(r.Choose(planZone))OpenBag(false);else Notice("바닥 물품을 회수하고 진행 중인 동작을 마치세요.");
+   if(r.Choose(planZone)){home=false;r.pace=r.stride=0;r.face=1;OpenBag(false);}else Notice("바닥 물품을 회수하고 진행 중인 동작을 마치세요.");
   }else if(Donate.Contains(mouse)){
    Notice(r.Invest(planId)?"보유 재료를 필요한 수량만큼 납품했습니다.":"선행 시설과 창고의 재료를 확인하세요.");
   }else if(BuildButton.Contains(mouse)){

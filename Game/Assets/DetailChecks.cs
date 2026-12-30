@@ -30,6 +30,7 @@ public partial class Floodline{
   var med=r.gear.Find(14);
   Interact(ItemRect(med).center,false,true,false,false);
   Interact(TurnButton.center,true,false,false,false);
+  Interact(ItemRect(med).position+new Vector2(8,8),true,false,false,false);
   Assert("turn-without-use",med.turned&&r.usingItem==null&&inventory&&r.hp==65);
   if(show)yield return Shot(951);
   Interact(ActionRect(0).center,true,false,false,false);
@@ -39,6 +40,7 @@ public partial class Floodline{
   var drive=r.gear.Find(4);
   Interact(ItemRect(drive).center,false,true,false,false);
   Interact(TurnButton.center,true,false,false,false);
+  Interact(PackRect.position+new Vector2(2.5f,1.5f)*Unit,true,false,false,false);
   Assert("pivot-at-edge",drive.x==1&&drive.W==3&&drive.y==1&&r.gear.Valid());
   if(show)yield return Shot(952);
   void Click(Vector2 pos){
@@ -48,7 +50,7 @@ public partial class Floodline{
   ResetRun();OpenBag(true);r.hp=35;r.gear.Add(8);
   var bag=r.gear.Find(8);var pt=ItemRect(bag).center;
   Click(pt);Assert("single-bag-select",Inside==null&&selectedItem==bag);
-  Click(pt);Assert("double-bag-open",Inside!=null);
+  Click(pt+new Vector2(19,12));Assert("double-bag-open",Inside!=null);
   Inside.Add(14);med=Inside.Find(14);pt=ItemRect(med).center;
   Click(pt);Click(pt);
   Assert("double-inner-use",!inventory&&r.usingItem==med);
@@ -59,9 +61,23 @@ public partial class Floodline{
   Assert("double-drink",!inventory&&r.energy==75&&r.gear.Count(13)==0);
   ResetRun();OpenBag(true);med=r.gear.Find(14);pt=ItemRect(med).center;
   Click(pt);Interact(pt,false,false,false,true,true);
-  Assert("left-rotation",med.turned&&med.reversed&&r.usingItem==null);
+  Assert("left-rotation",floating&&rot&&inverted&&!med.turned&&r.usingItem==null);
   Interact(pt,false,false,false,true,false);
-  Assert("right-rotation",!med.turned&&!med.reversed&&r.gear.Valid());
+  Assert("right-rotation",floating&&!rot&&!inverted&&r.gear.Valid());
+  Click(pt);Assert("commit-floating",!floating&&r.gear.Valid());
+  while(r.gear.Used()<r.gear.Capacity&&r.gear.Add(0)){}
+  Click(pt);Interact(pt,false,false,false,true);
+  Interact(new Vector2(500,40),true,false,false,false);
+  Assert("full-floating",floating&&rot&&!med.turned&&r.gear.Used()==r.gear.Capacity);
+  Interact(pt,false,true,false,false);
+  Assert("cancel-floating",!floating&&grab==null&&!med.turned&&r.gear.Valid());
+  foreach(int id in new[]{13,14,15}){
+   ResetRun();OpenBag(true);if(r.gear.Find(id)==null)r.gear.Add(id);
+   var item=r.gear.Find(id);pt=ItemRect(item).center;Click(pt);
+   Interact(pt,false,false,false,true);
+   Assert("rotate-consumable-"+id,floating&&rot!=item.turned&&r.usingItem==null);
+   Interact(pt,false,true,false,false);
+  }
   if(show){paused=true;inventory=false;yield return Shot(953);paused=false;}
 
   if(show){ResetRun();r.x=312;yield return Shot(900);OpenBag(true);depot=true;yield return Shot(901);}

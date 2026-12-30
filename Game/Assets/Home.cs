@@ -1,0 +1,59 @@
+using UnityEngine;
+using V=UnityEngine.Vector2;
+public partial class Floodline{
+ bool home,trading;
+ float arrival;
+ int walkTo=-1;
+ V position;
+ readonly V[] stops={new(332,364),new(640,352),new(986,359),new(640,566)};
+ readonly string[] stationNames={"보급관 랜달","창고","공방","출격"};
+ void Visit(int i){
+  walkTo=-1;OpenBag(true);trading=i==0;depot=i!=1;planning=i==3;
+  planZone=r.district;planId=6*(planZone+1);
+ }
+ void WalkHome(){
+  float dt=Mathf.Min(.05f,Time.deltaTime);
+  r.time+=dt;
+  if(r.usingItem!=null)r.Tick(dt,default);
+  V dir=new V((Held(1)?1:0)-(Held(0)?1:0),(Held(3)?1:0)-(Input.GetKey(KeyCode.W)?1:0)).normalized;
+  if(dir!=V.zero)walkTo=-1;
+  var cursor=CursorInField(Input.mousePosition,Screen.width,Screen.height);
+  for(int i=0;i<4;i++){
+   if(Input.GetMouseButtonDown(0)&&Mathf.Abs(cursor.x-stops[i].x)<145&&
+     (i==3?cursor.y>535:cursor.y>115&&cursor.y<395))walkTo=i;
+   if(Down(10)&&V.Distance(position,stops[i])<95){Visit(i);return;}
+  }
+  if(walkTo>=0){
+   var gap=stops[walkTo]-position;
+   if(gap.magnitude<12){Visit(walkTo);return;}
+   dir=gap.normalized;
+  }
+  if(dir.x!=0)r.face=dir.x>0?1:-1;
+  r.pace=Mathf.MoveTowards(r.pace,dir.magnitude,dt*10);
+  var delta=dir*dt*(Held(2)?370:244);delta.y*=.79f;
+  position+=delta;position.x=Mathf.Clamp(position.x,217,1130);position.y=Mathf.Clamp(position.y,343,584);
+  float before=r.stride;r.stride+=delta.magnitude/96;
+  if((int)(before*2)!=(int)(r.stride*2))Sound("cloth",.15f);
+ }
+ void Resident(V feet,bool npc){
+  var old=GUI.matrix;
+  float s=.52f+feet.y*.00018f;
+  GUI.matrix=old*Matrix4x4.TRS(feet,Quaternion.identity,new Vector3(s,s,1))*Matrix4x4.Translate(new Vector3(r.cam-(npc?r.foe:r.x),-Ground));
+  Actor(npc);GUI.matrix=old;
+ }
+ void DrawHome(){
+  Pic("Platform",0,0,1280,720);
+  int face=r.enemyFace;r.enemyFace=1;Resident(new V(246,354),true);r.enemyFace=face;
+  Resident(position,false);
+  if(inventory)return;
+  Signal(4,new Rect(36,25,247,48));Text(37,33,244,"폐역 기지    /    T"+r.Level,19,paper);
+  Signal(4,new Rect(951,25,294,48));Text(952,33,292,r.tokens+" 토큰      $ "+r.dollars.ToString("N0"),18,gold);
+  for(int i=0;i<4;i++){
+   bool near=V.Distance(position,stops[i])<95;
+   float x=i==0?270:stops[i].x,y=i==3?635:142;
+   Signal(4,new Rect(x-91,y,182,44));
+   Text(x-90,y+6,180,(near?Key(10)+"   ":"")+stationNames[i],17,near?gold:paper);
+  }
+  Box(30,658,405,39,ink);Text(30,662,405,"WASD  이동    ·    시설 클릭    ·    "+Key(13)+"  가방",15,paper);
+ }
+}

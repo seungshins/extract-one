@@ -17,3 +17,7 @@ Build-v07/
 Build-v08/
 Build-v09/
 Build-v10/
+Build-v11/
+Mac-v11/
+/*.msi
+/*.wixpdb

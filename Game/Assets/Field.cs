@@ -8,6 +8,14 @@ public partial class Floodline{
   var origin=new Vector3((Screen.width-1280*scale)/2,(Screen.height-720*scale)/2);
   var basis=Matrix4x4.TRS(origin,Quaternion.identity,Vector3.one*scale);
   GUI.matrix=basis*Matrix4x4.Translate(new Vector3(Sin(r.time*194)*shake,Cos(r.time*133)*shake*.48f));
+  if(home){
+   GUI.matrix=basis;DrawHome();
+   GUI.matrix=basis*Matrix4x4.TRS(new Vector3(640,360)*(1-uiScale),Quaternion.identity,Vector3.one*uiScale);
+   if(inventory)DrawBag();
+   if(paused)Controls();
+   if(askLeave)ExitPrompt();
+   GUI.matrix=Matrix4x4.identity;return;
+  }
   if(r.district>0)Pic("Districts",-15-r.cam*.27f,r.district==4?-30:-17,1690,750,2,3,r.district-1);
   else if(r.plant)Pic("Turbine",-15-r.cam*.28f,-8,1710,795);
   else Pic("forest",-15-r.cam*.27f,-8,1690,736);
@@ -63,7 +71,12 @@ public partial class Floodline{
   GUI.matrix=basis;
   if(flash>0)Box(0,0,1280,720,new Color(.87f,.04f,0,flash*.7f));
   GUI.matrix=basis*Matrix4x4.TRS(new Vector3(640,360)*(1-uiScale),Quaternion.identity,Vector3.one*uiScale);
-  Hud();if(askLeave)ExitPrompt();
+  Hud();
+  if(broadcast.isPlaying&&!paused&&!askLeave){
+   float sy=inventory?662:607;
+   Box(400,sy,480,35,ink);Text(400,sy,480,"관제 AI     "+lines[lineIndex],17,paper);
+  }
+  if(askLeave)ExitPrompt();
   GUI.matrix=Matrix4x4.identity;
   if(origin.x>0){Box(0,0,origin.x,Screen.height,Color.black);Box(Screen.width-origin.x,0,origin.x,Screen.height,Color.black);}
   if(origin.y>0){Box(0,0,Screen.width,origin.y,Color.black);Box(0,Screen.height-origin.y,Screen.width,origin.y,Color.black);}

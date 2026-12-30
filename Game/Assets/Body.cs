@@ -76,7 +76,10 @@ public partial class Floodline{
   }
   Piece(2,hip,37,30,lean*.35f);
   Piece(1,hip+up*30,39,59,lean);
-  if(armor)Piece(14,hip+up*33+new V(6,0),38,50,lean);
+  if(!enemy&&r.gear.Worn(Loadout.Zone.Armor)>=23){
+   GUI.matrix=root*Matrix4x4.TRS(hip+up*30+new V(3,0),Quaternion.Euler(0,0,lean),Vector3.one);
+   GradeArt(r.gear.Worn(Loadout.Zone.Armor)-20,new Rect(-22,-29,44,58),1);
+  }else if(armor)Piece(14,hip+up*33+new V(6,0),38,50,lean);
   if(enemy)Piece(3,shoulder,51,33,lean);
   Piece(15,shoulder+new V(-32,2+Sin(r.time*6)*3),63,21,pace*15-10);
   Piece(0,shoulder+up*21+new V(4,0),enemy?39:34,41,lean*.42f-5);
@@ -117,7 +120,11 @@ public partial class Floodline{
    float turnEdge=SmoothStep(0,1,elapsed/.057f);
    float roll=1-2*(r.rising?turnEdge:r.linked?1-turnEdge:0)*SmoothStep(0,1,r.link/.17f);
    GUI.matrix=root*Matrix4x4.TRS(hand,Quaternion.Euler(0,0,angle),Vector3.one);
-   Pic("Rook12",-width*Max(.32f,Abs(roll))/2,-length*.81f,width*Max(.32f,Abs(roll)),length,1,1,0,roll<0);
+   if(r.weapon>=20){
+    GUI.matrix=root*Matrix4x4.TRS(hand,Quaternion.Euler(0,0,angle-90),new Vector3(1,roll<0?-1:1,1));
+    float size=BladeLength(r.weapon)/(r.weapon==20?.74f:.82f),height=size*.235f*Max(.32f,Abs(roll));
+    GradeArt(r.weapon-20,new Rect(BladeLength(r.weapon)-size,-height*.5f,size,height),1);
+   }else Pic("Rook12",-width*Max(.32f,Abs(roll))/2,-length*.81f,width*Max(.32f,Abs(roll)),length,1,1,0,roll<0);
   }
   Piece(6,hand,18,16,enemy?angle:angle-90);
   if(wind&&r.lit){

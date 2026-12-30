@@ -86,7 +86,7 @@ public partial class Floodline{
    Text(430,267,420,r.won?"반출 성공":"출격 실패",33,gold);
    Text(430,327,420,r.won?"반출 가치   $ "+r.cash:"전리품 손실   $ "+r.lost,20,paper);
    if(r.won&&(r.inspected||r.bonus>0))Text(430,354,420,(r.inspected?"조사 완료   ":"")+"+"+(r.bonus+(r.inspected&&r.district==0?3:0))+" 토큰",15,mint);
-   Text(430,385,420,Key(13)+"   창고 확인      "+Key(16)+"   다시 출격",16,mint);
+   Text(430,385,420,"폐역으로 귀환 중     ·     Enter  건너뛰기",16,mint);
   }
   if(paused)Controls();
  }

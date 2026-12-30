@@ -35,6 +35,15 @@ public sealed partial class Raid {
  void Sound(string key,float volume)=>cue?.Invoke(key,volume);
  void FX(string id,float position,float stop){freeze=stop;effect?.Invoke(id,position,stop);}
  void To(State s,float duration){state=s;t=span=duration;}
+ public Action<int> taunt;
+ int previousLine=-1;
+ void Announce(){
+  if(taunt==null||active!=null&&district<3&&!plant)return;
+  bool brief=pattern!=0||active!=null;
+  int line=brief?5+(route+index+district)%2:(route+index+district)%5;
+  if(line==previousLine)line=brief?11-line:(line+1)%5;
+  previousLine=line;called=true;taunt(line);
+ }
  bool called,wasBusy;
  public bool Approaching=>Live&&(state==State.Patrol||state==State.Chase||state==State.Ambush||state==State.Wind);
  void WarnSearch(bool busy){
@@ -65,8 +74,9 @@ public sealed partial class Raid {
   foe=C+(pattern==0?335:pattern==1?185:15);enemyFace=-1;
   life=MaxLife;
   if(active!=null&&pattern!=0){
-   foe=x+610;Sound("twig",.42f);To(State.Chase,0);return;
+   foe=x+610;Announce();Sound("twig",.42f);To(State.Chase,0);return;
   }
+  Announce();
   if(pattern==0){To(State.Patrol,4);Sound("bush_rustle",.6f);}
   else{
    start=foe;end=x+113;To(State.Ambush,pattern==1?.78f:.53f);
@@ -172,7 +182,7 @@ public sealed partial class Raid {
    case State.Waiting:
     // A noisy corpse search can draw one scavenger from the cleared side.
     if(!hunted&&active!=null&&active.body&&searchAge>.78f){
-     hunter=hunted=true;life=MaxLife;pattern=2;foe=x-610;enemyFace=1;
+     hunter=hunted=true;life=MaxLife;pattern=2;foe=x-610;enemyFace=1;Announce();
      Sound("twig",.44f);To(State.Chase,0);break;
     }
     if(x>=C-(NextPattern==0?170:88)||active!=null&&!active.ground&&Abs(active.pos-C)<225&&searchAge>.65f)Trigger();break;

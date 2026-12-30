@@ -7,13 +7,21 @@ public partial class Floodline {
  Rect StartPower=>new Rect(883,493,321,52);
  Rect Supply(int idx)=>new Rect(200+idx*264,588,92,43);
  void DepotClick(){
-  if(Bench.Contains(mouse)){planning=true;planZone=r.district;planId=6*(planZone+1);return;}
+  if(trading&&mouse.x>850){
+   ArrangeStash();
+   if(pageCount>1&&PageButton.Contains(mouse)){Unselect();stashPage=(stashPage+1)%pageCount;return;}
+   if(chosenBank>=0)for(int i=0;i<3;i++)if(ActionRect(i).Contains(mouse)){Act(i);return;}
+   Unselect();
+   for(int i=0;i<bankRects.Length;i++)if(bankRects[i].Contains(mouse)){chosenBank=i;return;}
+   return;
+  }
+  if(!trading&&Bench.Contains(mouse)){planning=true;planZone=r.district;planId=6*(planZone+1);return;}
   if(!r.AtCamp||results)return;
-  if(StartPower.Contains(mouse)){
+  if(!trading&&StartPower.Contains(mouse)){
    if(r.RestorePower())Notice("발전기 가동  ·  보급품 구매 비용이 내려갔습니다.");
    else Notice("차단기 조사 후 반출하고 부품과 토큰을 준비하세요.");
   }
-  for(int i=0;i<2;i++)if(Delivery(i).Contains(mouse)){
+  for(int i=0;i<2&&!trading;i++)if(Delivery(i).Contains(mouse)){
    int id=i==0?0:2;
    if(r.Deliver(id))Notice(Loadout.Book[id].name+" 1개 납품 완료");
    else Notice(r.Need(id)?"창고에서 납품할 수 있는 부품이 없습니다.":"납품을 마쳤습니다.");
@@ -36,6 +44,11 @@ public partial class Floodline {
    Caption(b.x-93,577,99,i==0?"수통":i==1?"구급 키트":"붕대",15,ivory);
    Caption(b.x-93,605,96,"창고 "+r.stash[id],14,silver);
    Plate(b,"$ "+r.Cost(id),home&&r.dollars>=r.Cost(id));
+  }
+  if(trading){
+   DrawRight();Box(65,438,740,101,ink);
+   Text(85,448,690,"보급관 랜달    /    폐역 교역소",20,gold);
+   Text(85,490,690,"“회수품은 오른쪽에서 골라. 다음 출격에 쓸 약은 아래에 있어.”",17,paper);return;
   }
   Caption(882,125,330,"폐역 발전기",25,ivory);
   Signal(5,new Rect(876,166,331,18));

@@ -19,7 +19,7 @@ public partial class Floodline{
    Interact(b,false,false,true,false);
   }
   void Step(int n){for(int i=0;i<n;i++)r.Tick(.016f,new Raid.Keys());}
-  string Snap(B g)=>string.Join(";",g.items.Select(a=>$"{a.id}/{a.x}/{a.y}/{a.zone}/{a.turned}/{a.issued}"));
+  string Snap(B g)=>string.Join(";",g.items.Select(a=>$"{a.id}/{a.x}/{a.y}/{a.zone}/{a.turned}/{a.issued}/{a.qty}"));
   ResetRun(); OpenBag(true);
   B g=r.gear;
   Assert("starter-capacity",g.Capacity==20&&g.Valid()&&g.Used()==5&&g.Value==0);
@@ -38,6 +38,7 @@ public partial class Floodline{
   Interact(ItemRect(kit).center,false,true,false,false);
   Assert("select-right-click",selectedItem==kit);
   Interact(mouse,false,false,false,true);
+  Interact(ItemRect(kit).position+new V(10,10),true,false,false,false);
   Assert("rotate",kit.turned&&kit.H==2&&g.Valid());
   before=Snap(g);Drag(EquipRect(Z.Weapon).center,EquipRect(Z.Back).center);
   Assert("slot-mismatch",Snap(g)==before);
@@ -47,7 +48,7 @@ public partial class Floodline{
   Assert("pack-attach",empty.Capacity==4&&empty.Toggle(empty.Find(7))&&empty.Capacity==20);
   Assert("pack-detach",empty.Toggle(empty.Find(7))&&empty.Capacity==4&&empty.Valid());
   var blocked=new B(false);
-  blocked.Add(0);blocked.Add(0);blocked.Move(blocked.items[1],Z.Pocket,1,1);
+  blocked.Add(0);blocked.Add(5);blocked.Move(blocked.items[1],Z.Pocket,1,1);
   Assert("fragmented-no-fit",blocked.Used()==2&&!blocked.CanAdd(1)&&blocked.Valid());
   Assert("auto-pack",blocked.Sort()&&blocked.CanAdd(1));
   ResetRun();g=r.gear;
@@ -123,7 +124,7 @@ public partial class Floodline{
   for(int loop=0;loop<20;loop++){
    var test=new B();
    for(int j=0;j<180;j++){
-    var item=test.items[rng.Next(test.items.Count)];int v=test.Value,count=test.items.Count;
+    var item=test.items[rng.Next(test.items.Count)];int v=test.Value,count=test.items.Sum(t=>t.qty);
     bool ok;string snap=Snap(test);
     switch(rng.Next(5)){
      case 0:ok=test.Sort();break;
@@ -132,7 +133,7 @@ public partial class Floodline{
      default:ok=test.Move(item,(Z)rng.Next(5),rng.Next(5),rng.Next(4),rng.Next(2)>0);break;
     }
     ops++;
-    if(!test.Valid()||(!ok&&snap!=Snap(test))||(test.items.Count==count&&test.Value!=v))safe=false;
+    if(!test.Valid()||(!ok&&snap!=Snap(test))||(test.items.Sum(t=>t.qty)==count&&test.Value!=v))safe=false;
    }
   }
   Assert("random-grid-"+ops,safe);ResetRun();

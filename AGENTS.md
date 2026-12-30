@@ -13,3 +13,5 @@ v0.5의 출력은 Build-v05이며 008.md의 화면 전환 검사와 06-inventory
 011 출력은 Build-v08이다. 08-civilization.md와 011.md, CampaignTests.cs에서 36개 시설 경로를 확인한다.
 012 출력은 Build-v09이다. 012.md 및 DetailChecks.cs에서 수색 중 경고와 연속 공격을 확인한다.
 013 출력은 Build-v10이다. 인벤토리는 06-inventory.md의 013 및 013.md를 우선한다.
+
+014는 Build-v11, Mac-v11이다. docs/qa/014.md와 06-inventory의 v0.11을 우선한다.

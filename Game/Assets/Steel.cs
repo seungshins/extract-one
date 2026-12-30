@@ -4,7 +4,7 @@ using V=UnityEngine.Vector2;
 public partial class Floodline {
  bool attachHit,sparkLeft;
  float impactY;
- static float BladeLength(int id)=>id==11?107:85;
+ static float BladeLength(int id)=>id==11||id==21||id==22?107:85;
  static (V grip,float angle) CutPose(V shoulder,float elapsed,bool rising=false){
   // Ease to full extension at the damage frame. The two endpoints are shared by both cuts.
   float u=Clamp01((elapsed-.065f)/.19f);

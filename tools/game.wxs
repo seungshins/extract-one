@@ -1,0 +1,17 @@
+<Wix xmlns="http://schemas.microsoft.com/wix/2006/wi">
+ <Product Id="*" Name="Extract One - Floodline" Version="0.11.0" Language="1033" Manufacturer="Extract One" UpgradeCode="EC88B122-C404-4AA3-BC65-A1A9701EBB4C">
+  <Package InstallerVersion="500" Compressed="yes" InstallScope="perUser" Platform="x64"/>
+  <MajorUpgrade DowngradeErrorMessage="Newer version already installed."/>
+  <MediaTemplate EmbedCab="yes"/>
+  <Directory Id="TARGETDIR" Name="SourceDir">
+   <Directory Id="LocalAppDataFolder"><Directory Id="INSTALLDIR" Name="ExtractOne"/></Directory>
+   <Directory Id="ProgramMenuFolder">
+    <Component Id="Launch" Guid="8643D20D-46BA-44F9-A9D0-E6DF2CF9B50B">
+     <Shortcut Id="LaunchGame" Name="Extract One - Floodline" Target="[INSTALLDIR]ExtractOne.exe" WorkingDirectory="INSTALLDIR"/>
+     <RegistryValue Root="HKCU" Key="Software\Extract One\Installer" Name="Installed" Type="integer" Value="1" KeyPath="yes"/>
+    </Component>
+   </Directory>
+  </Directory>
+  <Feature Id="Main" Title="Floodline" Level="1"><ComponentGroupRef Id="GameFiles"/><ComponentRef Id="Launch"/></Feature>
+ </Product>
+</Wix>
