@@ -68,6 +68,7 @@
     <Compile Include="Assets\Gunsmith.cs" />
     <Compile Include="Assets\InventoryTests.cs" />
     <Compile Include="Assets\DetailChecks.cs" />
+    <Compile Include="Assets\Annex.cs" />
     <Compile Include="Assets\Arsenal.cs" />
     <Compile Include="Assets\CampaignTests.cs" />
     <Compile Include="Assets\Instruments.cs" />

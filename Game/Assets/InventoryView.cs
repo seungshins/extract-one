@@ -151,6 +151,7 @@ public partial class Floodline {
   Control(b,name,0,enabled);
  }
  void DrawArt(string key,Rect box,bool turn=false,float alpha=1,bool reverse=false){
+  if(key.StartsWith("Access")){float d=Min(box.width,box.height);Pic("VaultKeys",box.center.x-d/2,box.center.y-d/2,d,d,3,2,key[6]-48,false,new Color(1,1,1,alpha));return;}
   if(key.StartsWith("Gun")||key.StartsWith("Mod")){GunArt(key,box,turn,alpha,reverse);return;}
   if(key.StartsWith("Pawn")){
    int frame=int.Parse(key.Substring(4));

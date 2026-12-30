@@ -130,6 +130,8 @@ public sealed partial class Raid {
    int helm=53+Max(1,district);
    if(!body.Put(helm,0,0,false,false))caches.Add(new Cache(at-45,false,helm,-1));
   }
+  if(!hunter&&((index==0&&roll%3==0)||(index==1&&roll%3==1)||Captain))
+   body.Put(Arsenal.Serum+1+district,0,0,false,false);
   caches.Add(body);
  }
  public Cache Near(){

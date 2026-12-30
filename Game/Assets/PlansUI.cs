@@ -139,8 +139,10 @@ public partial class Floodline {
     if(src.x>808||dst.xMax<42)continue;
     Color ink=pass==1?gold:r.Built(from)?jade:new Color(.33f,.4f,.38f);
     bool far=Column(id)-Column(from)>1;
-    float a=src.xMax+8,b=dst.x-8;
-    float lane=far?157+4*((id-1)%6):dst.center.y;
+    // Long cross-ACT edges stay in the inspector until selected.
+    if(far&&pass==0)continue;
+    float a=src.xMax+12,b=dst.x-12;
+    float lane=far?167:dst.center.y;
     Horizontal(src.xMax-3,a+1,src.center.y,ink);
     Vertical(a,src.center.y,lane,ink);
     Horizontal(a,far?b:dst.x+3,lane,ink);

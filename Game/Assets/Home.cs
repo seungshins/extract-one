@@ -151,10 +151,10 @@ public partial class Floodline{
   Actor(npc);GUI.matrix=old;
  }
  int placing,placed;
- bool suggestLayout;
+ bool suggestLayout,flipPreview,returnTree;
  float placedAt;
  static int Stage(Raid game)=>game.Built(31)||game.Built(25)?4:game.Built(13)?3:game.Built(3)?2:game.powered?1:0;
- static float SpanAt(V foot,int count)=>Mathf.Lerp(196,242,(foot.y-405)/164)*(count>=4?.99f:.76f)+5*(count%4);
+ static float SpanAt(V foot,int count)=>Mathf.Lerp(180,203,(foot.y-405)/164)*(count>=4?.99f:.76f)+5*(count%4);
  int WingAt(V p){
   int found=-1;float depth=0;
   for(int g=0;g<6;g++){
@@ -174,19 +174,24 @@ public partial class Floodline{
  void StartPlacement(int id){
   ExitRoom();
   if(!r.CanInstall(id)){Notice(r.dollars<Raid.Labor(id)?"시공비가 $ "+(Raid.Labor(id)-r.dollars)+" 부족합니다. 보급관에게 환금품을 판매하세요.":"선행 조건과 납품 수량, 토큰을 확인하세요.");return;}
-  suggestLayout=!r.Built(id);home=true;OpenBag(false);walkTo=-1;placing=id;arrivalTag=0;position=new V(640,363);r.pace=r.run=0;
+  returnTree=!r.Built(id);flipPreview=false;suggestLayout=returnTree&&r.WingCount(Raid.Wing(id))==0;home=true;OpenBag(false);walkTo=-1;placing=id;arrivalTag=0;r.pace=r.run=0;
  }
  void ConfirmSite(V tile){
   if(placing==0||!r.CanInstall(placing))return;
-  if(!r.Install(placing,tile,suggestLayout)){arrivalLabel="배치 공간이 부족합니다. R로 추천 배치를 확인하세요.";arrivalTag=Time.unscaledTime+2;return;}
+  int oldFlip=r.reversed;
+  if(flipPreview)r.reversed^=1<<Raid.Wing(placing);
+  if(!r.Install(placing,tile,suggestLayout)){r.reversed=oldFlip;arrivalLabel="배치 공간이 부족합니다. R로 추천 배치를 확인하세요.";arrivalTag=Time.unscaledTime+2;return;}
   suggestLayout=false;
-  placed=placing;placing=0;placedAt=Time.unscaledTime;arrivalTag=placedAt+2;
+  placed=placing;placing=0;flipPreview=false;
+  if(returnTree){Visit(2);planning=true;FocusPlan(placed);}
+  placedAt=Time.unscaledTime;arrivalTag=placedAt+2;
   arrivalLabel=Raid.Plans[placed].name+" 배치 완료";Sound("cloth",.45f);
  }
  void PlacementInput(){
   if(Input.GetKeyDown(KeyCode.Escape)||Input.GetMouseButtonDown(1)){
    int id=placing;placing=0;suggestLayout=false;Visit(2);planning=id!=1||r.powered;FocusPlan(id);return;
   }
+  if(Input.GetKeyDown(KeyCode.F)){flipPreview=!flipPreview;return;}
   if(Input.GetKeyDown(KeyCode.Return)){ConfirmSite(suggestLayout?Raid.Layout[Raid.Wing(placing)]:r.SnapSite(placing,r.yard[Raid.Wing(placing)]));return;}
   if(Input.GetKeyDown(KeyCode.R)){suggestLayout=!suggestLayout;return;}
   if(Input.GetMouseButtonDown(0))ConfirmSite(PreviewFoot(CursorInField(Input.mousePosition,Screen.width,Screen.height)));
@@ -201,15 +206,20 @@ public partial class Floodline{
  }
  // Tight UV bounds preserve each building's contact line.
  static readonly Rect[] districtArt={
-  new(8,5,452,448),new(477,82,548,366),new(1065,35,470,424),
-  new(3,528,417,479),new(479,625,525,353),new(1050,610,485,396),
-  new(4,10,506,443),new(519,4,503,435),new(1027,0,509,441),
-  new(3,472,508,492),new(515,510,505,466),new(1028,506,508,467)
+  new(1,1,499,490),new(508,1,508,490),new(1021,1,514,490),
+  new(1,493,500,530),new(506,520,508,503),new(1018,520,517,503),
+  new(1,1,509,500),new(513,1,510,500),new(1025,1,510,500),
+  new(1,505,506,518),new(508,505,514,518),new(1024,505,511,518)
  };
  void DistrictArt(int g,bool high,Rect box,Color color){
   Rect src=districtArt[g+(high?6:0)];
   float scale=Mathf.Min(box.width/src.width,box.height/src.height);
   var dst=new Rect(box.center.x-src.width*scale/2,box.yMax-src.height*scale,src.width*scale,src.height*scale);
+  GUI.color=new Color(.035f,.028f,.017f,.67f*color.a);
+  for(int n=0;n<4;n++){
+   var edge=dst;edge.position+=new V(n==0?-1:n==1?1:0,n==2?-1:n==3?1.5f:0);
+   GUI.DrawTextureWithTexCoords(edge,art[high?"YardHigh":"YardLow"],new Rect(src.x/1536,1-src.yMax/1024,src.width/1536,src.height/1024));
+  }
   GUI.color=color;
   GUI.DrawTextureWithTexCoords(dst,art[high?"YardHigh":"YardLow"],new Rect(src.x/1536,1-src.yMax/1024,src.width/1536,src.height/1024));
   GUI.color=Color.white;
@@ -233,7 +243,11 @@ public partial class Floodline{
   LightPool(foot-new V(13,18),w*1.23f,w*.28f,new Color(.02f,.04f,.03f,.49f*fade));
   LightPool(foot-new V(0,10),w*1.06f,w*.15f,new Color(.03f,.02f,.01f,.56f*fade));
   if(ghost)LightPool(foot,w*1.25f,50,valid?new Color(.39f,1,.68f,.57f):new Color(1,.23f,.09f,.66f));
+  var prior=GUI.matrix;
+  bool mirror=(foot.x<640)^((r.reversed&(1<<g))!=0)^(ghost&&flipPreview);
+  if(mirror)GUIUtility.ScaleAroundPivot(new V(-1,1),foot);
   DistrictArt(g,count>=4,new Rect(foot.x-w/2,foot.y-h,w,h),valid?new Color(1,1,1,fade):new Color(1,.52f,.43f,fade));
+  GUI.matrix=prior;
   int next=0;
   for(int id=1;id<=36;id++)if(Raid.Wing(id)==g&&(r.Built(id)||ghost&&id==placing||id==previewId)){
    next++;
@@ -271,7 +285,7 @@ public partial class Floodline{
    var anchor=r.yard[held];
    if(!suggestLayout&&preview!=anchor)LightPool(anchor,130,29,new Color(1,.78f,.38f,.6f));
    Surface(new Rect(259,24,762,52),0);
-   Text(259,34,762,suggestLayout?"전체 자동 정돈   ·   클릭 또는 Enter 확정    /    R 수동 배치    /    우클릭 취소":Raid.Wings[held]+"   /   "+(valid?"클릭 배치   ·   Enter 가까운 빈자리":"좌우 마당의 빈 공간 선택")+"    ·    R 추천 배치    ·    우클릭 취소",17,valid?jade:paper);
+   Text(259,34,762,suggestLayout?"자동 배치    ·    F 좌우 반전    ·    R 수동    ·    클릭 확정    ·    우클릭 취소":Raid.Wings[held]+"   /   "+(valid?"클릭 배치   ·   Enter 가까운 빈자리":"좌우 마당의 빈 공간 선택")+"    ·    F 반전    ·    R 추천    ·    우클릭 취소",17,valid?jade:paper);
   }else{
    int focus=DoorAt(cursor);
    for(int g=0;g<6;g++)if(r.WingCount(g)>0){

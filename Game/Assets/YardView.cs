@@ -3,6 +3,7 @@ using V=UnityEngine.Vector2;
 using static UnityEngine.Mathf;
 
 public partial class Floodline {
+ readonly System.Collections.Generic.Dictionary<(string,Rect),float[]> contactFeet=new();
  void Streak(V a,V b,float size,Color c){
   V d=b-a;var old=GUI.matrix;
   GUI.matrix=old*Matrix4x4.TRS(a,Quaternion.Euler(0,0,Atan2(d.y,d.x)*Rad2Deg),Vector3.one);
@@ -156,10 +157,29 @@ public partial class Floodline {
   float from=0;
   foreach(int i in r.wallOrder){
    var b=r.walls[i];People(from,b.yMax);from=b.yMax;
-   LightPool(new V(b.center.x,b.yMax),b.width+42,44,new Color(0,0,0,.78f));
+   // Find the painted base once per atlas region. Transparent padding differs by prop.
    var shape=r.CoverSprite(i);
    var box=shape.box;
    bool behind=r.foot.x>box.xMin-15&&r.foot.x<box.xMax+15&&r.foot.y>box.y&&r.foot.y<b.yMax;
+   var key=(shape.name,shape.uv);
+   if(!contactFeet.TryGetValue(key,out var feet)){
+    feet=new float[9];
+    for(int k=0;k<feet.Length;k++){
+     float px=box.x+box.width*(k+.5f)/feet.Length;
+     for(int j=1;j<160;j++){
+      float f=1-j/160f;
+      if(!r.SolidPixel(i,new V(px,box.y+f*box.height)))continue;
+      feet[k]=f;break;
+     }
+    }
+    contactFeet[key]=feet;
+   }
+   float stride=box.width/feet.Length;
+   for(int k=0;k<feet.Length;k++){
+    if(feet[k]<.68f)continue;
+    var foot=new V(box.x+(k+.5f)*stride,box.y+feet[k]*box.height);
+    LightPool(foot-V.up*2,stride*2.8f,14,new Color(.09f,.065f,.04f,behind?.12f:.38f));
+   }
    Slice(shape.name,shape.uv,box,new Color(1,1,1,behind?.32f:1));
    if(r.district==0&&(i==7||i==2||i==1))Pic("Marsh",b.x-12,b.y-140,b.width+25,202,2,2,3,false,new Color(1,1,1,V.Distance(r.foot,b.center)<140?.42f:1));
   }

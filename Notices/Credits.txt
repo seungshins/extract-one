@@ -68,3 +68,12 @@ Battle2  audiogen_6b351eba1a0a53c97cbdba1b91900f61
 Battle3  audiogen_6b351ece05a5fb6e8ae98d7afe1de856
 Battle4  audiogen_6b351edcccb2e403d7e24c0eed09fc54
 Battle5  audiogen_6b351eebe9817b658e9c9ecac5cfe7c8
+
+047 / Original synthetic Korean cast and inventory sound by OpenAI Sound, approved private voices.
+Narrator 6b35285d517f73adc58b5facd7b6c750 + 6b3528cbfc7c895db4d0c2a9d0f6ee37
+Seoyun 6b3528e5b8c8f5f0b2090dc01412bee6
+Technician 6b35287ab48b47ee838d5abd1d1f93db
+Central AI 6b352889150ef6e958d09221587088da + 6b3528d879c0bc2291435b9c7d74fa0b
+Overseer 6b352381f85e70455f75ce535367d674
+Item placement 6b35272c0e795f3acd7e38649598352f
+Original scene, facility, annex, key and crescent illustrations via OpenAI ImageGen.

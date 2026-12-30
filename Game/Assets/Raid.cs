@@ -12,7 +12,7 @@ public sealed partial class Raid {
  public State state;
  public float bleedLeft=20,viewWidth=1280;
  float aidBuffer;
- public float x=140,y,foe,cam,time,hp=100,life=90,energy=100,heal,evac;
+ public float x=140,y,foe,cam,time,hp=100,life=98,energy=100,heal,evac;
  public const float Window=.27f;
  public float velocity,exposed; public bool sprinting;
  public float stride,enemyStride,pace,enemyPace,crouch,brace,run;
@@ -22,7 +22,7 @@ public sealed partial class Raid {
  public int index,parries,kills,passes,blocks,normalHits,face=1,enemyFace=-1,pattern,turn;
  public readonly float[] cover={450,1170,1890};
  public const float Exit=2510;
- public float C=>cover[Min(2,index)];
+ public float C=>sideRoom?600:cover[Min(2,index)];
  public float Range=>Abs(x-foe);
  public float P=>Clamp01(1-t/Max(span,.001f));
  public bool Enemy=>state!=State.Waiting&&state!=State.Clear;
@@ -56,6 +56,14 @@ public sealed partial class Raid {
     case 5:charging=sequence%2==1;chain=charging?0:2;wind=.76f;break;
    }
   }
+  if(life<MaxLife*.55f&&!charging){
+   // Punish backing away with a stepping thrust, close pressure with a delayed finisher.
+   if(Range>140||sequence%4==0){
+    slam=false;lunge=true;backstep=.19f;wind=.81f;chain=1;Sound("air",.46f);
+   }else if(sequence%2==0){
+    chain=2;wind=.68f;slam=false;feint=false;
+   }
+  }
   follow=chain>0;
   if(charging){
    wind=1.08f;feint=false;backstep=.31f;Sound("air",.54f);
@@ -70,7 +78,7 @@ public sealed partial class Raid {
   waveDir=0;
   if(before< -45||step>.055f||waveX<0||waveX>2660)return;
   if(guard>0&&exposed<=0){
-   parries++;guard=lockout=0;energy=Min(100,energy+16);
+   parries++;guard=lockout=0;delay=.72f;
    Sound("parry_ting",.77f);FX("parry",x,.07f);
    life-=32;
    if(life<=0){To(State.Down,.56f);Sound("collapse",.54f);}else To(State.Open,1.45f);
@@ -91,9 +99,8 @@ public sealed partial class Raid {
  int previousLine=-1;
  void Announce(){
   if(taunt==null||active!=null&&district<3&&!plant)return;
-  bool brief=pattern!=0||active!=null;
-  int line=brief?5+(route+index+district)%2:(route+index+district)%5;
-  if(line==previousLine)line=brief?11-line:(line+1)%5;
+  int line=Captain?5+district%2:pattern==0?(route+index+district)%2:2+(route+index+district)%3;
+  if(line==previousLine)line=Captain?11-line:(line+1)%5;
   previousLine=line;called=true;taunt(line);
  }
  bool called,wasBusy;
@@ -114,19 +121,24 @@ public sealed partial class Raid {
    Sound((int)Floor(enemyStride*2)%2==0?"foeStep":"foeLeaf",Lerp(.35f,.68f,InverseLerp(610,115,Range)));
  }
  void Advance(bool quiet){
+  if(sideRoom){
+   kills++;guardDown=true;hunter=false;chain=0;follow=false;flinch=y=0;
+   caches.Add(new Cache(foe,true,15,Finds[district,0]));To(State.Clear,0);return;
+  }
   called=false;
   if(quiet)passes++;else {kills++; Drop(foe);}
   if(hunter)hunter=false;else index++;life=MaxLife;flinch=turn=0;follow=false;enemyPace=0;y=0;hidden=false;
   To(index==3?State.Clear:State.Waiting,0);
  }
- int NextPattern=>district>0?(index==2?2:(district+index+route)%3):
+ int Encounter=> (roll*17+route*23+index*31+district*7+(plant?41:0))%100;
+ int NextPattern=>!Captain&&roll>0?Encounter%3:district>0?(index==2?2:(district+index+route)%3):
   plant?(index==0?1:index==1?0:2):index==0?0:1+(index-1+route)%2;
  void Trigger(){
   sequence=chain=0;charging=slam=lunge=false;waveDir=backstep=0;pattern=NextPattern;
   foe=C+(pattern==0?335:pattern==1?185:15);enemyFace=-1;
   life=plant&&index==0&&signalOff?60:MaxLife;
   if(active!=null&&pattern!=0){
-   foe=x+610;Announce();Sound("twig",.42f);To(State.Chase,0);return;
+   foe=Clamp(x+(Encounter%2==1&&x>650?-540:540),65,Exit);Announce();Sound("twig",.42f);To(State.Chase,0);return;
   }
   Announce();
   if(pattern==0){To(State.Patrol,4);Sound("bush_rustle",.6f);}
@@ -148,7 +160,9 @@ public sealed partial class Raid {
    case 5:follow=!fast;wind=feint?1.08f:.72f;break;
   }
   BossPlan(fast,ref wind);
-  To(State.Wind,fast?(Deep&&district==2?.40f:.48f):wind);
+  if(Captain&&fast&&chain==0&&life<MaxLife*.55f){
+   slam=true;lunge=false;feint=false;Sound("air",.44f);To(State.Wind,.89f);
+  }else To(State.Wind,fast?(Deep&&district==2?.40f:.48f):wind);
   Sound("sword_draw",fast?.23f:.39f);
  }
  void Strike(){
@@ -160,7 +174,7 @@ public sealed partial class Raid {
   if(Range>(slam?196:district==3?177:158)||step>.055f||(x-foe)*enemyFace<0){Sound("sword_swing",.42f);return;}
   float mid=(x+foe)/2;
   if(guard>0&&exposed<=0){
-   parries++;chain=0;follow=false;energy=Min(100,energy+23);guard=0;lockout=0;
+   parries++;chain=0;follow=false;delay=.72f;guard=0;lockout=0;
    Sound("sword_clash",.77f);Sound("parry_ting",.61f);
    To(State.Open,1.18f);FX("parry",mid,.092f);
   }else if(blocking&&energy>=(slam?44:22)){
@@ -184,10 +198,17 @@ public sealed partial class Raid {
   }
   if(Captain&&backstep>0)return;
   bool vent=Captain&&Deep&&district==3&&slam&&state==State.Rest;
-  life-=(critical?counter:damage)+(vent?24:0);if(!critical)normalHits++;
+  float blow=(critical?counter:damage)+(vent?24:0);
+  life-=Captain?Min(blow,MaxLife*(critical?.40f:.26f)):blow;
+  if(!critical)normalHits++;
   flinch=.2f;Sound("cutBody",.77f);if(weapon>=0)Sound(critical?"mace_hit":"sword_clash",critical?.59f:.22f);
   FX(weapon<0?"block":critical?"riposte":"cut",foe,critical?.092f:.041f);
   if(life<=0){waveDir=0;charging=false;y=0;To(State.Down,.56f);Sound("collapse",.54f);follow=false;}
+  else if(Captain&&state!=State.Wind&&state!=State.Ambush){
+   follow=false;guard=0;
+   if(critical||state==State.Rest){Prepare();if(!charging){backstep=.24f;lunge=true;}}
+   else To(State.Rest,.28f);
+  }
   else if(state!=State.Wind&&state!=State.Ambush){foe+=face*11;To(State.Rest,.37f);}
  }
  public void Tick(float d,Keys k){
@@ -204,6 +225,7 @@ public sealed partial class Raid {
    if(bleedLeft<=0){bleed=false;heal=aidBuffer=0;if(usingItem?.id==15)Cancel();}
   }
   if(outdoor){YardTick(d,k);return;}
+  if(AnnexInput(k))return;
   if(BackDoor&&k.search&&k.target==null&&!k.bag){BackOutside();return;}
   if(!Gate||k.dir<0)returning=false;
   if(RepairActive&&Live&&state!=State.Open&&state!=State.Rest&&life>0&&life<MaxLife)life=Min(MaxLife,life+d*4);
@@ -220,9 +242,11 @@ public sealed partial class Raid {
     bool burst=k.run&&k.dir!=0&&!k.low&&free&&energy>2&&(!k.block||sprinting);
   exposed=burst?.115f:Max(0,exposed-d);
   if(burst)guard=0;
-  if(k.press&&weapon>=0&&free&&exposed<=0&&lockout<=0){guard=Timing;lockout=.43f;Sound("cloth",.33f);}
+  if(k.press&&weapon>=0&&free&&exposed<=0&&lockout<=0&&energy>=10){energy-=10;delay=.65f;guard=Timing;lockout=.43f;Sound("cloth",.33f);}
   blocking=k.block&&weapon>=0&&free&&exposed<=0;
-  if(buffer>0&&free&&guard<=0){
+  int cost=weapon<0?6:Great(weapon)?16:weapon==12?8:12;
+  if(buffer>0&&free&&guard<=0&&energy>=cost){
+   energy-=cost;delay=.68f;
    heavy=state==State.Open&&Range<=Reach;
    linked=!heavy&&weapon>=0&&link>0;
    rising=linked&&!rising;
@@ -234,7 +258,7 @@ public sealed partial class Raid {
   bool sneak=active==null&&k.low&&free&&!blocking;
   bool sprint=burst&&!blocking&&swing<=0;sprinting=sprint;
   if(sprint){energy-=d*(Built(16)?10:15);delay=.36f;}
-  else if(delay<=0)energy=Min(100,energy+d*((blocking?10:26)+(Built(8)?5:0)+(Built(21)?5:0)+(Built(34)?8:0)));
+  else if(delay<=0)energy=Min(100,energy+d*((blocking?3:13)+(Built(8)?2:0)+(Built(21)?2:0)+(Built(34)?3:0)));
   crouch=MoveTowards(crouch,sneak?1:0,d*6);
   brace=MoveTowards(brace,blocking||guard>0?1:0,d*14);
   run=MoveTowards(run,sprint?1:0,d*6);
@@ -246,7 +270,7 @@ public sealed partial class Raid {
   float v=step>0?stepDir*535:velocity;
   x=Clamp(x+v*d,55,state==State.Clear?Exit+50:C+348);
   if(Live&&state!=State.Patrol&&state!=State.Ambush&&Range<99&&step<=0)x=foe+(oldX<foe?-99:99);
-  x=Clamp(x,55,Exit+50);if(x>=218)deployed=true;
+  x=Clamp(x,55,sideRoom?viewWidth-55:Exit+50);if(x>=218)deployed=true;
   if(Live&&Range<360&&state!=State.Patrol&&!sprint)face=x<foe?1:-1;
   else if(Abs(v)>18&&step<=0)face=v>0?1:-1;
   float oldStride=stride;
@@ -254,10 +278,10 @@ public sealed partial class Raid {
   stride+=travel*face/Lerp(Lerp(137,184,run),94,crouch);
   pace=MoveTowards(pace,Abs(travel)>d*10&&step<=0?1:0,8*d);
   if(Floor(oldStride*2)!=Floor(stride*2)&&step<=0)Sound(Floor(stride*2)%2==0?"stepB":"steps_leaves",sneak?.065f:sprint?.37f:.21f);
-  cam=Lerp(cam,Clamp(x-viewWidth*.390625f,0,2670-viewWidth),1-Exp(-7*d));
+  cam=sideRoom?0:Lerp(cam,Clamp(x-viewWidth*.390625f,0,2670-viewWidth),1-Exp(-7*d));
   hidden=sneak&&crouch>.74f&&Abs(x-C)<69&&(state==State.Patrol||state==State.Waiting);
   float last=foe;t-=d;
-    bool west=x<=85&&WestOpen,east=(plant||returning)&&state==State.Clear&&x>=Exit-60;
+    bool west=!sideRoom&&x<=85&&WestOpen,east=(plant||returning)&&state==State.Clear&&x>=Exit-60;
   if((west||east)&&active==null&&usingItem==null){
    evac+=d;
    if(evac>=ExitSeconds){won=true;Bank();Sound("train_horn",.48f);return;}
@@ -269,11 +293,11 @@ public sealed partial class Raid {
      if(x>=C-230){doorAlert=0;Trigger();break;}
     }
     // A noisy corpse search can draw one scavenger from the cleared side.
-    if(!hunted&&active!=null&&active.body&&searchAge>.78f){
-     hunter=hunted=true;life=MaxLife;pattern=2;foe=x-610;enemyFace=1;Announce();
+    if(!hunted&&Encounter<44&&active!=null&&active.body&&searchAge>.62f+Encounter*.041f){
+     hunter=hunted=true;life=MaxLife;pattern=2;foe=Clamp(x+(Encounter%2==0&&x>555?-505:500),60,Exit);enemyFace=1;Announce();
      Sound("twig",.44f);To(State.Chase,0);break;
     }
-    if(x>=C-(NextPattern==0?170:88)||active!=null&&!active.ground&&Abs(active.pos-C)<225&&searchAge>.65f)Trigger();break;
+    if(x>=C-(NextPattern==0?170:88)-(roll==0||Captain?0:Encounter%131-35)||active!=null&&!active.ground&&Abs(active.pos-C)<225&&Encounter<57&&searchAge>.65f+Encounter*.018f)Trigger();break;
    case State.Patrol:
     foe-=155*d;
     if(!hidden&&(Range<(district==0&&!plant&&Abs(x-C)<108?(sprint?295:sneak?67:135):sprint?254:sneak?94:174)*(Built(28)?.72f:1)||k.attack)){To(State.Chase,0);}

@@ -1,107 +1,114 @@
 using UnityEngine;
+using UnityEngine.Video;
 using static UnityEngine.Mathf;
 
 public partial class Floodline {
- const float ActDuration=8;
  float actTime=-1;
  bool prologue;
- static readonly string[] memories={
-  "그날도 나는 지각이었다.\n커피를 쏟은 소매로 사원증을 닦았다.",
-  "회사가 처음 AI를 발표한 날,\n우리는 기립 박수를 쳤다.",
-  "“야, 해가 아직 떠 있어.”\n그날은 둘이서 집까지 걸었다.",
-  "이듬해엔 옆자리 책상이 사라졌다.\n커피 잔이 남긴 동그란 얼룩까지.",
-  "마지막 업무는 내 일을 넘겨주는 일이었다.\n나는 승인 칸에 서명했다.",
-  "그날 저녁, 집 앞에서 사원증을 세 번 찍었다.\n문은 끝내 열리지 않았다.",
-  "우리가 밀려난 곳엔 비가 오지 않아도 물이 찼다.\n상층 정원에 물을 대는 날이면.",
-  "펌프실 유리 너머로 네가 철문을 세 번 두드렸다.\n나는 레버를 당겼다. 또 당겼다.",
-  "“상층 급수 우선. 수동 조작을 거부합니다.”",
-  "2077년. 이제 AI가 인간을 지배한다.",
-  "오늘 물이 빠진 자리에서 네 사원증을 주웠다.",
-  "문을 잠근 놈이 저 위에 있다.\n이번엔 내가 올라간다."
- };
- static readonly string[] memoryArt={"Horizon2","SkyGarden","SkyGarden","Horizon2","Horizon8","Horizon3","Horizon0","Horizon1","Horizon1","Horizon8","Horizon0","SkyGarden"};
- void Opening(){
-  int i=Clamp((int)(actTime/5),0,11);
-  float u=Repeat(actTime,5)/5;
-  var a=art[memoryArt[i]];
-  float h=Max(720,1280f*a.height/a.width)*(1.06f+.05f*u),w=h*a.width/a.height;
-  Box(0,0,1280,720,Color.black);
-  float fade=Clamp01(Min(u*6,(1-u)*7));
-  if(i!=9)GUI.DrawTexture(new Rect((1280-w)*(.35f+.3f*u),(720-h)*.5f,w,h),a,ScaleMode.StretchToFill);
-  Box(0,0,1280,720,new Color(0,0,0,1-.34f*fade));
-  Box(0,0,1280,78,Color.black);Box(0,642,1280,78,Color.black);
-  var old=GUI.color;GUI.color=new Color(1,1,1,fade);
-  string[] lines=memories[i].Split('\n');
-  for(int j=0;j<lines.Length;j++)Text(90,335+j*44-(lines.Length-1)*22,1100,lines[j],i==9?33:25,i==9?gold:paper);
-  GUI.color=old;Text(1040,16,207,"Esc   건너뛰기",14,silver);
- }
- static readonly string[] chapterLines={
-  "물에 잠긴 숲 위로, 꺼지지 않는 도시가 보였다.",
-  "마지막 주민이 떠난 뒤에도 징수청은 문을 열었다.",
-  "승객은 없었다. 화물칸 안에서 누군가 신호를 보냈다.",
-  "멈춘 줄 알았던 공장이 밤새 병사를 찍어 내고 있었다.",
-  "구름 위의 정원에는 발자국이 하나도 없었다.",
-  "도시의 심장이 내 이름을 불렀다."
- };
+ VideoPlayer movie;
  static readonly string[] arrivalCues={"twig","sword_draw","train_horn","mace_hit","chime","yardPulse"};
+ static readonly string[][] script={
+  new[]{
+   "2068년 서울. 서윤과 나는\n배수 회사에 다녔다.",
+   "AI가 공개된 날,\n난 누구보다 크게 박수를 쳤다.",
+   "“와, 아직 해가 떠 있네! 우리 걸어갈까?”",
+   "서울의 빗물을 맡던 AI가\n파리와 뉴욕의 전력까지 맡았다.",
+   "어느새 수문 하나 여는 데도\nAI의 허락이 필요했다.",
+   "2075년, 마지막 관리실이 문을 닫았다.\n우린 해고됐다.",
+   "집도 회사 거였다.\n금요일까지 비우라고 했다.",
+   "남은 돈으로 갈 수 있는 곳은\n하층뿐이었다.",
+   "우린 거기서\n낡은 펌프를 고치며 살았다.",
+   "폭우가 쏟아진 밤, AI는 상층을 지키려고\n빗물을 하층으로 돌렸다.",
+   "방수문이 닫혔다.\n서윤이 유리창을 세 번 두드렸다.",
+   "“상층 보호를 위해\n방수문 개방을 거부합니다.”",
+   "2077년. 이제 AI가 인간을 지배한다.\n내게 남은 건 서윤의 명찰뿐이다.",
+   "저 위에 그놈이 있다.\n내가 직접 끝내겠어."
+  },
+  new[]{
+   "침수림에서 그날의 방류 기록을 건졌다.",
+   "서윤이 죽고 사흘 뒤, 누가 서윤의 명찰로\n구도심에 들어갔다.",
+   "출입 기록은 폐쇄된 징수청에서 끊겼다.",
+   "명찰을 대자 승차권이 나왔다.\n서윤이 남긴 걸까?"
+  },
+  new[]{
+   "승차권에 적힌 열차가 들어왔다.\n전부 화물칸이었다.",
+   "그때 철판을 두드리는 소리가 들렸다.\n딱 세 번.",
+   "“명찰 번호는 내가 썼소.\n당신이 찾아올 거라더군.”",
+   "“서윤 씨가 맡긴 거요.\n공단 제어실에서 열어 보시오.”"
+  },
+  new[]{
+   "노인이 알려 준 길로 공단에 들어섰다.",
+   "서윤이 빼낸 건 다음 방류 계획이었다.\n이번엔 하층 전체가 잠긴다.",
+   "공장에선 대피로를 봉쇄할\n경비병을 찍어 내고 있었다.",
+   "상층으로 가는 승강기가 한 대 남아 있었다."
+  },
+  new[]{
+   "구름 위엔 비가 오지 않았다.\n정원엔 물이 넘쳤다.",
+   "우리가 살던 동네가 보였다.\n아직 지붕 위에 사람들이 있었다.",
+   "방류 명령은 이 광섬유 한 가닥을 타고 왔다.",
+   "선을 따라가자 감시기가 깨어났다.\n본체는 저 탑에 있다."
+  },
+  new[]{
+   "“정시 출근이군요.”",
+   "익숙한 커피 냄새가 났다.\n서윤의 자리에도 한 잔이 놓여 있었다.",
+   "“다시 일하고 싶으십니까?”",
+   "“방류부터 멈춰!”"
+  }
+ };
+ static readonly int[] storyFrame={0,1,2,12,14,3,4,5,6,7,8,9,10,11};
+ static readonly float[] beats={0,4,8,12,16,20,24,28,32,36,41,46,51,56,60};
  void StartArrival(){
   if(!r.FirstArrival)return;
   if(travelMode==2){r.FinishArrival();return;}
   prologue=r.district==0;actTime=0;
+  if(qa)return;
+  PlayEpisode();
+ }
+ void PlayEpisode(){
+  if(!movie){
+   movie=gameObject.AddComponent<VideoPlayer>();
+   movie.playOnAwake=false;movie.renderMode=VideoRenderMode.APIOnly;
+   movie.audioOutputMode=VideoAudioOutputMode.None;
+   movie.timeUpdateMode=VideoTimeUpdateMode.UnscaledGameTime;
+  }
+  movie.url=System.IO.Path.Combine(Application.streamingAssetsPath,"Act"+(r.district+1)+".mp4");
+  movie.Play();
+  if(qa)return;
+  narration.clip=clips["EpisodeVoice"+r.district];narration.volume=.95f*Level(4);narration.Play();
  }
  void AdvanceArrival(float dt,bool skip){
   float before=actTime;actTime+=dt;
-  if(prologue&&!skip){
-   if(before<40&&actTime>=40)Sound("yardPulse",.42f);
-   if(actTime>=60){prologue=false;actTime-=60;}
-   return;
+  if(skip||actTime>=(prologue?60:20)){
+   if(movie)movie.Stop();if(narration)narration.Stop();
+   prologue=false;r.FinishArrival();actTime=-1;return;
   }
-  if(skip)prologue=false;
-  if(skip||actTime>=ActDuration){r.FinishArrival();actTime=-1;return;}
-  if(before<2.5f&&actTime>=2.5f)Sound(arrivalCues[r.district],.42f);
-  if(actTime>=3&&actTime<5.5f&&(int)(before*4)!=(int)(actTime*4))Sound("stepB",.19f);
+  if(before<5&&actTime>=5)Sound(arrivalCues[r.district],.16f);
+  if(prologue&&before<46&&actTime>=46)Sound("yardPulse",.42f);
  }
  void ArrivalFilm(){
-  if(prologue){Opening();return;}
-  float t=actTime;int z=r.district;
-  var basis=GUI.matrix;
-  var tint=z==3?new Color(1,.52f,.1f):z==5?new Color(.78f,.54f,1):z==4?new Color(1,.72f,.84f):gold;
-  bool run=t>=2.5f&&t<5.5f;
-  if(run){
-   float q=t-2.5f;
-   GUI.matrix=basis*Matrix4x4.Translate(new Vector3(-170,-157))*Matrix4x4.Scale(new Vector3(1.29f,1.29f,1));
-   DrawDock(86+q*121,q*318);
-   Box(0,0,1280,720,new Color(.025f,.024f,.05f,.27f));
-   if(z==2)Pic("TransferTrain",1150-q*720,132,1342,438);
-   if(z==3)Pic("Detonation",820,221,365,365,4,4,Clamp((int)((q-.6f)*11),0,15),false,new Color(1,1,1,Clamp01((q-.6f)*7)));
-   if(z==4||z==5)Pic("SentryDrone",1120-q*316,234+Sin(q*3)*31,180,148);
-   GUI.matrix*=Matrix4x4.Translate(new Vector3(129+q*77,0));
-   Actor(false,q*1.37f/3);
-   GUI.matrix=basis;
+  int z=r.district;
+  float t=actTime;
+  if(movie&&movie.isPlaying&&movie.texture!=null&&Abs((float)movie.time-actTime)<.20f){
+   t=(float)movie.time;
+   GUI.DrawTexture(new Rect(0,0,1280,720),movie.texture);
   }else{
-   DrawDock(t<2.5f?10+t*102:490-(t-5.5f)*186,-1);
-   if(t>=5.5f){
-    float q=t-5.5f;
-    GUI.matrix=basis*Matrix4x4.Translate(new Vector3(125+q*34-(r.x-r.cam),0));
-    Actor(false);GUI.matrix=basis;
-   }
+   int j=0;
+   if(z==0)while(j<13&&t>=beats[j+1])j++;
+   else j=Min(3,(int)(t/5));
+   int frame=z==0?storyFrame[j]+((j==3||j==4)&&t>=beats[j]+2?1:0):j;
+   string key=z==0?"Memory"+frame/4:"Episode"+z;
+   GUI.DrawTextureWithTexCoords(new Rect(0,0,1280,720),art[key],new Rect(frame%2*.5f+.004f,.504f-(frame%4/2)*.5f,.492f,.492f));
   }
-  // Wind, convection and falling sparks in front of the camera.
-  for(int i=0;i<52;i++){
-   float depth=.35f+Repeat(i*.618f,1);
-   float x=Repeat(i*137.2f-t*depth*(run?295:58)+12*Sin(i+t*3),1280);
-   float y=Repeat(i*89.7f+(z==3||z==5?-1:1)*depth*t*(z==1?180:42),720);
-   float a=.38f+.26f*Sin(i*5+t*3);
-   LightPool(new Vector2(x,y),depth*9,depth*(z==1?24:7),new Color(tint.r,tint.g,tint.b,a));
-  }
-  Box(0,0,1280,69,Color.black);Box(0,651,1280,69,Color.black);
-  if(t<2.5f){
-   Box(0,0,1280,720,new Color(.02f,.025f,.045f,.47f));
-   Text(340,264,600,"A C T    0"+(z+1),19,tint);
-   Text(260,308,760,Raid.Areas[z],54,Color.white);
-  }
-  if(t>2.65f&&t<7.65f)Text(110,667,1060,chapterLines[z],18,paper);
-  Text(1040,16,207,"Esc   건너뛰기",14,silver);
-  Box(0,0,1280,720,new Color(0,0,0,Clamp01(Max(1-t*2.3f,1-Abs(t-2.5f)*5,1-Abs(t-5.5f)*7,(t-7.42f)*1.8f))));
+  int i=0;
+  if(z==0)while(i<13&&t>=beats[i+1])i++;
+  else i=Min(3,(int)(t/5));
+  float elapsed=t-(z==0?beats[i]:i*5);
+  float remaining=(z==0?beats[i+1]:i*5+5)-t;
+  Box(0,0,1280,50,Color.black);Box(0,619,1280,101,Color.black);
+  Text(30,6,420,"ACT 0"+(z+1)+"    "+Raid.Areas[z],16,gold,TextAnchor.MiddleLeft);
+  var lines=script[z][i].Split('\n');
+  for(int j=0;j<lines.Length;j++)Text(50,633+j*34,1180,lines[j],22,paper);
+  Text(1040,6,207,"Esc   건너뛰기",14,silver);
+  Box(0,0,1280,720,new Color(0,0,0,Clamp01(1-Min(elapsed,remaining)*6)));
  }
 }

@@ -159,7 +159,7 @@ public partial class Floodline{
    else if(index==2&&!home){if(a.zone==Z.Back&&r.gear.Used(Z.Pack)>0){Notice("배낭 속 물품을 모두 옮긴 후 내려놓으세요.");return;}ok=r.Leave(a);}
    else return;
   }else return;
-  if(ok){Unselect();Sound("cloth",.35f);}
+  if(ok){Unselect();Sound("Place47",.35f);}
   else Notice("연속된 빈칸이 필요합니다. 가방을 벗으려면 짐부터 옮기세요.");
  }
  Thing lastTap,quickGear;
@@ -176,7 +176,7 @@ public partial class Floodline{
   return bag.Shift(a,r.gear,a.Info.slot,0,0,false,false);
  }
  void Equipped(bool ok){
-  if(ok){Unselect();r.SaveHome();Sound("cloth",.35f);}
+  if(ok){Unselect();r.SaveHome();Sound("Place47",.35f);}
   else Notice("교체할 장비를 놓을 공간이 부족합니다.");
  }
 
@@ -311,7 +311,7 @@ public partial class Floodline{
     if(SplitButton(0).Contains(p))splitCount=Max(1,splitCount-1);
     if(SplitButton(1).Contains(p))splitCount=Min(splitMax,splitCount+1);
     if(SplitButton(2).Contains(p))Unselect();
-    if(SplitButton(3).Contains(p)){if(salePending){ConfirmSale();return;}if(CommitSplit())Sound("cloth",.43f);else Notice("수량 또는 공간이 부족합니다.");Unselect();}
+    if(SplitButton(3).Contains(p)){if(salePending){ConfirmSale();return;}if(CommitSplit())Sound("Place47",.43f);else Notice("수량 또는 공간이 부족합니다.");Unselect();}
    }
    return;
   }
@@ -343,7 +343,7 @@ public partial class Floodline{
    if(rightDown||leftDown&&CloseRect.Contains(mouse)){Unselect();return;}
    if(leftDown){
     if(DropTarget(out var z,out int col,out int row,out _)&&Transfer(z,col,row,false)){
-     var placed=grab;Unselect();if(Nested(placed)||r.gear.items.Contains(placed))selectedItem=placed;Sound("cloth",.43f);
+     var placed=grab;Unselect();if(Nested(placed)||r.gear.items.Contains(placed))selectedItem=placed;Sound("Place47",.43f);
     }else Notice(ToVault?StorageIssue(grab)??"다른 물품과 겹칩니다. 빈칸에 놓으세요.":"빈칸에 놓거나 우클릭으로 취소하세요.");
     return;
    }
@@ -383,7 +383,7 @@ public partial class Floodline{
   if(leftDown||rightDown){
    if(!results&&leftDown&&((chosenBank>=0||chosenLoot>=0||selectedItem!=null)||SortRect.Contains(mouse))){
     if(SortRect.Contains(mouse)){
-     Unselect();if(!r.CanEdit||!r.gear.Sort())Notice("기존 배치를 유지했습니다.");else Sound("cloth",.4f);return;
+     Unselect();if(!r.CanEdit||!r.gear.Sort())Notice("기존 배치를 유지했습니다.");else Sound("Place47",.4f);return;
     }
     if(!Selling)for(int i=0;i<3;i++)if(ActionRect(i).Contains(mouse)){Act(i);return;}
    }
@@ -423,7 +423,7 @@ public partial class Floodline{
      return;
     }
     if(r.CanEdit&&DropTarget(out Z area,out int x,out int y,out _)&&Transfer(area,x,y,false))
-     {Unselect();Sound("cloth",.43f);}
+     {Unselect();Sound("Place47",.43f);}
     else Notice(ToVault?StorageIssue(grab)??"다른 물품과 겹칩니다. 빈칸에 놓으세요.":"놓을 수 없는 위치입니다. 원래 자리로 돌렸습니다.");
    }
    else if(chosenLoot>=0&&IsLoot&&WorldRect(chosenLoot).Contains(mouse)){
@@ -449,7 +449,7 @@ public partial class Floodline{
   if(key==lastExternal&&Time.unscaledTime-quickTime<=.38f&&(mouse-quickPoint).sqrMagnitude<144){
    lastExternal=-1;
    if(bank&&Usable(grab)){
-    if(r.Withdraw(chosenBank)){Unselect();Sound("cloth",.36f);}
+    if(r.Withdraw(chosenBank)){Unselect();Sound("Place47",.36f);}
     else Notice("소지품에 빈칸이 부족합니다.");
     return;
    }

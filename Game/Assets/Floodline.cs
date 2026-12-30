@@ -11,22 +11,21 @@ public partial class Floodline:MonoBehaviour {
  readonly Dictionary<string,Texture2D> art=new();
  readonly Dictionary<string,AudioClip> clips=new();
  readonly Color gold=new(1,.81f,.46f),mint=new(.48f,1,.84f),red=new(1,.37f,.25f),ink=new(.018f,.055f,.064f,.91f);
- Font font;AudioSource ambient,broadcast,score;float hush;
- readonly string[] lines={"아직도 살아 있었나, 인간.","네놈의 시대는 끝났다.","숨을 죽여 봐라. 심장은 들린다.","그 무딘 칼로 신을 베겠다고?","인류의 마지막 기록은, 비명뿐이더군.","인간.","심장은 들린다."};
+ Font font;AudioSource ambient,broadcast,score,narration;float hush;
+ readonly string[] lines={"퇴직자 한 분이 올라오셨네요.","그 명찰의 주인은 이미 사망했습니다.","뛰세요. 문은 제가 닫죠.","그쪽도 방금 잠갔습니다.","여기서 내리시죠.","사고요? 예정된 방류였습니다.","그날 상층은 한 명도 안 죽었어요."};
  int lineIndex;
  void Speak(int i){
-  if(qa||muted)return;
+  if(qa||muted||broadcast.isPlaying)return;
   lineIndex=i;broadcast.clip=clips["Overseer"+i];
-  broadcast.panStereo=Direction(r.foe-r.x)*.64f;
-  broadcast.volume=.82f*Level(4);broadcast.Play();
+  broadcast.panStereo=Direction(r.foe-r.x)*.29f;
+  broadcast.volume=.96f*Level(4);broadcast.Play();
  }
  void LateUpdate(){
   if(qa)return;
   if(r.won||r.hp<=0||muted){broadcast.Stop();return;}
   if(paused){broadcast.Pause();return;}
   broadcast.UnPause();
-  bool quiet=r.state==State.Wind&&r.t<.45f||fx>0;
-  broadcast.volume=MoveTowards(broadcast.volume,(quiet?.14f:.82f)*Level(4),Time.deltaTime*7);
+  broadcast.volume=.96f*Level(4);
  }
  AudioSource[] voices=new AudioSource[12];int voice;
  Raid r;bool muted,paused,qa,show,inventory;
@@ -64,6 +63,7 @@ public partial class Floodline:MonoBehaviour {
   if(qa&&System.Array.IndexOf(System.Environment.GetCommandLineArgs(),"-capture")>=0)show=true;
   if(StorageProbe())return;
   if(!qa){
+   narration=gameObject.AddComponent<AudioSource>();narration.priority=12;
    score=gameObject.AddComponent<AudioSource>();score.clip=clips["AfterRain"];
    score.volume=0;score.loop=true;score.Play();
   }
@@ -74,6 +74,7 @@ public partial class Floodline:MonoBehaviour {
  }
  void ResetRun(){
   r=new Raid(qa?0:Random.Range(0,600),qa);r.Load(!qa);broadcast.Stop();r.taunt=Speak;r.cue=Sound;r.effect=Impact;r.damaged=DismissInventory;
+  if(movie)movie.Stop();if(narration)narration.Stop();
   prologue=false;actTime=-1;forkOpen=false;contract=0;journey=0;passage=0;
   unarmedTip=arrivalTag=0;suggestLayout=false;placing=placed=0;room=-1;home=!qa;arrival=0;walkTo=-1;position=new V(640,459);
   paused=false;OpenBag(false);fx=shake=flash=duck=0;
@@ -92,7 +93,7 @@ public partial class Floodline:MonoBehaviour {
   if(threat||id=="yardEnemy"||id=="salvoAlarm")hush=1.35f;
   if(threat&&inventory)gain=Min(.98f,gain*(step?1.28f:1.12f));
   if(inventory&&id=="cloth")gain*=.35f;
-  if(id=="raiderCall")duck=.65f;
+  if(id=="raiderCall"){if(broadcast.isPlaying)return;gain*=.62f;duck=.65f;}
   if(step){v.pitch*=.9f;duck=Max(duck,.34f);}
   v.PlayOneShot(clips[id],gain*Level(2));
   if(id=="chime"||id=="twig")duck=.44f;
@@ -250,7 +251,8 @@ public partial class Floodline:MonoBehaviour {
   bool engaged=!home&&(r.outdoor?r.shine>0||r.salvo>0||r.shots.Count>0:r.Enemy);
   float music=Level(1)*(displayMenu?.42f:paused?.12f:hush>0||duck>0?.10f:engaged?.29f:inventory?.26f:home?.46f:.39f);
   var track=clips[home?"AfterRain":prologue?"Overture":"Battle"+r.district];
-  if(prologue)music=Level(1)*.63f;
+  if(broadcast.isPlaying)music*=.45f;
+  if(actTime>=0){narration.volume=.95f*Level(4);music=Level(1)*(Level(4)>0?.24f:.49f);}
   if(score.clip!=track){
    score.volume=MoveTowards(score.volume,0,Time.unscaledDeltaTime*2);
    if(score.volume<=0){score.clip=track;score.Play();}

@@ -6,7 +6,7 @@ using System.Collections.Generic;
 public sealed partial class Raid {
  public class Watch {
   public V pos,anchor,last,line,end;
-  public float hp=84,cool=.6f,warn,flash,alert,hurt,walk;
+  public float hp=92,cool=.6f,warn,flash,alert,hurt,walk;
   public bool moving,seeing,drone;
   public float down;public V push;
   public float Fall=>down>0?SmoothStep(0,1,(.72f-down)/.29f)*(hp<=0?1:SmoothStep(0,1,down/.28f)):0;
@@ -17,7 +17,7 @@ public sealed partial class Raid {
  public static readonly string[] YardExits={"정비선","골목 지하도","정비 열차","운반 리프트","귀환정","비상 전송기"};
  public Rect[] walls;
  public int[] wallOrder;
- public int WatchLife=>84+district*8;
+ public int WatchLife=>92+district*8;
  static readonly Rect[] reservoirWalls={new(340,290,126,65),new(480,618,155,63),new(714,435,123,72),new(900,213,166,62),new(1070,685,129,65),new(1282,393,153,67),new(1510,632,140,70),new(1665,240,126,64),new(275,158,240,115),new(664,664,278,148),new(1190,152,251,142),new(1580,702,283,144)};
  public bool outdoor,signalOff,bell;
  // ACT 4/5: protect the transport or neutralize the emplacement.
@@ -29,7 +29,7 @@ public sealed partial class Raid {
   if(!outdoor||district<3||district>4||assignment!=0||task<1||task>2)return;
   assignment=task;missionClock=16;
   watchers[0].pos=watchers[0].anchor=new V(755,545);
-  command=new Watch(618,463){hp=98,cool=2.1f};
+  command=new Watch(618,463){hp=108,cool=2.1f};
   System.Array.Resize(ref watchers,watchers.Length+1);
   watchers[watchers.Length-1]=command;
   convoy=new V(258,461);
@@ -276,7 +276,7 @@ public sealed partial class Raid {
    if(c.age>=.32f)contacts.RemoveAt(i);else contacts[i]=c;
   }
   for(int i=shots.Count-1;i>=0;i--){
-   var s=shots[i];float travel=Min(s.left,dt*(s.hostile?740:s.model<0?650:s.model==5?910:s.model==4?1590:1000));
+   var s=shots[i];float travel=Min(s.left,dt*(s.hostile?860:s.model<0?650:s.model==5?910:s.model==4?1590:1000));
    float dist=RayStop(s.p,s.dir,travel);
    bool wall=dist<travel;
    // Intersect the entire swept segment, including point-blank hits.
@@ -348,25 +348,31 @@ public sealed partial class Raid {
   e.seeing=false;
   if(e.down>0||e.drone&&signalOff){e.warn=0;e.moving=false;return;}
   V rel=foot-e.pos;float dist=rel.magnitude;
-  bool see=dist<(e.alert>0?565:district==2?445:district==1?312:370)&&RayStop(e.pos,rel.normalized,dist)>=dist;
+  bool see=dist<(e.alert>0?(district==0?640:760):460+district*21)&&RayStop(e.pos,rel.normalized,dist)>=dist;
   e.seeing=see;
   if(see){
    if(e.alert<=0)Sound("foeStep",.7f);
    e.last=foot;e.alert=4;
-   if(!signalOff)foreach(var ally in watchers)if(ally!=e&&ally.alert<=0&&V.Distance(ally.pos,e.pos)<630){ally.alert=3;ally.last=foot;}
+   if(!signalOff)foreach(var ally in watchers)if(ally!=e&&ally.alert<=0&&V.Distance(ally.pos,e.pos)<(district==0?480:735)){ally.alert=3;ally.last=foot;}
   }
   e.moving=false;
   if(e.warn>0){
+   // Lead only while the shooter still has sight. Leave the final tell committed.
+   if(see&&e.warn>.24f&&step<=0){
+    float ahead=(dist/860f+.20f)*(.66f+district*.05f);
+    e.line=foot+V.ClampMagnitude(move*ahead,116);
+   }
    e.warn-=dt;if(e.warn>0)return;
-   e.flash=.14f;e.cool=1.5f+i%4*.16f;
+   e.flash=.14f;e.cool=1.08f+i%4*.11f-district*.055f;
    var dir=(e.line-e.pos).normalized;
    enemyPan=Clamp((e.pos.x-foot.x)/480,-.94f,.94f);Sound("yardEnemy",.49f);
-   shots.Add(new Shot(e.pos,dir,district>=4?4:1,23+district*2,605,true));
+   shots.Add(new Shot(e.pos,dir,district>=4?4:1,23+district*2,790,true));
   }else if(see&&e.cool<=0&&entry<=0){
-   e.warn=.82f-district*.037f;e.line=foot;Sound("forgeClick",.4f);
+   e.warn=.68f-district*.04f;e.line=foot;Sound("forgeClick",.4f);
   }else if(e!=command&&(!see||dist>320)){
    V target=e.alert>0?e.last:e.anchor+new V(Sin(time*.63f+i)*84,Cos(time*.7f+i)*41);
-   V next=Slide(e.pos,V.ClampMagnitude(target-e.pos,(e.alert>0?88:41)*dt));
+   if(e.alert>0&&dist>300&&i%3!=0)target+=new V(0,i%3==1?105:-105);
+   V next=Slide(e.pos,V.ClampMagnitude(target-e.pos,(e.alert>0?117:41)*dt));
    e.moving=V.Distance(next,e.pos)>.15f;e.walk+=V.Distance(next,e.pos);e.pos=next;
   }
  }
@@ -405,9 +411,9 @@ public sealed partial class Raid {
   if(input.sqrMagnitude>0){k.dir=1;Cancel();}
   if(usingItem!=null)Treat(dt,k);
   if(k.aid&&bleed&&gear.Find(15)!=null)Use(gear.Find(15));
-  if(k.evade&&stepCD<=0&&energy>=20&&hit<=0){dash=input==V.zero?aim:input;step=.22f;stepCD=.8f;energy-=20;Cancel();Sound("air",.45f);}
+  if(k.evade&&stepCD<=0&&energy>=20&&hit<=0){dash=input==V.zero?aim:input;step=.22f;stepCD=.8f;energy-=20;delay=.65f;Cancel();Sound("air",.45f);}
   bool sprint=k.run&&input!=V.zero&&energy>1&&!k.attack&&!k.block;
-  energy=Clamp(energy+dt*(sprint?-19:12),0,100);
+  delay=sprint?.55f:Max(0,delay-dt);energy=Clamp(energy+dt*(sprint?-19:delay>0?0:k.attack?3:10),0,100);
   move=hit>0?V.zero:step>0?dash*495:input*(sprint?269:k.block?110:181)*Arsenal.Mobility(GunId);
   V old=foot;foot=Slide(foot,move*dt);travel+=V.Distance(old,foot);
   if(GunId<0){

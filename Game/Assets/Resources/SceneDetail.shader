@@ -9,13 +9,22 @@ Shader "Hidden/ExtractOne/SceneDetail" {
  #include "UnityCG.cginc"
  sampler2D _MainTex;
  float4 _MainTex_TexelSize;
- float _Strength;
+ float _Strength, _Distance;
  float4 cubic(float t) {
    float s=t*t;
    return float4(-.5*t+s-.5*s*t,1-2.5*s+1.5*s*t,.5*t+2*s-1.5*s*t,-.5*s+.5*s*t);
  }
  float4 frag(v2f_img i):SV_Target {
    float2 stepUV=abs(_MainTex_TexelSize.xy);
+   if(_Distance>.5){
+    float3 c=tex2D(_MainTex,i.uv).rgb;
+    float2 d=stepUV*.85;
+    float3 edge=max(max(tex2D(_MainTex,i.uv+d).rgb,tex2D(_MainTex,i.uv-d).rgb),
+                    max(tex2D(_MainTex,i.uv+float2(d.x,-d.y)).rgb,tex2D(_MainTex,i.uv+float2(-d.x,d.y)).rgb));
+    float depth=smoothstep(.21,.47,i.uv.y)*(1-.34*smoothstep(.7,1,i.uv.y));
+    c+=min(max(edge-c,0),.41)*depth*.26;
+    return float4(lerp(c,float3(.55,.62,.71),depth*.14),1);
+   }
    float2 pos=i.uv*_MainTex_TexelSize.zw-.5;
    float2 st=frac(pos);
    float2 baseUV=(floor(pos)+.5)*stepUV;

@@ -21,6 +21,7 @@ public sealed partial class Raid {
  public void ResetProgress(){if(save)ClearSave(bankKey);}
  static void ClearSave(string prefix){
   for(int id=1;id<=36;id++)PlayerPrefs.DeleteKey(prefix+"site."+id);
+  PlayerPrefs.DeleteKey(prefix+"flipped");
   for(int g=0;g<6;g++)PlayerPrefs.DeleteKey(prefix+"yard."+g);
   PlayerPrefs.DeleteKey(prefix+"introductions");PlayerPrefs.DeleteKey(prefix+"kit");PlayerPrefs.DeleteKey(prefix+"lastDistrict");
   for(int i=0;i<Loadout.Book.Length;i++){PlayerPrefs.DeleteKey(prefix+i);PlayerPrefs.DeleteKey(prefix+"cell."+i);}
@@ -41,6 +42,7 @@ public sealed partial class Raid {
  }
  void SaveBase(){
   Facilities(true);
+  PlayerPrefs.SetInt(bankKey+"flipped",reversed);
   for(int g=0;g<6;g++)PlayerPrefs.SetInt(bankKey+"yard."+g,(int)yard[g].x*1000+(int)yard[g].y);
   int[] values={dollars,tokens,copper,coil,report?1:0,powered?1:0,gear.pouchSize,injured?1:0,rescued,lost,hasDeparted?1:0,coins,implant,training,xp,minerOff?1:0,jobs};
   for(int i=0;i<events.Length;i++)PlayerPrefs.SetInt(bankKey+events[i],values[i]);

@@ -118,8 +118,8 @@ public partial class Floodline{
   ResetRun();r.x=450;k=new Raid.Keys();Step(180);Check("hit",r.bleed&&r.hp<63);
   k.aid=true;for(int i=0;i<160&&r.bleed;i++)Step();Debug.Log($"END heal={r.heal} hp={r.hp}");Check("heal",!r.bleed&&r.hp>0);
     Step(110);Check("reinjury",r.bleed&&r.hp<30);
-  ResetRun();r.index=1;r.x=580;r.caches.Add(new Raid.Cache(580,true,0,1));k=new Raid.Keys{search=true};Step();k.search=false;Step(56);
-  Check("pursuit",r.hunter&&r.foe<r.x&&r.active!=null);
+  ResetRun();r.index=1;r.x=580;r.caches.Add(new Raid.Cache(580,true,0,1));k=new Raid.Keys{search=true};Step();k.search=false;Step(118);
+  Check("pursuit",r.hunter&&r.foe>r.x&&r.active!=null);
   Step(240);Check("interrupted",r.active==null&&r.bleed&&r.cash==0);
   ResetRun();k=new Raid.Keys{dir=1,run=true};Step(5);Check("acceleration",r.velocity>140&&r.velocity<150&&r.x<150);Step(31);Debug.Log($"END sprint x={r.x} speed={r.velocity}");Check("sprint",r.x>299&&r.x<304&&r.velocity==326&&r.energy<100);
   k=new Raid.Keys{low=true};Step(18);Check("kneel",r.crouch>.99f);

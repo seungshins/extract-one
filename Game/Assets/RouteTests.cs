@@ -12,9 +12,9 @@ public partial class Floodline {
    if(!ok)throw new InvalidOperationException($"{where} x={walk.x} hp={walk.hp} index={walk.index} phase={walk.state}");
   }
   void Walk(float to){
-   for(int i=0;i<5*hz&&Mathf.Abs(to-walk.x)>11;i++)Tick(new Raid.Keys{dir=Mathf.Sign(to-walk.x)});
+   for(int i=0;i<5*hz&&Mathf.Abs(to-walk.x)>11&&!walk.Live;i++)Tick(new Raid.Keys{dir=Mathf.Sign(to-walk.x)});
    for(int i=0;i<hz/6;i++)Tick();
-   Must(Mathf.Abs(walk.x-to)<25,"walk");
+   Must(Mathf.Abs(walk.x-to)<25||walk.Live&&Mathf.Abs(walk.C-to)<50,"walk");
   }
   void Take(int place,int which,bool equip=false){
    if(walk.active==null){

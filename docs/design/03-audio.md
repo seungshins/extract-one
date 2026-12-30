@@ -75,3 +75,17 @@ OpenAI Sound generate_audio, 시드와 버전 미제공, OpenAI 출력물 이용
 기본 음악 레벨 80%에서 탐색 시 0.312, 기지 0.368. 교전 및 경고 때 낮추고 디스플레이 및 사운드 탭에서 조정한 값을 즉시 미리 듣는다. M 음소거는 전체 볼륨 설정과 독립적이다.
 
 045 • 마을 AfterRain 유지. 프롤로그 Overture, 복도와 야외는 같은 ACT의 Battle0~5를 이어 재생한다. 침수림 첼로와 목재 타악기, 구도심 피아노, 환승선 스피카토, 공단 금속 타악기, 상층 하프와 현, 중심부 오르간과 금관을 의도했다. 각 60초, OpenAI Sound 오리지널 생성. 태스크 ID는 Notices/Credits.txt, 시드와 모델 버전 미제공. 원본과 dat는 로컬 .deps에 보관. tools/score44.py로 음량 조정 및 양 끝 페이드, Unity 스트리밍. 곡 전환은 감쇠 후 재생한다. 교전 볼륨 .29, 위협 음성 시 .10. 청음과 반복 경계는 추가 플레이 평가 대상.
+
+047 / Original synthetic Korean cast and inventory sound by OpenAI Sound, approved private voices.
+Narrator 6b35285d517f73adc58b5facd7b6c750 + 6b3528cbfc7c895db4d0c2a9d0f6ee37
+Seoyun 6b3528e5b8c8f5f0b2090dc01412bee6
+Technician 6b35287ab48b47ee838d5abd1d1f93db
+Central AI 6b352889150ef6e958d09221587088da + 6b3528d879c0bc2291435b9c7d74fa0b
+Overseer 6b352381f85e70455f75ce535367d674
+Item placement 6b35272c0e795f3acd7e38649598352f
+Original scene, facility, annex, key and crescent illustrations via OpenAI ImageGen.
+
+
+## 047
+
+한국어 합성 음성 4역. 원본 청취 후 2068년, 서윤의 퇴근길, AI의 복직 제안을 재녹음했다. 최종 WAV에서 첫 연도와 마지막 질문, 기술자의 두 문장, 방수문 거부를 확인했다. 설명 구간의 균일한 운율과 마지막 낮은 대사의 기기별 가독성은 추가 청취 대상이다. 생성 시드 및 세부 모델은 미제공. tools/dialogue47.py 및 tools/command47.py로 편집한다.

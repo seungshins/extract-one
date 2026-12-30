@@ -80,7 +80,12 @@ public partial class Floodline{
   Icon(2,490+258*Clamp01(r.x/Raid.Exit),22,42);
   if(r.district>0)Text(452,57,376,Raid.Areas[r.district]+"   /   "+r.Sector,16,paper);
   else if(r.plant)Text(477,57,326,"폐수력발전소   /   "+r.Sector,16,paper);
-  if(r.evac>0){Hint("반출 중   "+(r.ExitSeconds-r.evac).ToString("0.0"),640,112,196);Bar(548,153,184,5,r.evac/r.ExitSeconds,mint);}
+  if(r.sideRoom){
+   if(r.x<230)Hint(Key(10)+"   복도로 복귀",162,334,242);
+   else if(!r.guardDown)Hint(r.Annex+"    ·    경비 제압",640,113,340);
+   else if(!r.unsealed)Hint(r.x<r.safeX-100?"금고   →":r.gear.Find(r.accessKey)==null?r.Annex+" 열쇠 필요":Key(10)+"   열쇠 1개 사용",1040,344,334);
+  }else if(r.AnnexNear)Hint(Key(10)+"   "+r.Annex+" 입장",640,326,312);
+  else if(r.evac>0){Hint("반출 중   "+(r.ExitSeconds-r.evac).ToString("0.0"),640,112,196);Bar(548,153,184,5,r.evac/r.ExitSeconds,mint);}
   else if(r.BackDoor)Hint(Key(10)+"   "+Raid.YardNames[r.district]+" 복귀",190,310,258);
   else if(r.WestOpen&&r.x<390)Hint("←  입구 탈출",110,318,156);
   else if(r.Deep&&r.x>2130)Hint("동쪽 반출   +"+Raid.DeepPay[r.district]+" 토큰  →",1060,271,266);

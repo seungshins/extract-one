@@ -10,19 +10,43 @@ public partial class Floodline {
   void Reload(){r=new Raid(2);r.Load(true,prefix);}
   ResetRun();Reload();
   for(int z=0;z<6;z++){
+   ResetRun();home=false;r.district=z;r.state=Raid.State.Clear;r.index=3;r.x=Raid.AnnexX;
+   var use=new Raid.Keys{search=true};Steps(1,use);
+   bool entered=r.sideRoom&&r.Live;
+   if(show)yield return Shot(1940+z);
+   r.state=Raid.State.Down;r.t=0;Steps(2);
+   r.x=r.safeX;Steps(1,use);
+   bool locked=r.guardDown&&!r.unsealed;
+   r.gear.Receive(r.accessKey,false);Steps(1,use);
+   bool spent=r.unsealed&&r.gear.Count(r.accessKey)==0&&r.active==r.strongbox;
+   r.Cancel();r.x=145;Steps(1,use);bool back=!r.sideRoom&&r.AnnexNear;
+   Steps(1,use);
+   Debug.Log($"annex test {z} {entered} {locked} {spent} {back} {r.sideRoom}");
+   Assert("annex-"+z,entered&&locked&&spent&&back&&r.sideRoom&&r.caches.Contains(r.strongbox)&&r.guardDown);
+  }
+  ResetRun();Reload();
+  for(int z=0;z<6;z++){
    r.district=z;StartArrival();bool first=actTime==0;
+   Assert("episode-audio-"+z,Mathf.Abs(clips["EpisodeVoice"+z].length-(z==0?60:20))<.1f);
+   if(show){
+    PlayEpisode();
+    float deadline=Time.realtimeSinceStartup+5;
+    while((!movie.isPlaying||movie.texture==null||movie.frame<3)&&Time.realtimeSinceStartup<deadline)yield return null;
+    Assert("episode-decoder-"+z,movie.texture!=null&&movie.frame>=3);
+    movie.Stop();
+   }
    Assert("battle-score-"+z,clips["Battle"+z].length>55);
    if(z==0){
     Assert("first-story",prologue&&clips["Overture"].length>59);
-    if(show){actTime=12;yield return Shot(1920);}
-    AdvanceArrival(60-actTime,false);
-    Assert("story-end",!prologue&&actTime==0);
+    if(show){actTime=13;yield return Shot(1920);}
    }
    if(show){
     actTime=1.3f;yield return Shot(1900+z);
-    actTime=3.83f;yield return Shot(1910+z);
+    actTime=z==0?43:8;yield return Shot(1910+z);
    }
-   AdvanceArrival(8,z%2==1);Reload();r.district=z;StartArrival();
+   AdvanceArrival(z==0?60:20,z%2==1);
+   if(z==0)Assert("story-end",!prologue&&actTime<0);
+   Reload();r.district=z;StartArrival();
    Assert("intro-"+z,first&&actTime<0&&!r.FirstArrival);
   }
   r.ResetProgress();Reload();Assert("intro-reset",r.FirstArrival);
@@ -182,6 +206,7 @@ public partial class Floodline {
    var d=(Raid.boat-r.foot).normalized;Steps(1,new Raid.Keys{dir=d.x,vertical=d.y});
   }
   Steps(136,new Raid.Keys{enter=true});
+  Debug.Log($"boat hp={r.hp} loc={r.foot} confirm={r.confirm} won={r.won} hit={r.hit}");
   Assert("extract",r.won&&r.stash[67]==1&&r.stash[63]==1&&r.tokens==3);
   Reload();home=true;
   Assert("withdraw",r.Withdraw(67,Z.Rifle)&&r.FitPart(1,1)&&r.GunId==70&&r.stash[63]==0);
@@ -305,18 +330,18 @@ public partial class Floodline {
   ResetRun();r.EnterYard();Steps(38);r.foot=new V(262,320);
   var shielded=r.watchers[0];shielded.pos=new V(539,320);shielded.cool=5;
   Steps(12,new Raid.Keys{attack=true,cursor=shielded.pos-V.up*Raid.SightHeight});
-  Steps(19);Assert("projectile-through",!r.blockedShot&&shielded.hp<84);
+  Steps(19);Assert("projectile-through",!r.blockedShot&&shielded.hp<r.WatchLife);
   ResetRun();r.EnterYard();Steps(38);r.foot=new V(262,354);
   shielded=r.watchers[0];shielded.pos=shielded.anchor=new V(539,354);shielded.cool=5;
   Steps(12,new Raid.Keys{attack=true,cursor=shielded.pos-V.up*Raid.SightHeight});
-  Assert("projectile-wall",r.blockedShot&&shielded.hp==84&&r.shots.Count==0);
+  Assert("projectile-wall",r.blockedShot&&shielded.hp==r.WatchLife&&r.shots.Count==0);
   for(int m=0;m<Arsenal.Models;m++)foreach(int body in new[]{Arsenal.Gun(m),Arsenal.Salvaged(m)}){
    bool stable=true;
    for(int j=1;j<27;j++)stable&=Loadout.Book[body+j].Rank==Loadout.Book[body].Rank;
    Assert("stable-grade-"+body,stable);
   }
   ResetRun();r=new Raid(1);r.EnterYard();r.gear.Receive(Arsenal.Gun(4),false,Z.Rifle);
-  foreach(var guard in r.watchers)guard.cool=30;
+  foreach(var guard in r.watchers){guard.cool=30;guard.warn=0;}
   Steps(40);var laser=new Raid.Keys{attack=true,cursor=r.foot+V.left*150};
   Steps(75,laser);int fired=r.rounds;Steps(18,laser);
   Assert("heat-lock",r.venting&&r.rounds==fired);
@@ -328,7 +353,7 @@ public partial class Floodline {
   Assert("sprint-noise",listener.alert>0&&listener.last==r.foot);
   for(int mode=0;mode<3;mode++){
    ResetRun();r.district=3;r.EnterYard();Steps(40);
-   foreach(var guard in r.watchers)guard.cool=30;
+   foreach(var guard in r.watchers){guard.cool=30;guard.warn=0;}
    r.watchers[0].pos=r.foot+V.right*100;Steps(150);
    Assert("spotter-"+mode,r.salvo>0);
    if(show&&mode==0)yield return Shot(1813);
@@ -354,6 +379,6 @@ public partial class Floodline {
   ResetRun();r.EnterYard();Steps(40);r.gear.Receive(Arsenal.Gun(5),false,Z.Rifle);
   r.watchers[0].pos=r.foot+V.right*92;r.watchers[1].pos=r.foot+V.right*169;
   Steps(1,new Raid.Keys{attack=true,cursor=r.foot+V.right*250-V.up*Raid.SightHeight});Steps(15);
-  Assert("piercing",r.watchers[0].hp==30&&r.watchers[1].hp==57);ResetRun();
+  Assert("piercing",r.watchers[0].hp==r.WatchLife-54&&r.watchers[1].hp==r.WatchLife-27);ResetRun();
  }
 }

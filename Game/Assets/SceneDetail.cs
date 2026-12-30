@@ -11,7 +11,8 @@ public partial class Floodline {
    "forest" or "TollHall" or "Sluice" or "Platform"=>2,
    _=>1
   };
-  if(factor==1)return src;
+  bool distant=key.StartsWith("Horizon")||key=="SkyDock"||key=="SkyGarden"||key=="CoreHall";
+  if(factor==1&&!distant)return src;
   if(sourceKey==key&&backdrop&&backdrop.IsCreated())return backdrop;
   if(!reconstruction){
    var shader=Resources.Load<Shader>("SceneDetail");
@@ -26,6 +27,7 @@ public partial class Floodline {
    backdrop=new RenderTexture(w,h,0,RenderTextureFormat.ARGB32){name="Field panorama",wrapMode=TextureWrapMode.Clamp};
   }
   if(!backdrop.IsCreated()&&!backdrop.Create())return src;
+  reconstruction.SetFloat("_Distance",distant?1:0);
   reconstruction.SetFloat("_Strength",factor==3?.43f:key=="forest"?.32f:.23f);
   var previous=RenderTexture.active;
   Graphics.Blit(src,backdrop,reconstruction);

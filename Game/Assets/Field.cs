@@ -8,16 +8,25 @@ public partial class Floodline{
   const float height=742,top=-14;
   float width=height*tex.width/tex.height;
   float left=-Mathf.Clamp(scroll,0,Mathf.Max(0,width-1280));
-  Pic(panorama,left,top,width,height);
-  // Split on the brass floor inlay. The foreground moves at foot speed.
-  if(floorScroll<0)return;
-  const float split=604;
+  if(floorScroll<0){Pic(panorama,left,top,width,height);return;}
+  // Source seam at the base of the wall, independent of camera resolution.
+  float seam=r.district switch{
+   0=>r.plant?545:566,
+   1=>r.plant?599:560,
+   2=>r.plant?530:522,
+   3=>r.plant?544:534,
+   4=>r.Deep?582:581,
+   _=>r.Deep?494:536
+  };
+  float split=Min(seam,558);
+  float floorUV=(top+height-seam)/height;
+  GUI.DrawTextureWithTexCoords(new Rect(left,top,width,split-top),SceneArt(panorama),new Rect(0,floorUV,1,1-floorUV));
   float section=width*.86f;
   for(int i=0;i<3;i++){
    float x=i*section-floorScroll-23;
    if(x>1280||x+section<0)continue;
    GUI.DrawTextureWithTexCoords(new Rect(x,split,section,top+height-split),tex,
-    new Rect(i%2==0?.07f:.93f,0,i%2==0?.86f:-.86f,(top+height-split)/height));
+    new Rect(i%2==0?.07f:.93f,0,i%2==0?.86f:-.86f,floorUV));
   }
  }
  bool combatSheet;
@@ -86,9 +95,11 @@ public partial class Floodline{
    if(origin.y>0){Box(0,0,Screen.width,origin.y,Color.black);Box(0,Screen.height-origin.y,Screen.width,origin.y,Color.black);}
    return;
   }
-  DrawDock(15+r.cam*.27f,r.cam/span);
+  if(r.sideRoom)Pic("VaultRooms",0,0,1280,720,2,3,r.district);
+  else DrawDock(15+r.cam*.27f,r.cam/span);
   GUI.matrix=GUI.matrix*Matrix4x4.TRS(new Vector3(0,Ground*(1-1/span)),Quaternion.identity,Vector3.one/span);
 
+  if(!r.sideRoom){
   if(r.district>0){
    float gx=Raid.Exit-r.cam;
    Pic("EvacGate",gx-92,Ground-205,184,211);
@@ -103,13 +114,19 @@ public partial class Floodline{
    if(front)continue;
    Cover(i,c);
   }
+  }
+  if(r.sideRoom){
+   Pic("StationIcons",r.safeX-29,Ground-191,58,58,4,4,r.unsealed?6:4);
+  }else if(!r.plant&&r.state==State.Clear){
+   Pic("StationIcons",Raid.AnnexX-r.cam-26,Ground-175,52,52,4,4,4);
+  }
   foreach(var c in r.caches){
    float p=c.pos-r.cam;
    if(c.body)Corpse(p);
-   if(c.Accessible&&!c.body)Pic("Ruins2",p-23,Ground-29,48,32);
+   if(c.Accessible&&!c.body&&c!=r.strongbox)Pic("Ruins2",p-23,Ground-29,48,32);
   }
   Actor(false);
-  for(int i=0;i<3;i++)if(Abs(r.x-r.cover[i])<78&&r.crouch>.23f)Cover(i,r.cover[i]-r.cam);
+  for(int i=0;!r.sideRoom&&i<3;i++)if(Abs(r.x-r.cover[i])<78&&r.crouch>.23f)Cover(i,r.cover[i]-r.cam);
   if(r.Enemy){
    Actor(true);
    if(r.RepairActive&&r.Live){
@@ -129,17 +146,9 @@ public partial class Floodline{
   if(r.charging||r.Wave){
    float side=r.charging?r.enemyFace:r.waveDir;
    float center=(r.charging?r.foe+side*48:r.waveX)-r.cam;
-   float radius=r.charging?18+48*r.P:76;
-   var saved=GUI.matrix;
-   for(int i=-12;i<=12;i++){
-    float angle=i*.089f;
-    var point=new Vector2(center+side*radius*(Cos(angle)-1),Ground-96+radius*Sin(angle));
-    GUI.matrix=saved*Matrix4x4.TRS(point,Quaternion.Euler(0,0,side*angle),Vector3.one);
-    float tail=(1-Abs(i)/13f)*(r.Wave?49:14);
-    Box(side>0?-tail:0,-5,tail,10,new Color(1,.24f,.04f,.4f));
-    Box(-3,-4,6,8,new Color(1,.85f,.42f,.95f));
-   }
-   GUI.matrix=saved;
+   float h=r.charging?36+110*r.P:150+4*Sin(r.time*36);
+   float w=h*1.5f;
+   Pic("SolarCrescent",center-w*(side>0?.86f:.14f),Ground-96-h*.5f,w,h,1,1,0,side<0);
   }
   if(!inventory)foreach(var c in r.caches){
    if(!c.Accessible)continue;

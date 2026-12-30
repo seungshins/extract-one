@@ -43,7 +43,8 @@ public static class Arsenal {
    for(int j=0;j<3;j++){int n=Mod(id,j);if(n>0){price+=prices[Part(j,n)-61];suffix+=" "+names[Part(j,n)-61];}}
    legacy[id]=new B.Spec((Elite(id)?"정예 ":"")+names[m+6]+(suffix==""?"":" · 개조"),"Gun"+id,m==2?2:3,1,price,Elite(id)?"정예 총기":"보급 총기","위력 "+Damage(id)+" · "+Cycle(id).ToString("0.00")+"초"+suffix,Z.Rifle,Elite(id)?(m==4?4:3):(m==2?0:1));
   }
-  Array.Resize(ref legacy,Serum+1);
+  Array.Resize(ref legacy,Serum+7);
+  for(int k=0;k<6;k++)legacy[Serum+1+k]=new B.Spec(Raid.AnnexNames[k]+" 열쇠","Access"+k,1,1,95+25*k,"소모품",Raid.Areas[k]+" 첫 복도 끝의 "+Raid.AnnexNames[k]+"에서 금고 개방 시 1회 소모.");
   legacy[Serum]=new B.Spec("재생 앰플","Serum",1,1,60,"의약품","1초 투여 후 6초 동안 체력 24 회복");
   for(int i=0;i<blades.Length;i++)for(int j=0;j<2;j++){
    var b=legacy[blades[i]];
