@@ -15,7 +15,7 @@ with zipfile.ZipFile('ExtractOne-v0.11-Mac.zip','w',zipfile.ZIP_DEFLATED) as z:
   info.create_system=3
   info.external_attr=(0o100755 if p==exe or p.suffix=='.dylib' else 0o100644)<<16
   z.writestr(info,p.read_bytes(),zipfile.ZIP_DEFLATED)
- for name in ('PLAY.txt','BASE.txt','REGION.txt','Notices/Credits.txt'):z.write(win/name,name)
+ for name in ('PLAY.txt','BASE.txt','REGION.txt',*(p.as_posix() for p in Path('Notices').glob('*.txt'))):z.write(win/name,name)
 with zipfile.ZipFile('ExtractOne-v0.11-Mac.zip') as z:
  assert not z.testzip() and z.getinfo('Floodline.app/Contents/MacOS/Floodline').external_attr>>16==0o100755
 print('Universal app archive OK',flush=True)
@@ -26,4 +26,3 @@ def wix(tool,*args):
 wix('heat','dir',str(src),'-cg','GameFiles','-dr','INSTALLDIR','-srd','-sfrag','-sreg','-scom','-gg','-var','var.Stage','-out','.deps/files.wxs')
 wix('candle','-arch','x64','-dStage=.deps/stage11','-out','.deps\\','tools/game.wxs','.deps/files.wxs')
 wix('light','-sval','-out','ExtractOne-v0.11-Windows.msi','.deps/game.wixobj','.deps/files.wixobj')
-
