@@ -108,7 +108,7 @@ public partial class Floodline:MonoBehaviour {
   r.Tick(d,new Raid.Keys{
    enter=Held(10),target=clicked,dir=(Held(1)?1:0)-(Held(0)?1:0),low=Held(3),run=Held(2),
    attack=clicked==null&&(Down(4)||Down(5)),block=Held(6)||Held(7),press=Down(6)||Down(7),
-   evade=Down(8),aid=Down(9),search=clicked!=null||Down(10),pick=Down(11)?1:Down(12)?2:0});
+   evade=Down(8)||Down(20),aid=Down(9),search=clicked!=null||Down(10),pick=Down(11)?1:Down(12)?2:0});
   if(r.active!=null)OpenBag(true);
  }
  Raid.Cache PointedCache(){

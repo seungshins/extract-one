@@ -74,7 +74,13 @@ public partial class Floodline{
    for(int i=0;i<rate*.15f;i++)r.Tick(1f/rate,k);
    Check("reaction-"+rate,r.parries==1&&r.hp==100);
   }
-  ResetRun();keys=(KeyCode[])defaults.Clone();Bind(0,KeyCode.D);Check("swap-controls",keys[0]==KeyCode.D&&keys[1]==KeyCode.A);
+  ResetRun();keys=(KeyCode[])defaults.Clone();
+  Check("evade-defaults",keys[8]==KeyCode.Space&&keys[20]==KeyCode.Mouse1&&keys[6]==KeyCode.K&&Row(20).yMax<Row(9).y+1);
+  keys[6]=KeyCode.Mouse1;keys[7]=KeyCode.Space;keys[8]=KeyCode.K;SaveBindings();PlayerPrefs.DeleteKey(ControlPrefix+20);
+  LoadBindings();Check("evade-migrate",keys[6]==KeyCode.K&&keys[8]==KeyCode.Space&&keys[20]==KeyCode.Mouse1);
+  keys[6]=KeyCode.Mouse1;keys[7]=KeyCode.Space;keys[8]=KeyCode.X;SaveBindings();PlayerPrefs.DeleteKey(ControlPrefix+20);
+  LoadBindings();Check("evade-custom",keys[6]==KeyCode.Mouse1&&keys[7]==KeyCode.Space&&keys[8]==KeyCode.X&&keys[20]!=KeyCode.Mouse1);
+  keys=(KeyCode[])defaults.Clone();Bind(0,KeyCode.D);Check("swap-controls",keys[0]==KeyCode.D&&keys[1]==KeyCode.A);
   keys=null;LoadBindings();Check("reload-controls",keys[0]==KeyCode.D&&keys[1]==KeyCode.A);
   Bind(0,KeyCode.A);Check("restore-controls",keys[0]==KeyCode.A&&keys[1]==KeyCode.D);
   if(show){
@@ -126,7 +132,7 @@ public partial class Floodline{
    k=new Raid.Keys{dir=1};Step(85);yield return Shot(702);
    r.x=1950;r.cam=1390;r.index=2;r.state=State.Waiting;k=default;Step(38);yield return Shot(703);
   }
-  ResetRun();for(int i=0;i<10;i++)RouteTest(i,30<<(i%3));yield return CampaignTests();yield return DetailChecks();yield return GradeChecks();yield return DepotChecks();Debug.Log("CHECK done");
+  ResetRun();for(int i=0;i<10;i++)RouteTest(i,30<<(i%3));yield return CampaignTests();yield return DetailChecks();yield return GradeChecks();yield return DepotChecks();if(show){ResetRun();paused=true;yield return Shot(997);paused=false;}Debug.Log("CHECK done");
   if(show&&System.Array.IndexOf(System.Environment.GetCommandLineArgs(),"-play")>=0){qa=false;LoadBindings();ResetRun();yield break;}Application.Quit();
  }
 }
