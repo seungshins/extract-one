@@ -10,6 +10,10 @@ public sealed partial class Raid {
  static readonly string[] events={"dollars","tokens","copper","coil","report","generator"};
  public static void EraseTest(string prefix){
   if(!prefix.StartsWith("qa.grid."))return;
+  ClearSave(prefix);
+ }
+ public void ResetProgress(){if(save)ClearSave(bankKey);}
+ static void ClearSave(string prefix){
   for(int i=0;i<Loadout.Book.Length;i++)PlayerPrefs.DeleteKey(prefix+i);
   PlayerPrefs.DeleteKey(prefix+"missions");for(int i=2;i<=36;i++)PlayerPrefs.DeleteKey(prefix+"facility."+i);
   foreach(string name in events)PlayerPrefs.DeleteKey(prefix+name);
@@ -26,10 +30,16 @@ public sealed partial class Raid {
   int[] values={dollars,tokens,copper,coil,report?1:0,powered?1:0};
   for(int i=0;i<events.Length;i++)PlayerPrefs.SetInt(bankKey+events[i],values[i]);
  }
- public bool Sell(int id){
-  if(!AtCamp||!CanEdit||!Stocked(id))return false;
-  int amount=Loadout.Book[id].price;
-  stash[id]--;total-=amount;dollars+=amount;SaveBank();return true;
+ public bool SellCarried(Loadout.Thing a,Loadout source,int count){
+  if(!AtCamp||!CanEdit||source==null||a==null||a.issued||a.Loaded||count<=0||a.qty<count||
+    (source!=gear&&!gear.items.Exists(t=>t.inner==source))||!source.items.Contains(a))return false;
+  if(count==a.qty){if(!source.Remove(a))return false;}else a.qty-=count;
+  dollars+=count*a.Info.price;SaveBank();return true;
+ }
+ public bool Sell(int id,int count=1){
+  if(!AtCamp||!CanEdit||!Stocked(id)||count<1||count>stash[id])return false;
+  int amount=Loadout.Book[id].price*count;
+  stash[id]-=count;total-=amount;dollars+=amount;SaveBank();return true;
  }
  public bool Deliver(int id){
   if(!AtCamp||!CanEdit||!Stocked(id)||!Need(id))return false;
@@ -38,9 +48,9 @@ public sealed partial class Raid {
   SaveBank();return true;
  }
  public int Cost(int id)=>id<13||id>15?0:Mathf.CeilToInt(Loadout.Book[id].price*(powered?1.10f:1.35f));
- public bool Buy(int id){
-  int cost=Cost(id);if(!AtCamp||!CanEdit||cost==0||cost>dollars)return false;
-  dollars-=cost;stash[id]++;total+=Loadout.Book[id].price;SaveBank();return true;
+ public bool Buy(int id,int count=1){
+  int cost=Cost(id);if(!AtCamp||!CanEdit||cost==0||count<1||count>dollars/cost)return false;
+  dollars-=cost*count;stash[id]+=count;total+=Loadout.Book[id].price*count;SaveBank();return true;
  }
  public bool RestorePower(){
   if(!CanPower)return false;

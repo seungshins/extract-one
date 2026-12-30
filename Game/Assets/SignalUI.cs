@@ -18,7 +18,7 @@ public partial class Floodline {
   return new Rect(px-14,Ground-(c.body?86:56)-14,28,28);
  }
  void CacheLabel(Raid.Cache c){
-  float x=Mathf.Clamp(c.pos-r.cam-116,12,1036),y=Ground-249;
+  float x=Mathf.Clamp((c.pos-r.cam)/WorldSpan-116,12,1036),y=Ground-249/WorldSpan;
   Signal(4,new Rect(x,y,232,52));
   Signal(8,new Rect(x+19,y+11,45,30));
   Label(x+20,y+11,43,Key(10),14,night);

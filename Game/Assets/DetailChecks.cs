@@ -18,8 +18,8 @@ public partial class Floodline{
    Debug.Log($"WARNING {mode} start={warning:F2} hit={r.time:F2} lead={r.time-warning:F2} steps={feet}");
    Assert("threat-"+mode,calls==1&&feet>=3&&r.time-warning>2&&r.hp<100);
   }
-  ResetRun();r.x=312;mouse=Marker(r.caches[0]).center;
-  Assert("marker-click",PointedCache()==r.caches[0]&&Mathf.Abs(mouse.x-r.x)>35);
+  ResetRun();r.x=312;mouse=Marker(r.caches[0]).center;mouse=new Vector2(mouse.x/WorldSpan,Ground+(mouse.y-Ground)/WorldSpan);
+  Assert("marker-click",PointedCache()==r.caches[0]&&Mathf.Abs(WorldPointer(mouse).x-r.x)>35);
   r.Tick(.016f,new Raid.Keys{attack=true});
   r.Tick(.016f,new Raid.Keys{block=true});
   Assert("swing-keeps-pose",r.swing>0&&r.link>.4f);

@@ -194,9 +194,11 @@ public partial class Floodline{
     mouse=VideoButton(1).center;ScreenInput(true);
     yield return new WaitForSecondsRealtime(1);
     Assert("display-full",Screen.fullScreen&&Screen.width==960&&Screen.height==540&&Mathf.Approximately(uiScale,.9f));
-    BeginDisplay();resolution=sizes.IndexOf(initial);fullscreen=originalFull;percent=100;
+    BeginDisplay();if(!sizes.Contains(initial))sizes.Add(initial);resolution=sizes.IndexOf(initial);fullscreen=originalFull;percent=100;
     ScreenInput(true);yield return new WaitForSecondsRealtime(1);
-    Assert("display-back",Screen.fullScreen==originalFull&&Screen.width==initial.x&&Screen.height==initial.y&&uiScale==1);
+    var actual=Fitted(initial,originalFull);
+    Assert("display-back",Screen.fullScreen==originalFull&&Screen.width==actual.x&&Screen.height==actual.y&&uiScale==1);
+    Debug.Log($"WINDOW work={Screen.mainWindowDisplayInfo.workArea} pos={Screen.mainWindowPosition} size={Screen.width}x{Screen.height}");
    }
    displayMenu=paused=false;
    for(int n=0;n<4;n++){

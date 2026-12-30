@@ -78,8 +78,9 @@ public sealed partial class Raid {
   if(!AtCamp||!CanEdit||id<0||id>=stash.Length||stash[id]<=0||!gear.Receive(id,false,area,px,py,rotate))return false;
   stash[id]--;total-=Loadout.Book[id].price;SaveBank();return true;
  }
- public bool ReturnToCamp(Loadout.Thing a){
-  if(!AtCamp||!CanEdit||a.issued||!gear.Remove(a))return false;
+ public bool ReturnToCamp(Loadout.Thing a,Loadout source=null){
+  source??=gear;
+  if(!AtCamp||!CanEdit||a.issued||(source!=gear&&!gear.items.Exists(b=>b.inner==source))||!source.Remove(a))return false;
   stash[a.id]+=a.qty;total+=a.Info.price*a.qty;SaveBank();return true;
  }
  public bool Leave(Loadout.Thing a){

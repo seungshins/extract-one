@@ -53,7 +53,7 @@ public partial class Floodline:MonoBehaviour {
  }
  void ResetRun(){
   r=new Raid(qa?0:Random.Range(0,6));r.Load(!qa);broadcast.Stop();r.taunt=Speak;r.cue=Sound;r.effect=Impact;r.damaged=DismissInventory;
-  home=!qa;arrival=0;walkTo=-1;position=new V(640,487);
+  home=!qa;arrival=0;walkTo=-1;position=new V(640,459);
   paused=false;OpenBag(false);fx=shake=flash=duck=0;
  }
  static float Direction(float delta)=>Sign(delta)*Lerp(.45f,.78f,Clamp01(Abs(delta)/430));
@@ -79,8 +79,12 @@ public partial class Floodline:MonoBehaviour {
   if(qa)return;
   if(results&&!paused){
    arrival+=Time.deltaTime;
-   if(arrival>1.65f||Input.GetKeyDown(KeyCode.Return)||Down(16)){ResetRun();return;}
+   if(arrival>1.65f||Input.GetKeyDown(KeyCode.Return)||Down(16)){
+    arrivalLabel=r.won?"반출 완료    $ "+r.cash+" 상당 물품 창고 보관":"출격 실패    $ "+r.lost+" 상당 물품 손실";
+    ResetRun();arrivalTag=Time.unscaledTime+4;return;
+   }
   }
+  r.viewWidth=1280*WorldSpan;
   bool inMenu=MenuInput();
   if(home){
    if(!inMenu&&!inventory)WalkHome();
@@ -100,25 +104,30 @@ public partial class Floodline:MonoBehaviour {
   r.Tick(d,new Raid.Keys{
    enter=Held(10),target=clicked,dir=(Held(1)?1:0)-(Held(0)?1:0),low=Held(3),run=Held(2),
    attack=clicked==null&&(Down(4)||Down(5)),block=Held(6)||Held(7),press=Down(6)||Down(7),
-   evade=Down(8),aid=Held(9),search=clicked!=null||Down(10),pick=Down(11)?1:Down(12)?2:0});
+   evade=Down(8),aid=Down(9),search=clicked!=null||Down(10),pick=Down(11)?1:Down(12)?2:0});
   if(r.active!=null)OpenBag(true);
  }
  Raid.Cache PointedCache(){
+  var point=WorldPointer(mouse);
   Raid.Cache best=null;float dist=999;
   foreach(var c in r.caches){
    if(!c.Accessible||Abs(c.pos-r.x)>=79)continue;
    float px=c.pos-r.cam;
-   if(Marker(c).Contains(mouse))return c;
-   if(!new Rect(px-(c.body?95:30),Ground-55,c.body?194:60,66).Contains(mouse))continue;
-   float delta=Abs(mouse.x-px);
+   if(Marker(c).Contains(point))return c;
+   if(!new Rect(px-(c.body?95:30),Ground-55,c.body?194:60,66).Contains(point))continue;
+   float delta=Abs(point.x-px);
    if(delta<dist){best=c;dist=delta;}
   }
   return best;
  }
  void Box(float a,float b,float w,float h,Color c){GUI.color=c;GUI.DrawTexture(new Rect(a,b,w,h),Texture2D.whiteTexture);GUI.color=Color.white;}
  void Label(float a,float b,float w,string s,int size,Color c,TextAnchor align=TextAnchor.MiddleCenter){
-  var style=new GUIStyle{font=font,fontSize=size,alignment=align,fontStyle=FontStyle.Normal};style.normal.textColor=c;
-  GUI.Label(new Rect(a,b,w,size+15),s,style);
+  var before=GUI.matrix;
+  float scale=before.m00;
+  var p=before.MultiplyPoint3x4(new Vector3(a,b));
+  GUI.matrix=Matrix4x4.identity;
+  var style=new GUIStyle{font=font,fontSize=RoundToInt(size*scale),alignment=align,fontStyle=FontStyle.Normal};style.normal.textColor=c;
+  GUI.Label(new Rect(Round(p.x),Round(p.y),Ceil(w*scale),Ceil((size+15)*scale)),s,style);GUI.matrix=before;
  }
  void Pic(string name,float a,float b,float w,float h,int cols=1,int rows=1,int frame=0,bool flip=false,Color? tint=null){
   GUI.color=tint??Color.white;

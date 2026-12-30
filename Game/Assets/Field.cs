@@ -16,9 +16,11 @@ public partial class Floodline{
    if(askLeave)ExitPrompt();
    GUI.matrix=Matrix4x4.identity;return;
   }
+  float span=WorldSpan;
   if(r.district>0)Pic("Districts",-15-r.cam*.27f,r.district==4?-30:-17,1690,750,2,3,r.district-1);
   else if(r.plant)Pic("Turbine",-15-r.cam*.28f,-8,1710,795);
   else Pic("forest",-15-r.cam*.27f,-8,1690,736);
+  GUI.matrix=GUI.matrix*Matrix4x4.TRS(new Vector3(0,Ground*(1-1/span)),Quaternion.identity,Vector3.one/span);
   if(r.district>0){
    float gx=Raid.Exit-r.cam;
    Box(gx-62,Ground-5,124,5,mint);

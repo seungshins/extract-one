@@ -35,11 +35,11 @@ public partial class Floodline{
   OpenBag(true);r.active=new Raid.Cache(r.x,true,21,25){opened=true};mouse=WorldRect(1).center;
   yield return Shot(961);OpenBag(false);yield return Shot(962);ResetRun();
   home=true;yield return Shot(970);
-  r.stash[5]=2;r.total=520;Visit(0);ArrangeStash();
-  mouse=bankRects[5].center;DepotClick();mouse=ActionRect(2).center;DepotClick();
-  Assert("trader-confirm",r.stash[5]==2&&confirm==5);
-  DepotClick();Assert("trader-sale",r.stash[5]==1&&r.dollars==260);
-  mouse=Supply(1).center;DepotClick();
+  r.stash[0]=2;r.total=90;r.dollars=215;Visit(0);
+  mouse=TradeTab(1).center;DepotClick();mouse=Pay.center;DepotClick();
+  Assert("trader-confirm",r.stash[0]==2&&salePending);
+  DepotClick();Assert("trader-sale",r.stash[0]==1&&r.dollars==260);
+  tradeLock=0;mouse=TradeTab(0).center;DepotClick();mouse=Pay.center;DepotClick();
   Assert("trader-buy",r.stash[14]==1&&r.dollars==260-r.Cost(14));
   yield return Shot(971);OpenBag(false);Visit(3);mouse=Dispatch.center;PlanClick();
   Assert("board-train",!home&&!inventory&&r.AtCamp);ResetRun();

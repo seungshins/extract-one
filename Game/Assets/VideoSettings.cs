@@ -1,6 +1,13 @@
 using UnityEngine;
 using System.Collections.Generic;
 public partial class Floodline{
+ // Keep logical layout units separate from physical glyph size and corridor visibility.
+ static float Span(float w,float h)=>Mathf.Lerp(1,1.2f,Mathf.InverseLerp(1,4f/3,Mathf.Min(w/1920,h/1080)));
+ float WorldSpan=>Span(Screen.width,Screen.height);
+ Vector2 WorldPointer(Vector2 point){
+  var raw=ScalePointer(point,1/uiScale);
+  return new Vector2(raw.x*WorldSpan,Ground+(raw.y-Ground)*WorldSpan);
+ }
  float uiScale=1;
  bool displayMenu,fullscreen;
  int resolution,percent;
@@ -13,14 +20,13 @@ public partial class Floodline{
  }
  void RestoreDisplay(){
   uiScale=Mathf.Clamp(PlayerPrefs.GetInt("video.ui",100),80,100)/100f;
-  if(!PlayerPrefs.HasKey("video.w"))return;
-  int w=PlayerPrefs.GetInt("video.w"),h=PlayerPrefs.GetInt("video.h");
-  if(w>0&&h>0&&w<=Display.main.systemWidth&&h<=Display.main.systemHeight)
-   Screen.SetResolution(w,h,PlayerPrefs.GetInt("video.full")==1?FullScreenMode.FullScreenWindow:FullScreenMode.Windowed);
+  var requested=new Vector2Int(PlayerPrefs.GetInt("video.w",1920),PlayerPrefs.GetInt("video.h",1080));
+  if(requested.x<640||requested.y<360)requested=new Vector2Int(1920,1080);
+  ApplyScreen(requested,PlayerPrefs.GetInt("video.full",1)==1);
  }
  void BeginDisplay(){
   sizes.Clear();
-  int w=Display.main.systemWidth,h=Display.main.systemHeight;
+  var monitor=Screen.mainWindowDisplayInfo;int w=monitor.width,h=monitor.height;
   void Add(int x,int y){
    var pair=new Vector2Int(x,y);
    if(x>=960&&y>=540&&x<=w&&y<=h&&!sizes.Contains(pair))sizes.Add(pair);
@@ -48,18 +54,21 @@ public partial class Floodline{
   PlayerPrefs.SetInt("video.full",fullscreen?1:0);PlayerPrefs.SetInt("video.ui",percent);
   PlayerPrefs.Save();}
   displayMenu=false;uiScale=percent/100f;
-  Screen.SetResolution(sz.x,sz.y,fullscreen?FullScreenMode.FullScreenWindow:FullScreenMode.Windowed);
+  ApplyScreen(sz,fullscreen);
  }
  void DrawDisplay(){
+  Emblem(12,256,81,45);
   Caption(312,89,500,"화면 설정",28,ivory);
   var sz=sizes[resolution];
   for(int i=0;i<3;i++){
    int y=187+i*96;
    Caption(312,y,234,i==0?"해상도":i==1?"화면 모드":"UI 크기",18,silver);
+   Surface(new Rect(614,y-4,296,44),3);
    Text(614,y,296,i==0?sz.x+" × "+sz.y:i==1?fullscreen?"전체 화면":"창 모드":percent+" %",19,ivory);
    ButtonSkin(Arrow(i,-1),"‹");ButtonSkin(Arrow(i,1),"›");
   }
-  Caption(312,460,674,"해상도에 맞춰 자동으로 조절된 크기를 100%로 표시합니다.",15,silver);
-  ButtonSkin(VideoButton(0),"취소");ButtonSkin(VideoButton(1),"적용 및 저장");
+  var actual=Fitted(sz,fullscreen);
+  Caption(312,460,674,actual!=sz?"창 테두리와 작업 영역에 맞춰 "+actual.x+" × "+actual.y+" 적용":"FHD 기본   ·   QHD에서 전투 시야 20% 확장   ·   UI 크기는 별도 적용",15,actual!=sz?gold:silver);
+  ButtonSkin(VideoButton(0),"취소");Control(VideoButton(1),"적용 및 저장",1);
  }
 }

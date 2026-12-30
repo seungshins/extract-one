@@ -33,9 +33,9 @@ public partial class Floodline{
   Bar(73,63,176,7,r.energy/100,new Color(.18f,.72f,.59f));
   Icon(0,19,17,74);
   Text(88,27,163,CeilToInt(Max(0,r.hp))+"  /  100",15,paper,TextAnchor.MiddleLeft);
-  if(r.bleed){Icon(4,31,99,35);Text(76,99,215,(r.gear.Count(15)>0?Key(9)+"   지혈":"붕대 없음"),17,paper,TextAnchor.MiddleLeft);}
+  if(r.bleed){Icon(4,31,99,35);Text(76,99,215,(r.gear.Count(15)>0?Key(9)+" 지혈":"붕대 없음")+"  "+CeilToInt(r.bleedLeft)+"초",16,paper,TextAnchor.MiddleLeft);}
   if(r.heal>0)Bar(76,138,120,6,r.heal/r.Treatment,gold);
-  if(r.hidden)Hint("은폐 중",r.x-r.cam,Ground-206,115);
+  if(r.hidden)Hint("은폐 중",(r.x-r.cam)/WorldSpan,Ground-206/WorldSpan,115);
   if(r.blocking)Icon(3,25,151,38);
   Signal(4,new Rect(1085,29,115,42));Icon(1,1055,16,67);Text(1113,33,73,r.slots+" / "+r.gear.Capacity,16,paper);
   Icon(5,1208,23,48);
@@ -77,7 +77,7 @@ public partial class Floodline{
   }else if(!r.hidden&&(!r.Live||r.Range>220)){
    var nearby=r.Near();
    if(nearby!=null)CacheLabel(nearby);
-   else if(r.index==0&&Abs(r.x-r.C)<72)Hint(Key(3)+"   숨기",r.x-r.cam,Ground-229,147);
+   else if(r.index==0&&Abs(r.x-r.C)<72)Hint(Key(3)+"   숨기",(r.x-r.cam)/WorldSpan,Ground-229/WorldSpan,147);
   }
   if(r.full>0)Hint("빈칸 부족",640,272,145);
   if(r.usingItem!=null)Hint(r.usingItem.Info.name+"    "+r.useTime.ToString("0.0"),640,215,294);
@@ -91,21 +91,23 @@ public partial class Floodline{
   if(paused)Controls();
  }
  void Controls(){
-  Box(0,0,1280,720,new Color(0,0,0,.57f));Frame(218,45,844,638);
+  Box(0,0,1280,720,new Color(0,0,0,.57f));
+  if(wiping){ResetPrompt();return;}
+  Surface(new Rect(218,45,844,638),0,24);
   if(displayMenu){DrawDisplay();return;}
-  ButtonSkin(DisplayTab,"화면 설정");
-  Icon(5,263,69,59);Text(342,69,550,"조작 설정",27,paper);
+  Control(DisplayTab,"화면 설정",2);Control(ResetTab,"진행 초기화");
+  Emblem(5,258,65,53);Caption(332,70,350,"설정    /    키 배정",24,paper);
   Text(310,113,660,edit<0?"항목 선택 후 새 키 입력   ·   중복 키는 서로 교환   ·   Esc 닫기":"새 키를 누르세요     /     Esc 취소",15,gold);
   for(int i=0;i<keys.Length;i++){
    Rect row=Row(i);bool focus=row.Contains(mouse)||edit==i;
    if(focus)Box(row.x,row.y,row.width,row.height,new Color(.26f,.29f,.22f));
    Text(row.x+16,row.y+3,187,actions[i],16,paper,TextAnchor.MiddleLeft);
-   Box(row.x+208,row.y+4,149,32,new Color(.11f,.16f,.15f));Box(row.x+208,row.y+35,149,1,focus?gold:brass);Text(row.x+208,row.y+4,149,edit==i?"…":Key(i),15,focus?gold:mint);
+   Control(new Rect(row.x+208,row.y+4,149,32),edit==i?"…":Key(i),edit==i?1:focus?2:3,true,15);
   }
-  Text(236,562,808,"재시작하면 반출하지 않은 물품을 잃습니다.",14,paper);
+  Text(236,562,808,home?"화면 설정과 키 배정은 진행 초기화 후에도 유지됩니다.":"재시작하면 반출하지 않은 물품을 잃습니다.",14,paper);
   for(int i=0;i<3;i++){
-   Rect b=Button(i);Frame(b.x,b.y,b.width,b.height);
-   Text(b.x,b.y+6,b.width,i==0?"기본값 복원":i==1?"계속하기":"게임 종료",18,b.Contains(mouse)?gold:paper);
+   Rect b=Button(i);
+   Control(b,i==0?"키 기본값 복원":i==1?"계속하기":"게임 종료",i==1?1:0);
   }
  }
 }

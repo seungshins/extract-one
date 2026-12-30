@@ -10,6 +10,8 @@ public sealed partial class Raid {
   public bool bag,enter,low,run,attack,block,press,aid,evade,search,cancel; public int pick;
  }
  public State state;
+ public float bleedLeft=20,viewWidth=1280;
+ float aidBuffer;
  public float x=140,y,foe,cam,time,hp=100,life=90,energy=100,heal,evac;
  public const float Window=.27f;
  public float velocity,exposed; public bool sprinting;
@@ -102,7 +104,7 @@ public sealed partial class Raid {
    energy-=22;delay=.64f;blocks++;x=Max(55,x+enemyFace*17);
    Sound("guardWood",.61f);FX("block",mid,.041f);
   }else{
-   if(!follow)To(State.Rest,2.15f);Cancel();hp-=38-protection;bleed=true;heal=0;hit=.36f;buffer=swing=guard=0;
+   if(!follow)To(State.Rest,2.15f);Cancel();hp-=38-protection;bleed=true;bleedLeft=20;aidBuffer=heal=0;hit=.36f;buffer=swing=guard=0;
    x=Max(55,x+enemyFace*23);Sound("mace_hit",.83f);Sound("cutBody",.48f);
    damaged?.Invoke();FX("hurt",x,.063f);if(hp<=0)Lose();
   }
@@ -120,16 +122,23 @@ public sealed partial class Raid {
  }
  public void Tick(float d,Keys k){
   if(hp<=0||won)return;
+  if(k.aid&&bleed)aidBuffer=.55f;
   if(k.attack)buffer=.17f;
   if(freeze>0){freeze-=d;return;}
   link-=d;if(hit>0||step>0||swing<=0&&(k.block||k.low||k.evade||k.bag||k.search))link=0;
   time+=d;hit-=d;flinch-=d;guard-=d;lockout-=d;step-=d;stepCD-=d;delay-=d;buffer-=d;
-  if(bleed){hp-=d*(Built(23)?1:2);if(hp<=0){Lose();return;}}
+  if(bleed){
+   hp-=Min(d,bleedLeft)*(Built(23)?.3f:.6f);bleedLeft-=d;
+   if(hp<=0){Lose();return;}
+   if(bleedLeft<=0){bleed=false;heal=aidBuffer=0;if(usingItem?.id==15)Cancel();}
+  }
   if(PassGate(d,k))return;
   Search(d,k);
-  if(k.aid&&gear.Find(15)!=null&&usingItem==null&&bleed&&k.dir==0&&!k.attack&&!k.block&&hit<=0){
+  if(k.dir!=0||k.attack||k.block||k.evade||k.cancel||k.search||k.bag||!bleed){aidBuffer=heal=0;}
+  if((aidBuffer>0||heal>0)&&gear.Find(15)!=null&&usingItem==null&&bleed&&hit<=0&&step<=0&&swing<=0){
+   aidBuffer=0;
    heal+=d;if(heal>=Treatment){gear.Remove(gear.Find(15));heal=0;bleed=false;Sound("cloth",.6f);}
-  }else heal=0;
+  }else {heal=0;aidBuffer-=d;}
   if(k.evade&&stepCD<=0&&energy>=24&&hit<=0&&swing<=0){
    stepDir=k.dir!=0?k.dir:-face;step=.26f;stepCD=.69f;energy-=24;delay=.54f;Sound("air",.39f);
   }
@@ -170,7 +179,7 @@ public sealed partial class Raid {
   stride+=travel*face/Lerp(Lerp(137,184,run),94,crouch);
   pace=MoveTowards(pace,Abs(travel)>d*10&&step<=0?1:0,8*d);
   if(Floor(oldStride*2)!=Floor(stride*2)&&step<=0)Sound(Floor(stride*2)%2==0?"stepB":"steps_leaves",sneak?.065f:sprint?.37f:.21f);
-  cam=Lerp(cam,Clamp(x-500,0,1390),1-Exp(-7*d));
+  cam=Lerp(cam,Clamp(x-viewWidth*.390625f,0,2670-viewWidth),1-Exp(-7*d));
   hidden=sneak&&crouch>.74f&&Abs(x-C)<69&&(state==State.Patrol||state==State.Waiting);
   float last=foe;t-=d;
     bool west=x<=85&&WestOpen,east=state==State.Clear&&x>=Exit-60;

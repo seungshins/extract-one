@@ -49,6 +49,7 @@ public partial class Floodline {
   mouse=CursorInField(Input.mousePosition,Screen.width,Screen.height);
   mouse=ScalePointer(mouse,uiScale);
   bool click=Input.GetMouseButtonDown(0);
+  if(wiping){ResetInput(click,Input.GetKeyDown(K.Escape));return true;}
   if(askLeave){
    if(Input.GetKeyDown(K.Escape)||click&&KeepRun.Contains(mouse))ResolveExit(false);
    else if(click&&LeaveRun.Contains(mouse))ResolveExit(true);
@@ -61,11 +62,12 @@ public partial class Floodline {
    return true;
   }
   if(Input.GetKeyDown(K.Escape)||Down(17)){
-   if(inventory&&!paused){DismissInventory();return true;}
+   if(inventory&&!paused){if(Inside!=null){innerBag=null;Unselect();return true;}DismissInventory();return true;}
    paused=!paused;return true;
   }
   if(paused){
    if(click){
+    if(ResetTab.Contains(mouse)){wiping=true;return true;}
     if(DisplayTab.Contains(mouse)){BeginDisplay();return true;}
     for(int i=0;i<keys.Length;i++)if(Row(i).Contains(mouse))edit=i;
     if(Button(0).Contains(mouse)){keys=(K[])defaults.Clone();SaveBindings();}
@@ -74,10 +76,10 @@ public partial class Floodline {
    }
    return true;
   }
-  if(!inventory&&click&&Gear.Contains(mouse)){paused=true;return true;}
+  if(!inventory&&click&&Gear.Contains(home?CursorInField(Input.mousePosition,Screen.width,Screen.height):mouse)){paused=true;return true;}
   if(!inventory&&Down(16)){RequestExit(false);return true;}
   if(Down(15)){muted=!muted;AudioListener.volume=muted?0:1;}
-  if(Down(13)||!inventory&&click&&Bag.Contains(mouse)){OpenBag(!inventory);return true;}
+  if(Down(13)||!home&&!inventory&&click&&Bag.Contains(mouse)){OpenBag(!inventory);return true;}
   // Mouse gestures belong to the grid. Keyboard combat cancels a search in the same tick.
   if(inventory&&!results&&!depot&&(Down(0)||Down(1)||Down(5)||Down(7)||Down(8))){
    OpenBag(false);return false;

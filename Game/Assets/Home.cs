@@ -1,14 +1,14 @@
 using UnityEngine;
 using V=UnityEngine.Vector2;
 public partial class Floodline{
- bool home,trading;
+ bool home,trading;float arrivalTag;string arrivalLabel;
  float arrival;
  int walkTo=-1;
  V position;
  readonly V[] stops={new(332,364),new(640,352),new(986,359),new(640,566)};
  readonly string[] stationNames={"보급관 랜달","창고","공방","출격"};
  void Visit(int i){
-  walkTo=-1;OpenBag(true);trading=i==0;depot=i!=1;planning=i==3;
+  walkTo=-1;OpenBag(true);routeMenu=i==3;ResetTrade();trading=i==0;depot=i!=1;planning=i==3;
   planZone=r.district;planId=6*(planZone+1);
  }
  void WalkHome(){
@@ -43,17 +43,25 @@ public partial class Floodline{
  }
  void DrawHome(){
   Pic("Platform",0,0,1280,720);
-  int face=r.enemyFace;r.enemyFace=1;Resident(new V(246,354),true);r.enemyFace=face;
+  Pic("Randall",142,221,211,141,2,2,1);
   Resident(position,false);
   if(inventory)return;
-  Signal(4,new Rect(36,25,247,48));Text(37,33,244,"폐역 기지    /    T"+r.Level,19,paper);
-  Signal(4,new Rect(951,25,294,48));Text(952,33,292,r.tokens+" 토큰      $ "+r.dollars.ToString("N0"),18,gold);
+  Surface(new Rect(36,25,247,48),2);Label(37,33,244,"폐역 기지    /    T"+r.Level,19,night);
+  Surface(new Rect(897,22,294,53),0);Emblem(8,911,31,33);Emblem(7,1017,31,36);
+  Text(949,33,64,r.tokens.ToString(),17,paper);Text(1055,33,128,"$ "+r.dollars.ToString("N0"),17,gold);
+  Control(Gear,"");Emblem(5,1214,29,36);
+  var cursor=CursorInField(Input.mousePosition,Screen.width,Screen.height);
   for(int i=0;i<4;i++){
    bool near=V.Distance(position,stops[i])<95;
    float x=i==0?270:stops[i].x,y=i==3?635:142;
-   Signal(4,new Rect(x-91,y,182,44));
-   Text(x-90,y+6,180,(near?Key(10)+"   ":"")+stationNames[i],17,near?gold:paper);
+   bool hot=Mathf.Abs(cursor.x-stops[i].x)<145&&(i==3?cursor.y>535:cursor.y>115&&cursor.y<395);
+   var sign=new Rect(x-97,y,194,51);
+   Surface(sign,near||hot?2:0);Emblem(i,x-87,y+5,40);
+   Label(x-47,y+9,140,stationNames[i],17,near||hot?night:paper);
+   if(near){Surface(new Rect(x-80,y-39,160,38),3);Text(x-80,y-36,160,Key(10)+"   "+new[]{"거래하기","창고 열기","정비하기","노선 보기"}[i],15,gold);}
+   if(walkTo==i)Emblem(10,stops[i].x-17,stops[i].y-34,34);
   }
+  if(arrivalTag>Time.unscaledTime){Surface(new Rect(409,28,462,51),3);Emblem(9,419,30,45);Text(470,36,387,arrivalLabel,17,paper);}
   Box(30,658,405,39,ink);Text(30,662,405,"WASD  이동    ·    시설 클릭    ·    "+Key(13)+"  가방",15,paper);
  }
 }
