@@ -48,16 +48,27 @@ public partial class Floodline{
   float walk=pace*(1-run)*(1-low)*(1-guard)*(1-hurt)*(1-dodge)*(1-extend);
   float bob=Cos(phase*2);
   V hip=new V(-10*low,-92+39*low+pace*(3+(2+run*2)*bob)-walk*(7-1.2f*bob)+hurt*8+18*dodge);
+  if(!enemy){
+   hip.y+=walk*(2.4f-1.4f*bob)-pace*run*1.5f;
+   hip.x+=1.6f*walk*Sin(phase*2);
+  }
   float lean=7-7*walk+pace*(5+13*run)+low*29+extend*17-33*hurt+16*dodge-hold*11;
   hip+=new V(7*cut,cut*(r.rising?-2:6));
   lean-=r.rising?cut*11:0;
   V up=new V(Sin(lean*Deg2Rad),-Cos(lean*Deg2Rad));
   V shoulder=hip+up*49;
+  if(!enemy)shoulder.y+=1.1f*Sin(r.time*3.1f)*(1-pace)*(1-guard)*(1-extend);
   bool armor=enemy||r.protection>0;
   for(int i=0;i<2;i++){
    float side=i==0?-1:1,shade=i==0?.63f:1;
    float f=Repeat(stride+i*.5f,1);
    float reach=Lerp(Lerp(34.25f,46,run),23.5f,low);
+   // Shorten ground contact at speed, keeping planted feet stationary.
+   if(!enemy){
+    float contact=.5f-.1f*run*(1-low);
+    reach*=2*contact;
+    f=f<contact?.5f*f/contact:.5f+.5f*(f-contact)/(1-contact);
+   }
    float strideT=2*(f-.5f);
    float dx=f<.5f?1-4*f:-1+2*SmoothStep(0,1,strideT)-Sin(strideT*2*PI)*.24f;
    float lift=Max(0,-Sin(f*PI*2));lift*=lift;
@@ -74,28 +85,62 @@ public partial class Floodline{
    GUI.matrix=root*Matrix4x4.TRS(hip+up*31+new V(-32,-1),Quaternion.Euler(0,0,lean),Vector3.one);
    Pic("Kit1",-23,-31,46,62);
   }
-  Piece(2,hip,37,30,lean*.35f);
-  Piece(1,hip+up*30,39,59,lean);
-  if(!enemy&&r.gear.Worn(Loadout.Zone.Armor)>=23){
-   GUI.matrix=root*Matrix4x4.TRS(hip+up*30+new V(3,0),Quaternion.Euler(0,0,lean),Vector3.one);
-   GradeArt(r.gear.Worn(Loadout.Zone.Armor)-20,new Rect(-22,-29,44,58),1);
-  }else if(armor)Piece(14,hip+up*33+new V(6,0),38,50,lean);
-  if(enemy)Piece(3,shoulder,51,33,lean);
-  Piece(15,shoulder+new V(-32,2+Sin(r.time*6)*3),63,21,pace*15-10);
-  Piece(0,shoulder+up*21+new V(4,0),enemy?39:34,41,lean*.42f-5);
-  V backHand=hip+new V(30-20*walk-Cos(phase-.18f)*22*pace,-18+16*walk-guard*19-run*11);
-  backHand=V.Lerp(backHand,hip+new V(-29,-5),cut);
-  V elbow=Joint(shoulder,backHand,29,1);
-  Bone(4,shoulder,elbow,18,.72f);Bone(5,elbow,backHand,16,.72f);Piece(6,backHand,15,14,0,.72f);
-  V hand=hip+new V(35-10*walk+Cos(phase-.18f)*15*pace,-16+11*walk-run*5);
-  float angle=106+walk*17+Sin(phase)*pace*6+run*9;
+  // Left shoulder follows the opposite heel. Wrist lags the shoulder during weight transfer.
+  bool farLeft=!enemy&&sign>0;
+  float gait=enemy?0:pace*(1-guard)*(1-hurt)*(1-dodge)*(1-extend);
+  float cycle=phase+(farLeft?PI:0);
+  float twist=Cos(cycle-.12f)*gait;
+  V left=shoulder+new V(4*twist,-1.2f*twist);
+  V right=shoulder-new V(4*twist,-1.2f*twist);
+  void Torso(){
+   Piece(2,hip,37,30,lean*.35f);
+   Piece(1,hip+up*30,39,59,lean);
+   if(!enemy&&r.gear.Worn(Loadout.Zone.Armor)>=23){
+    GUI.matrix=root*Matrix4x4.TRS(hip+up*30+new V(3,0),Quaternion.Euler(0,0,lean),Vector3.one);
+    GradeArt(r.gear.Worn(Loadout.Zone.Armor)-20,new Rect(-22,-29,44,58),1);
+   }else if(armor)Piece(14,hip+up*33+new V(6,0),38,50,lean);
+   if(enemy)Piece(3,shoulder,51,33,lean);
+   Piece(15,shoulder+new V(-32,2+Sin(r.time*6)*3),63,21,pace*15-10);
+   Piece(0,shoulder-new V(0,gait*bob*1.5f)+up*21+new V(4,0),enemy?39:34,41,lean*.42f-5);
+  }
+  void FreeArm(){
+   float drive=-Cos(cycle-.28f);
+   V wrist=right+new V(16,41);
+   if(enemy)wrist=hip+new V(30-20*walk-Cos(phase-.18f)*22*pace,-18+16*walk-run*11);
+   else{
+    float upper=(-19+drive*(22+27*run))*Deg2Rad;
+    float lower=(10+run*41-Cos(cycle-.48f)*19)*Deg2Rad;
+    V reach=29*new V(Sin(upper)+Sin(lower),Cos(upper)+Cos(lower));
+    wrist=V.Lerp(wrist,right+reach,gait);
+    wrist=V.Lerp(wrist,right+new V(29,17),guard);
+   }
+   if(!enemy&&r.weapon<0)wrist=V.Lerp(wrist,right+new V(20,12),1-gait);
+   wrist=V.Lerp(wrist,hip+new V(-29,-5),cut);
+   V joint=Joint(right,wrist,29,1);
+   float shade=farLeft?1:.68f;
+   Bone(4,right,joint,21,shade);Bone(5,joint,wrist,17,shade);
+   Piece(6,wrist,16,14,Atan2(wrist.y-joint.y,wrist.x-joint.x)*Rad2Deg,shade);
+   if(farLeft&&armor)Piece(7,right,30,30,lean);
+  }
+  if(!farLeft){FreeArm();Torso();}
+  V hand=hip+new V(35,-16);
+  float angle=106;
+  if(!enemy){
+   float drive=Cos(cycle-.32f);
+   float upper=(-2+drive*(12+7*run))*Deg2Rad;
+   float lower=(15-run*20-Cos(cycle-.51f)*10)*Deg2Rad;
+   V reach=30*new V(Sin(upper)+Cos(lower),Cos(upper)+Sin(lower));
+   hand=V.Lerp(hand,left+reach,gait);
+   angle+=gait*(12-7*run-9*Cos(cycle-.57f)+2*Sin(2*cycle-.4f));
+  }
   hand=V.Lerp(hand,shoulder+new V(39,17),guard);angle=Lerp(angle,14,guard);
   hand=V.Lerp(hand,shoulder+new V(18,-40),hold);angle=Lerp(angle,-59,hold);
 
   if(enemy){hand=V.Lerp(hand,shoulder+new V(60,11),extend);angle=Lerp(angle,102,extend);}
   else if(r.weapon<0){
    float jab=swing<0?0:SmoothStep(0,1,elapsed/.16f)*SmoothStep(0,1,r.swing/.26f);
-   hand=V.Lerp(shoulder+new V(24,5),shoulder+new V(62,1),jab);
+   V fist=V.Lerp(shoulder+new V(30,2),left+new V(7+25*Cos(cycle-.3f),47-12*run-9*Cos(cycle-.3f)),gait);
+   hand=V.Lerp(fist,shoulder+new V(60,1),jab);
    angle=90;
   }
   else if(swing>=0||r.link>0){
@@ -106,9 +151,9 @@ public partial class Floodline{
   hand=V.Lerp(hand,hip+new V(14,0),hurt);angle=Lerp(angle,151,hurt);
   if(enemy&&r.state==State.Open){float recover=SmoothStep(0,1,r.P*5);angle=Lerp(44,147,recover);hand=V.Lerp(shoulder+new V(27,21),hip+new V(24,0),recover);}
   if(!enemy&&swing<0&&r.state==State.Open&&r.P<.17f){angle=32;hand=shoulder+new V(24,20);}
-  elbow=Joint(shoulder,hand,30,1);
-  Bone(4,shoulder,elbow,22,1);Bone(5,elbow,hand,18,1);
-  if(armor)Piece(7,shoulder,30,30,lean);
+  V elbow=Joint(left,hand,30,1);
+  Bone(4,left,elbow,22,farLeft?.84f:1);Bone(5,elbow,hand,18,1);
+  if(armor)Piece(7,left,30,30,lean);
   V blade=new V(Sin(angle*Deg2Rad),-Cos(angle*Deg2Rad));
   if(!enemy&&r.weapon>=0&&swing>=0){
    float reach=BladeLength(r.weapon);
@@ -131,7 +176,9 @@ public partial class Floodline{
     GradeArt(r.weapon-20,new Rect(BladeLength(r.weapon)-size,-height*.5f,size,height),1);
    }else Pic("Rook12",-width*Max(.32f,Abs(roll))/2,-length*.81f,width*Max(.32f,Abs(roll)),length,1,1,0,roll<0);
   }
-  Piece(6,hand,18,16,enemy?angle:angle-90);
+  float wristAngle=Atan2(hand.y-elbow.y,hand.x-elbow.x)*Rad2Deg;
+  Piece(6,hand,18,16,enemy?angle:wristAngle);
+  if(farLeft){Torso();FreeArm();}
   if(wind&&r.lit){
    V tip=hand+blade*115;
    float pulse=Clamp01(r.t/r.Timing);

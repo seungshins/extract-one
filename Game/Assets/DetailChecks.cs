@@ -95,6 +95,7 @@ public partial class Floodline{
     }
    }
   }
+  if(show){ResetRun();gaitSheet=true;yield return Shot(990);gaitSheet=false;}
   ResetRun();
  }
 }

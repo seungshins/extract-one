@@ -2,12 +2,22 @@ using UnityEngine;
 using static UnityEngine.Mathf;
 using State=Raid.State;
 public partial class Floodline{
+ bool gaitSheet;
  void OnGUI(){
   if(Event.current.type!=EventType.Repaint||font==null)return;
   float scale=Min(Screen.width/1280f,Screen.height/720f);
   var origin=new Vector3((Screen.width-1280*scale)/2,(Screen.height-720*scale)/2);
   var basis=Matrix4x4.TRS(origin,Quaternion.identity,Vector3.one*scale);
   GUI.matrix=basis*Matrix4x4.Translate(new Vector3(Sin(r.time*194)*shake,Cos(r.time*133)*shake*.48f));
+  if(gaitSheet){
+   Box(0,0,1280,720,new Color(.44f,.49f,.48f));
+   for(int j=0;j<3;j++)for(int i=0;i<6;i++){
+    r.face=j==1?-1:1;r.run=j==2?1:0;r.pace=1;r.stride=i/6f;
+    GUI.matrix=basis*Matrix4x4.Translate(new Vector3(80+i*211+(j==1?55:0)-r.x+r.cam,224+j*240-Ground));
+    Actor(false);
+   }
+   GUI.matrix=Matrix4x4.identity;return;
+  }
   if(home){
    GUI.matrix=basis;DrawHome();
    GUI.matrix=basis*Matrix4x4.TRS(new Vector3(640,360)*(1-uiScale),Quaternion.identity,Vector3.one*uiScale);

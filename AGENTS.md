@@ -21,3 +21,5 @@ v0.5의 출력은 Build-v05이며 008.md의 화면 전환 검사와 06-inventory
 018 로컬 수정 빌드는 Build-v12p2 및 Mac-v12p2이며 출격 직후 기지 접근과 창고 겹침 검증은 docs/qa/018.md를 참조한다.
 
 ## 019 · Build-v12p3 및 Mac-v12p3. 맨손 출격, 침수림 드롭과 공방은 docs/qa/019.md 참고.
+
+020 · Build-v12p4, Mac-v12p4. 왼손 검과 보행 검증은 docs/qa/020.md 참조.

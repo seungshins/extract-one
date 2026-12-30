@@ -32,7 +32,7 @@ public partial class Floodline{
   r.pace=Mathf.MoveTowards(r.pace,dir.magnitude,dt*10);
   var delta=dir*dt*(Held(2)?370:244);delta.y*=.79f;
   position+=delta;position.x=Mathf.Clamp(position.x,217,1130);position.y=Mathf.Clamp(position.y,343,584);
-  float before=r.stride;r.stride+=delta.magnitude/96;
+  float before=r.stride;r.run=Mathf.MoveTowards(r.run,Held(2)&&dir!=V.zero?1:0,dt*8);r.stride+=delta.magnitude/Mathf.Lerp(88,118,r.run);
   if((int)(before*2)!=(int)(r.stride*2))Sound("cloth",.15f);
  }
  void Resident(V feet,bool npc){
