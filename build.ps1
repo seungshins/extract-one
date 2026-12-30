@@ -4,8 +4,8 @@ $unity='C:\Program Files\Unity\Hub\Editor\6000.6.11f1\Editor\Unity.exe'
 $p=Start-Process $unity -ArgumentList "-batchmode -quit -buildTarget Win64 -projectPath `"$pwd\Game`" -executeMethod Forge.Build -logFile `"$pwd\build.log`"" -WindowStyle Hidden -PassThru
 $p.Id
 if(!$p.WaitForExit(150000) -or $p.ExitCode -ne 0){throw "Build failed. Check build.log"}
-Copy-Item Notices Build-v14 -Recurse -Force
-Copy-Item docs/design/06-inventory.md Build-v14/PLAY.txt
-Copy-Item docs/design/07-turbine.md Build-v14/REGION.txt
-Copy-Item docs/design/08-civilization.md Build-v14/BASE.txt
+Copy-Item Notices Build-v15 -Recurse -Force
+Copy-Item docs/design/06-inventory.md Build-v15/PLAY.txt
+Copy-Item docs/design/07-turbine.md Build-v15/REGION.txt
+Copy-Item docs/design/08-civilization.md Build-v15/BASE.txt
 

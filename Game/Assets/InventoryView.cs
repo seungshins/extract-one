@@ -289,6 +289,8 @@ public partial class Floodline {
      DrawArt(B.Book[r.GunId].picture,new Rect(896,175,305,139));
      Caption(882,315,335,B.Book[r.GunId].name,17,gold);
      Caption(882,350,335,r.WeaponSummary(r.GunId),15,paper);
+    }else if(r.outdoor){
+     Pic("FieldBow",956,152,182,181);Text(881,343,345,"기본 활   ·   빈 슬롯에 자동 사용",16,paper);
     }else DrawArt("Courier",new Rect(931,164,230,217),false,.55f);
    }
   }

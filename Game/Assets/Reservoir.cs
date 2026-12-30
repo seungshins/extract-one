@@ -7,10 +7,16 @@ public sealed partial class Raid {
  public class Watch {
   public V pos,anchor,last,line,end;
   public float hp=84,cool=.6f,warn,flash,alert,hurt,walk;
-  public bool moving;
+  public bool moving,seeing;
+  public float down;public V push;
   public Watch(float x,float y){pos=anchor=new V(x,y);}
  }
- public static readonly Rect[] walls={new(340,290,126,65),new(480,618,155,63),new(714,435,123,72),new(900,213,166,62),new(1070,685,129,65),new(1282,393,153,67),new(1510,632,140,70),new(1665,240,126,64),new(275,158,240,115),new(664,664,278,148),new(1190,152,251,142),new(1580,702,283,144)};
+ public static readonly string[] YardNames={"저수지 마당","시장 뒷골목","화물 조차장","주조 야적장","공중 정원뜰","중앙 연산광장"};
+ public static readonly string[] YardExits={"정비선","골목 지하도","정비 열차","운반 리프트","귀환정","비상 전송기"};
+ public Rect[] walls;
+ public int[] wallOrder;
+ public int WatchLife=>84+district*8;
+ static readonly Rect[] reservoirWalls={new(340,290,126,65),new(480,618,155,63),new(714,435,123,72),new(900,213,166,62),new(1070,685,129,65),new(1282,393,153,67),new(1510,632,140,70),new(1665,240,126,64),new(275,158,240,115),new(664,664,278,148),new(1190,152,251,142),new(1580,702,283,144)};
  public bool outdoor,signalOff;
  public Watch[] watchers;
  public V foot,aim,trace,origin,move,dash;
@@ -28,9 +34,51 @@ public sealed partial class Raid {
  public void Scatter(V at,int a,int b,bool body=false){
   var c=new Cache(at.x,body,a,b);sites[c]=at;caches.Add(c);
  }
+ void YardLayout(){
+  // Keep the relay, spawn, supply points and both exits on open ground.
+  walls=(Rect[])reservoirWalls.Clone();
+  void Place(int i,float x,float y,float width,float height)=>walls[i]=new Rect(x,y,width,height);
+  switch(district){
+   case 1:
+    Place(0,344,389,166,63);Place(1,427,575,180,68);Place(2,754,302,161,73);
+    Place(5,1192,468,172,65);Place(8,265,146,253,174);Place(10,1240,145,280,172);break;
+   case 2:
+    Place(0,407,313,120,62);Place(2,737,610,133,65);Place(3,852,195,138,61);
+    Place(5,1310,294,150,65);Place(6,1495,588,167,66);
+    Place(9,454,706,492,105);Place(10,1120,148,454,106);break;
+   case 3:
+    Place(0,351,498,167,82);Place(1,581,604,172,66);Place(2,750,376,169,75);
+    Place(5,1233,480,190,77);Place(6,1437,264,180,77);Place(10,1155,139,239,184);break;
+   case 4:
+    Place(0,314,324,144,71);Place(1,352,640,144,71);Place(2,761,273,144,71);
+    Place(3,850,624,144,71);Place(5,1343,306,144,71);Place(9,594,722,246,129);
+    Place(10,1077,157,245,113);break;
+   case 5:
+    Place(0,356,382,142,87);Place(1,550,528,132,83);Place(2,768,348,145,95);
+    Place(4,1037,638,135,92);Place(5,1274,473,148,94);Place(6,1446,550,139,86);
+    Place(10,1198,190,234,159);Place(11,1501,696,284,155);break;
+  }
+  wallOrder=new int[walls.Length];
+  for(int i=0;i<walls.Length;i++)wallOrder[i]=i;
+  System.Array.Sort(wallOrder,(a,b)=>walls[a].yMax.CompareTo(walls[b].yMax));
+ }
  public void EnterYard(){
+  YardLayout();shots.Clear();lockTime=salvo=blast=heat=0;signalOff=venting=false;
   outdoor=true;deployed=true;entry=.55f;foot=new V(145,460);aim=V.right;velocity=evac=crossing=buffer=swing=guard=step=0;
   caches.Clear();sites.Clear();Cancel();watchers=new[]{new Watch(683,339),new Watch(1150,548),new Watch(1620,416)};
+  if(district>0){
+   var list=new List<Watch>{new(635,393),new(1130,511),new(1620,416)};
+   if(district>=2)list.Add(new Watch(1340,695));
+   if(district>=4)list.Add(new Watch(965,486));
+   watchers=list.ToArray();
+   foreach(var e in watchers)e.hp=WatchLife;
+   Scatter(new V(185,478),Arsenal.Gun(district==1?2:0),15);
+   Scatter(new V(563,210),61+(roll+district)%6,Finds[district,0]);
+   Scatter(new V(845,556),Finds[district,2],district==2?Arsenal.Gun(3):64);
+   Scatter(new V(1230,794),Finds[district,4],65);
+   Scatter(new V(1750,582),district>=4&&roll%3==0?Arsenal.Salvaged(4):roll%4==0?Arsenal.Salvaged(district==1?0:1):Arsenal.Gun(district==1?0:1),66);
+   Sound("train_horn",.35f);return;
+  }
   Scatter(new V(185,478),Arsenal.Gun(0),63);
   Scatter(new V(245,585),Arsenal.Gun(2),1);
   Scatter(new V(845,556),Arsenal.Gun(3),64);
@@ -45,15 +93,15 @@ public sealed partial class Raid {
    float d=V.Distance(spot,p);if(!c.Empty&&d<reach){reach=d;found=c;}
   }return found;
  }
- public static bool ClearSpot(V p){
+ public bool ClearSpot(V p){
   foreach(var b in walls)if(p.x>b.x-17&&p.x<b.xMax+17&&p.y>b.y-12&&p.y<b.yMax+12)return false;
   return true;
  }
- static V Slide(V p,V delta){
+ V Slide(V p,V delta){
   V q=p+delta;if(ClearSpot(new V(q.x,p.y)))p.x=q.x;if(ClearSpot(new V(p.x,q.y)))p.y=q.y;
   return new V(Clamp(p.x,60,extent-60),Clamp(p.y,136,depth-135));
  }
- public static float RayStop(V start,V dir,float max){
+ public float RayStop(V start,V dir,float max){
   foreach(var b in walls){
    float dx=Abs(dir.x)<.0001f?.0001f:dir.x,dy=Abs(dir.y)<.0001f?.0001f:dir.y;
    float x1=(b.x-start.x)/dx,x2=(b.xMax-start.x)/dx,y1=(b.y-start.y)/dy,y2=(b.yMax-start.y)/dy;
@@ -61,31 +109,81 @@ public sealed partial class Raid {
    if(end>=a&&a>=0&&a<max)max=a;
   }return max;
  }
+ public sealed class Shot {
+  public V p,dir;
+  public int model,damage;
+  public bool hostile;
+  public float left;
+  public Shot(V from,V direction,int kind,int power,float reach,bool enemy=false){
+   p=from;dir=direction;model=kind;damage=power;left=reach;hostile=enemy;
+  }
+ }
+ public readonly List<Shot> shots=new();
+ public float impactTime,heat;
+ public bool venting;
  void Shoot(bool focus){
-  int id=GunId;if(id<0||cd>0)return;
+  int id=GunId;if(cd>0||aim.sqrMagnitude<.1f)return;
+  if(Arsenal.Model(id)==4){
+   if(venting)return;
+   heat=Min(1,heat+.105f);
+   if(heat>=1)venting=true;
+  }
   rounds++;cd=ShotCycle(id);shine=.105f;
   float spread=ShotSpread(id,move.sqrMagnitude>0,focus)+bloom*(focus?.52f:1);
   float rad=Sin(rounds*74.21f+time*17)*spread*Deg2Rad;
   V dir=new V(aim.x*Cos(rad)-aim.y*Sin(rad),aim.x*Sin(rad)+aim.y*Cos(rad));
-  bloom=Min(7,bloom+ShotKick(id)*1.7f);origin=foot;
-  float range=ShotRange(id),dist=RayStop(origin,dir,range);blockedShot=dist<range;Watch victim=null;
-  foreach(var e in watchers){
-   if(e.hp<=0)continue;var rel=e.pos-origin;float along=V.Dot(rel,dir);
-   if(rel.magnitude<630){e.alert=5;e.last=foot;}
-   if(along>0&&along<dist&&(rel-dir*along).sqrMagnitude<27*27){victim=e;dist=along;}
+  bloom=Min(7,bloom+ShotKick(id)*1.7f);origin=trace=foot;
+  shots.Add(new Shot(foot,dir,Arsenal.Model(id),ShotDamage(id),ShotRange(id)));
+  foreach(var e in watchers)if(V.Distance(e.pos,foot)<(id<0?135:630)){e.alert=5;e.last=foot;}
+  Sound(Arsenal.Model(id) switch{-1=>"air",0=>"yardCrack",2=>"yardSide",3=>"yardHunt",4=>"yardPulse",_=>"yardBurst"},.8f);
+ }
+ void Fly(float dt){
+  impactTime-=dt;
+  for(int i=shots.Count-1;i>=0;i--){
+   var s=shots[i];float travel=Min(s.left,dt*(s.hostile?740:s.model<0?650:s.model==4?2150:1450));
+   float dist=RayStop(s.p,s.dir,travel);
+   bool wall=dist<travel;
+   // Intersect the entire swept segment, including point-blank hits.
+   bool Hit(V point,float radius){
+    V d=point-s.p;float along=V.Dot(d,s.dir);
+    float inside=radius*radius-(d-s.dir*along).sqrMagnitude;
+    if(inside<0||along+Sqrt(inside)<0)return false;
+    float near=Max(0,along-Sqrt(inside));
+    if(near>=dist)return false;
+    dist=near;return true;
+   }
+   Watch target=null;
+   if(!s.hostile)foreach(var e in watchers)if(e.hp>0&&Hit(e.pos,24))target=e;
+   bool player=s.hostile&&step<=0&&Hit(foot,22);
+   s.p+=s.dir*dist;s.left-=dist;
+   if(target==null&&!player&&!wall&&s.left>.01f)continue;
+   shots.RemoveAt(i);
+   if(player){
+    hp-=Max(6,s.damage-protection*.6f);hit=.18f;Cancel();damaged?.Invoke();Sound("cutBody",.6f);
+    foot=Slide(foot,s.dir*8);
+    if(hp<=0){Lose();return;}
+   }else if(target!=null){
+    target.hp-=s.damage;target.hurt=.16f;target.push=s.dir;target.alert=4;target.last=foot;
+    target.pos=Slide(target.pos,s.dir*Min(18,s.damage*.24f));
+    if(s.damage>=70||target.hp<=0){target.down=.72f;target.warn=0;}
+    trace=s.p;impactTime=.12f;markHit=.16f;blockedShot=false;Sound("yardHit",.7f);
+    if(target.hp<=0){
+     kills++;marks++;
+     int drop=marks==2?(district>0&&roll%3==0?Arsenal.Salvaged(district>=4?4:1):Arsenal.Gun(1)):1;
+     Scatter(target.pos,61+(roll+marks)%6,drop,true);Sound("collapse",.4f);
+    }
+   }else if(wall){
+    trace=s.p;blockedShot=true;impactTime=.1f;Sound("yardPing",.44f);
+   }
   }
-  trace=origin+dir*dist;
-  Sound(Arsenal.Model(id) switch{0=>"yardCrack",2=>"yardSide",3=>"yardHunt",4=>"yardPulse",_=>"yardBurst"},.8f);
-  if(victim!=null){
-   victim.hp-=ShotDamage(id);victim.hurt=.14f;markHit=.16f;blockedShot=false;
-   Sound("yardHit",.7f);
-   if(victim.hp<=0){kills++;marks++;Scatter(victim.pos,61+(roll+marks)%6,marks==2?Arsenal.Gun(1):1,true);Sound("collapse",.4f);}
-  }else if(blockedShot)Sound("yardPing",.44f);
  }
  void PatrolYard(float dt,Watch e,int i){
   e.hurt-=dt;e.flash-=dt;e.alert-=dt;e.cool-=dt;
+  e.seeing=false;
+  if(e.down>0){e.moving=false;return;}
   V rel=foot-e.pos;float dist=rel.magnitude;
-  bool see=dist<(e.alert>0?565:370)&&RayStop(e.pos,rel.normalized,dist)>=dist;
+  bool see=dist<(e.alert>0?565:district==2?445:district==1?312:370)&&RayStop(e.pos,rel.normalized,dist)>=dist;
+  e.seeing=see;
   if(see){
    if(e.alert<=0)Sound("foeStep",.7f);
    e.last=foot;e.alert=4;
@@ -96,21 +194,44 @@ public sealed partial class Raid {
    e.warn-=dt;if(e.warn>0)return;
    e.flash=.14f;e.cool=1.5f+i*.16f;
    var dir=(e.line-e.pos).normalized;
-   float len=RayStop(e.pos,dir,605);e.end=e.pos+dir*len;
-   float d=V.Dot(dir,rel);enemyPan=Clamp((e.pos.x-foot.x)/480,-.94f,.94f);Sound("yardEnemy",.49f);
-   if(d>=0&&d<len&&(rel-dir*d).magnitude<22&&step<=0){
-    hp-=Max(6,23-protection*.6f);hit=.18f;Cancel();damaged?.Invoke();Sound("cutBody",.6f);
-    if(hp<=0)Lose();
-   }
+   enemyPan=Clamp((e.pos.x-foot.x)/480,-.94f,.94f);Sound("yardEnemy",.49f);
+   shots.Add(new Shot(e.pos,dir,district>=4?4:1,23+district*2,605,true));
   }else if(see&&e.cool<=0&&entry<=0){
-   e.warn=.82f;e.line=foot;Sound("forgeClick",.4f);
+   e.warn=.82f-district*.037f;e.line=foot;Sound("forgeClick",.4f);
   }else if(!see||dist>320){
    V target=e.alert>0?e.last:e.anchor+new V(Sin(time*.63f+i)*84,Cos(time*.7f+i)*41);
    V next=Slide(e.pos,V.ClampMagnitude(target-e.pos,(e.alert>0?88:41)*dt));
    e.moving=V.Distance(next,e.pos)>.15f;e.walk+=V.Distance(next,e.pos);e.pos=next;
   }
  }
+ // A live spotter must track a target before requesting a strike.
+ public V strike;
+ public float salvo,blast;
+ float lockTime;
+ public const float Danger=106;
+ public const float Notice=1.85f;
+ void Battery(float dt){
+  blast=Max(0,blast-dt);
+  if(signalOff||district<3){salvo=lockTime=0;return;}
+  if(salvo>0){
+   salvo=Max(0,salvo-dt);
+   if(salvo>0)return;
+   blast=.45f;lockTime=-5;Sound("yardHunt",.85f);
+   var offset=foot-strike;
+   if(step<=0&&offset.magnitude<Danger&&RayStop(strike,offset.normalized,offset.magnitude)>=offset.magnitude){
+    hp-=Max(9,28-protection*.6f);hit=.23f;Cancel();damaged?.Invoke();Sound("cutBody",.6f);
+    if(hp<=0)Lose();
+   }
+   return;
+  }
+  bool tracking=false;
+  foreach(var e in watchers)if(e.hp>0&&e.down<=0&&e.seeing){tracking=true;break;}
+  lockTime=tracking||lockTime<0?lockTime+dt:Max(0,lockTime-2*dt);
+  if(lockTime>=2.4f){strike=foot;salvo=Notice;Sound("train_horn",.4f);}
+ }
  void YardTick(float dt,Keys k){
+  if(venting||shine<=0)heat=Max(0,heat-dt*(venting?.49f:.34f));
+  if(heat<=.2f)venting=false;
   entry-=dt;cd-=dt;shine-=dt;bloom=Max(0,bloom-dt*4);markHit-=dt;buffer=0;
   if(k.cursor.sqrMagnitude>0)aim=(k.cursor-foot+V.up*SightHeight).normalized;
   V input=V.ClampMagnitude(new V(k.dir,k.vertical),1);
@@ -129,14 +250,22 @@ public sealed partial class Raid {
    run=MoveTowards(run,sprint?1:0,dt*8);
    stride+=walked/Lerp(89,120,run);
   }
-  if((int)(travel/54)!=(int)((travel-V.Distance(old,foot))/54))Sound("stepB",.18f);
+  if((int)(travel/54)!=(int)((travel-V.Distance(old,foot))/54)){
+   Sound("stepB",sprint?.34f:.18f);
+   if(sprint)foreach(var e in watchers)if(e.hp>0&&V.Distance(foot,e.pos)<295){
+    e.alert=Max(e.alert,2);e.last=foot;
+   }
+  }
   if(entry<=0&&!k.bag&&hit<=0&&step<=0&&usingItem==null){
    if(k.search&&V.Distance(foot,tower)<80&&!signalOff){signalOff=true;Sound("chime",.45f);}
    else if(k.search){active=k.target??YardCache(foot);if(active!=null){left=wait=active.opened?0:1.1f;Sound("cloth",.37f);}}
    else if(k.attack&&active==null)Shoot(k.block);
   }
   if(active!=null&&left>0){left=Max(0,left-dt);if(left==0){active.opened=true;Sound("cloth",.32f);}}
+  Fly(dt);if(hp<=0)return;
+  foreach(var e in watchers)e.down=Max(0,e.down-dt);
   for(int i=0;i<watchers.Length;i++){if(watchers[i].hp>0)PatrolYard(dt,watchers[i],i);if(hp<=0)return;}
+  Battery(dt);if(hp<=0)return;
   bool east=V.Distance(foot,plantDoor)<82,west=V.Distance(foot,boat)<79;
   confirm=(east||west)&&k.enter&&entry<=0&&active==null&&CanEdit&&!k.attack&&!k.bag?confirm+dt:0;
   if(confirm<(east?.75f:2))return;

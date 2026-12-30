@@ -187,7 +187,7 @@ public partial class Floodline{
    r.x=1950;r.cam=1390;r.index=2;r.state=State.Waiting;k=default;Step(38);yield return Shot(703);
   }
   ResetRun();r.district=1;r.index=3;r.state=State.Clear;r.x=2495;r.inspected=true;r.gear.Add(5);
-  k=new Raid.Keys{enter=true};Step(50);k=default;
+  k=new Raid.Keys{enter=true,run=true};Step(50);k=default;
   Check("hall-transition",r.Hall&&r.inspected&&r.gear.Count(5)==1&&r.index==0&&r.caches.Count==3);
   r.index=2;r.state=State.Chase;r.x=1780;r.foe=1905;r.cam=1270;r.life=r.MaxLife;
   Step();Check("chief-brace",r.bossBrace&&r.chainLeft==1);

@@ -122,7 +122,7 @@ public partial class Floodline{
      }
      Walk(2500);
      if(leg==0){
-      for(int j=0;j<55&&!game.plant;j++)Tick(new Raid.Keys{enter=true});
+      for(int j=0;j<55&&!game.plant;j++)Tick(new Raid.Keys{enter=true,run=true});
       Must(game.Deep&&!game.won&&game.index==0&&!game.WestOpen,"late transition");
      }
     }

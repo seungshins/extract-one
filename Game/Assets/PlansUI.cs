@@ -64,7 +64,7 @@ public partial class Floodline {
    Control(CheckKit,"장비 확인",1,true,18);
    Control(GoBare,"맨손 출격",0,true,18);return;
   }
-  Caption(827,489,394,open?z==0?"동쪽 수문  "+Key(10)+" 길게 → 저수지 마당 (쿼터뷰)":"동쪽에서 반출하거나 추가 경로로 진입합니다.":Raid.Plans[z*6].name+" 건설 필요",16,open?silver:gold);
+  Caption(827,489,394,open?"동쪽  "+Key(10)+" 길게 → "+Raid.YardNames[z]+" (쿼터뷰)":Raid.Plans[z*6].name+" 건설 필요",16,open?silver:gold);
   Control(Dispatch,open?Raid.Areas[z]+" 출격":"공방에서 해금 조건 보기",1,r.AtCamp&&!results,19);
  }
  int planZone,planId;

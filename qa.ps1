@@ -1,7 +1,7 @@
 param([switch]$CaptureQHD)
 $ErrorActionPreference="Stop"
 Set-Location $PSScriptRoot
-$player=if($CaptureQHD){".deps\RaidQA\ExtractOne.exe"}else{"Build-v14\ExtractOne.exe"}
+$player=if($CaptureQHD){".deps\RaidQA\ExtractOne.exe"}else{"Build-v15\ExtractOne.exe"}
 function Invoke-RaidCheck([string]$logName,[string]$options){
  $p=Start-Process "$pwd\$player" -ArgumentList "-raidQA $options -logFile `"$pwd\$logName.log`"" -WindowStyle Hidden -PassThru
  if(!$p.WaitForExit(180000)){throw "QA timeout"}
@@ -15,7 +15,8 @@ $lines=if($CaptureQHD){
 $required=@("campaign","campaign-paid-recovery","tree-36","vault-sorted-save","sale-only-separated","build-states","auto-yard-confirm","yard-strafe","yard-extract","yard-save","yard-loss","yard-redeploy","yard-variants","yard-craft","yard-quiet-entry","vault-wheel-row")
 if(!$CaptureQHD){$required+="video-window"}
 foreach($scene in "forest","TollHall","EastStrip","DeepStrip","HighStrip","Sluice","Platform"){$required+="detail-$scene"}
-$required+=@("video-default","video-restore","yard-field-bag","yard-upgrades","yard-upgrade-hit","yard-center","yard-zoom-pick","yard-building","yard-wrong-slot","yard-drop","yard-detach")
+foreach($zone in 1..5){$required+="yard-route-$zone";$required+="yard-next-$zone";$required+="yard-extract-$zone"}
+$required+=@("yard-projectile-wall","yard-bow","yard-fall","yard-field-grade","yard-in-flight","video-default","video-restore","yard-field-bag","yard-upgrades","yard-upgrade-hit","yard-center","yard-zoom-pick","yard-building","yard-wrong-slot","yard-drop","yard-detach")
 foreach($model in 0..4){$required+="yard-fire-$model"}
 foreach($district in 2..5){$required+="deep-route-$district"}
 if($CaptureQHD){

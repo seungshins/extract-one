@@ -70,7 +70,7 @@ public partial class Floodline{
  Rect ShelfTile(int i)=>new Rect(507+i%3*237,389+(i/3-shelfRow)*116,226,107);
  void DrawBench(){
   int id=r.GunId;
-  Caption(54,115,405,"제작   /   폐역 창고",21,paper);Caption(508,115,641,"개조   /   장착 중인 원거리 무기",21,paper);
+  Caption(54,115,405,"제작   /   보급형",21,paper);Caption(508,115,641,"개조   /   장착 중인 원거리 무기",21,paper);
   for(int i=0;i<Arsenal.names.Length;i++){
    var b=RecipeCard(i);Surface(b,3,10);int output=Arsenal.Output(i);
    DrawArt(B.Book[output].picture,new Rect(b.x+8,b.y+7,76,48));
@@ -101,6 +101,6 @@ public partial class Floodline{
   if(shelf.Count==0)Text(510,461,700,"보관 중인 총기가 없습니다.",17,silver);
   Caption(509,610,435,"시설   ·   원거리 +"+r.RangedPower+"%   반동 −"+(r.Built(3)?12:0)+"%   탄 퍼짐 −"+(r.Built(13)?20:0)+"%",14,jade);
   if(shelf.Count>6)Text(955,609,260,"휠로 더 보기   "+(shelfRow+1)+" / "+((shelf.Count+2)/3-1),15,silver);
-  Caption(53,665,1180,benchNote==""?(recipe<6?Arsenal.effects[recipe]:"총기를 클릭해 개조   ·   장비 창에서 더블클릭해 장착"):benchNote,17,gold);
+  Caption(53,665,1180,benchNote==""?(recipe<6?Arsenal.effects[recipe]:"정예 총기는 현장 획득 전용   ·   총기 클릭으로 개조"):benchNote,17,gold);
  }
 }

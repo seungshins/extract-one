@@ -6,13 +6,14 @@ public sealed class Loadout {
  public enum Zone { Pouch=-1,Pocket=0,Pack,Weapon,Armor,Back,Head,Rifle }
  public sealed class Spec {
   public readonly string name,picture,detail,type;
-  public readonly int w,h,price;
+  public readonly int w,h,price,bodyRank;
   public readonly Zone slot;
-  public Spec(string n,string pic,int width,int height,int dollars,string category,string use,Zone where=Zone.Pocket){
+  public Spec(string n,string pic,int width,int height,int dollars,string category,string use,Zone where=Zone.Pocket,int grade=-1){
+   bodyRank=grade;
    name=n;picture=pic;w=width;h=height;price=dollars;type=category;detail=use;slot=where;
   }
   // Values are final sale amounts. Bands also apply to older saved item IDs.
-  public int Rank=>price>=950?4:price>=600?3:price>=300?2:price>=100?1:0;
+  public int Rank=>bodyRank>=0?bodyRank:price>=950?4:price>=600?3:price>=300?2:price>=100?1:0;
   public string Grade=>Rank switch{4=>"전설",3=>"영웅",2=>"희귀",1=>"고급",_=>"일반"};
   public int Cells=>w*h;
   public bool SaleOnly=>type.StartsWith("환금");

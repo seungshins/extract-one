@@ -7,7 +7,7 @@ public partial class Floodline {
  Texture SceneArt(string key){
   var src=art[key];
   int factor=key switch{
-   "EastStrip" or "HighStrip" or "DeepStrip"=>3,
+   "YardTiles" or "EastStrip" or "HighStrip" or "DeepStrip"=>3,
    "forest" or "TollHall" or "Sluice" or "Platform"=>2,
    _=>1
   };
@@ -40,5 +40,6 @@ public partial class Floodline {
  void OnDestroy(){
   FreeBackdrop();
   if(reconstruction)Destroy(reconstruction);
+  if(copperShot)Destroy(copperShot);
  }
 }
