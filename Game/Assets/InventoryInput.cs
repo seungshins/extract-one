@@ -4,7 +4,7 @@ using Z=Loadout.Zone;
 using Thing=Loadout.Thing;
 
 public partial class Floodline{
- Rect SourceGrid=>new Rect(882,165,5*Unit,3*Unit);
+ Rect SourceGrid=>new Rect(882,165,5*LootCell,3*LootCell);
  bool ToWorld=>IsLoot&&SourceGrid.Contains(mouse);
  bool DropTarget(out Z z,out int x,out int y,out Rect preview){
   x=y=0;z=Z.Pocket;preview=default;
@@ -20,7 +20,7 @@ public partial class Floodline{
   else if(!ToWorld&&!PocketRect.Contains(mouse))return false;
   var b=ToWorld?SourceGrid:into?InnerGrid:Grid(z);
   int w=rot?grab.Info.h:grab.Info.w,h=rot?grab.Info.w:grab.Info.h;
-  int u=ToWorld?Unit:CellSize(z);
+  int u=ToWorld?LootCell:Unit;
   x=Max(0,FloorToInt((mouse.x-b.x)/u)-Min(w-1,(int)offset.x));
   y=Max(0,FloorToInt((mouse.y-b.y)/u)-Min(h-1,(int)offset.y));
   preview=new Rect(b.x+x*u,b.y+y*u,w*u,h*u);
@@ -74,7 +74,7 @@ public partial class Floodline{
    if(area==Z.Pouch)msg=ok?"사망 보호":grab.Info.Wearable?"장비 보관 불가":"빈칸 필요";
    Hint(msg,mouse.x,Clamp(mouse.y-104,100,610),145);
   }
-  int size=PouchRect.Contains(mouse)||PocketRect.Contains(mouse)?SmallCell:Unit;
+  int size=ToWorld?LootCell:ToVault&&Wide?48:Unit;
   float w=(rot?grab.Info.h:grab.Info.w)*size,h=(rot?grab.Info.w:grab.Info.h)*size;
   DrawArt(grab.Info.picture,new Rect(mouse.x-w/2,mouse.y-h/2,w,h),rot,.91f,inverted);
  }
@@ -198,7 +198,7 @@ public partial class Floodline{
    }
    Unselect();
    if(IsLoot){
-    for(int i=0;i<r.active.items.Length;i++)if(WorldRect(i).Contains(mouse)&&r.active.items[i]>=0){chosenLoot=i;if(leftDown&&r.CanEdit){FromSource(r.active.items[i],r.active.issued||r.active.free[i]);rot=r.active.turned[i];inverted=r.active.reversed[i];offset=(mouse-WorldRect(i).position)/Unit;}return;}
+    for(int i=0;i<r.active.items.Length;i++)if(WorldRect(i).Contains(mouse)&&r.active.items[i]>=0){chosenLoot=i;if(leftDown&&r.CanEdit){FromSource(r.active.items[i],r.active.issued||r.active.free[i]);rot=r.active.turned[i];inverted=r.active.reversed[i];offset=(mouse-WorldRect(i).position)/LootCell;}return;}
    }else if(r.active==null){
     ArrangeStash();if(pageCount>1&&leftDown&&PageButton.Contains(mouse)){stashPage=(stashPage+1)%pageCount;return;}
     for(int id=0;id<r.stash.Length;id++)if(r.stash[id]>0&&bankRects[id].Contains(mouse)){chosenBank=id;if(leftDown&&r.CanEdit&&r.AtCamp){FromSource(id,false);offset=(mouse-bankRects[id].position)/(Wide?48:56);}return;}
@@ -211,7 +211,7 @@ public partial class Floodline{
    }
    if(leftDown&&selectedItem!=null&&r.CanEdit){
     grab=selectedItem;rot=grab.turned;inverted=grab.reversed;downAt=mouse;
-    offset=grab.zone>=Z.Weapon?Vector2.zero:(mouse-ItemRect(grab).position)/CellSize(grab.zone);
+    offset=grab.zone>=Z.Weapon?Vector2.zero:(mouse-ItemRect(grab).position)/Unit;
    }
   }
   if(grab==null||floating)return;

@@ -7,15 +7,15 @@ using System.Collections.Generic;
 
 public partial class Floodline {
  // All input and paint use the same design-space rectangles.
- const int Unit=66;
+ const int LootCell=66;
  readonly Color ivory=new(.94f,.91f,.79f),silver=new(.67f,.73f,.69f),seam=new(.36f,.415f,.37f,.58f),
   cell=new(.08f,.113f,.105f,.86f),amber=new(.9f,.70f,.36f),jade=new(.42f,.83f,.69f);
  readonly Z[] wornSlots={Z.Weapon,Z.Armor,Z.Back};
  readonly string[] slotTitle={"주머니","배낭","근접 무기","몸통","배낭"};
- const int SmallCell=40;
- int CellSize(Z z)=>z==Z.Pouch||z==Z.Pocket?SmallCell:Unit;
- Rect PocketRect=>new Rect(492-ShiftX,162,4*SmallCell,2*SmallCell);
- Rect PouchRect=>new Rect(664-ShiftX,162,4*SmallCell,2*SmallCell);
+ const int Unit=40;
+
+ Rect PocketRect=>new Rect(492-ShiftX,162,4*Unit,2*Unit);
+ Rect PouchRect=>new Rect(664-ShiftX,162,4*Unit,2*Unit);
  Rect ExpandRect=>new Rect(664-ShiftX,249,160,36);
  Rect PackRect=>new Rect(492-ShiftX,366,r.gear.Width(Z.Pack)*Unit,r.gear.Height(Z.Pack)*Unit);
  Rect EquipRect(Z z)=>z==Z.Weapon?new Rect(276-ShiftX,164,176,84):new Rect(276-ShiftX,290+((int)z-3)*184,176,145);
@@ -102,7 +102,7 @@ public partial class Floodline {
  }
  Rect WorldRect(int i){
   int id=r.active.items[i];if(id<0)return default;
-  var b=r.active.cells[i];return new Rect(882+b.x*Unit,165+b.y*Unit,b.width*Unit,b.height*Unit);
+  var b=r.active.cells[i];return new Rect(882+b.x*LootCell,165+b.y*LootCell,b.width*LootCell,b.height*LootCell);
  }
  bool IsLoot=>r.active!=null&&r.active.opened;
  bool results=>r.won||r.hp<=0;
@@ -131,7 +131,7 @@ public partial class Floodline {
  void DrawInner(){
   var b=InnerPanel;
   Fill(b,new Color(.034f,.057f,.05f,.99f));Rim(b,brass,2);
-  Caption(60,174,220,innerBag.Info.name+"   "+Inside.Used()+" / "+(Inside.Capacity),17,ivory);
+  Caption(51,174,b.width-70,innerBag.Info.name+"  "+Inside.Used()+"/"+Inside.Capacity,14,ivory);
   ButtonSkin(InnerClose,"×");var grid=InnerGrid;
   for(float y=grid.y;y<grid.yMax;y+=Unit)for(float x=grid.x;x<grid.xMax;x+=Unit){
    var tile=new Rect(x,y,Unit,Unit);Surface(tile,3,6);
@@ -141,7 +141,7 @@ public partial class Floodline {
  Rect Grid(Z z)=>z==Z.Pouch?PouchRect:z==Z.Pack?PackRect:PocketRect;
  Rect ItemRect(Thing a){
   if(a.zone>=Z.Weapon)return EquipRect(a.zone);
-  var grid=Nested(a)?InnerGrid:Grid(a.zone);int u=CellSize(a.zone);return new Rect(grid.x+a.x*u,grid.y+a.y*u,u*a.W,u*a.H);
+  var grid=Nested(a)?InnerGrid:Grid(a.zone);int u=Unit;return new Rect(grid.x+a.x*u,grid.y+a.y*u,u*a.W,u*a.H);
  }
  Thing Under(Vector2 p){
   if(Inside!=null&&InnerPanel.Contains(p)){foreach(var a in Inside.items)if(ItemRect(a).Contains(p))return a;return null;}
@@ -188,7 +188,7 @@ public partial class Floodline {
  void DrawGrid(Z z){
   Rect area=Grid(z);
   for(int j=0;j<r.gear.Height(z);j++)for(int i=0;i<r.gear.Width(z);i++){
-   int u=CellSize(z);
+   int u=Unit;
    var b=new Rect(area.x+i*u,area.y+j*u,u,u);
    if(z==Z.Pouch&&j*4+i>=r.gear.pouchSize){
     Fill(Inset(b,1),ink);Rim(Inset(b,2),seam);Text(b.x,b.y+2,u,"×",14,silver);continue;
@@ -239,7 +239,17 @@ public partial class Floodline {
   var pack=r.gear.At(Z.Back);
   Caption(492-ShiftX,318,236,pack==null?"배낭 미착용":pack.Info.name+"    "+r.gear.Used(Z.Pack)+" / "+(r.gear.Capacity-8),18,ivory);
   ButtonSkin(SortRect,"자동 정리",!results);
-  if(pack!=null)DrawGrid(Z.Pack);
+  if(pack!=null){
+   DrawGrid(Z.Pack);
+   float x=PackRect.xMax+12,width=822-ShiftX-x;
+   var focus=grab??Under(mouse)??selectedItem??pack;
+   DrawArt(focus.Info.picture,new Rect(x,374,width,105),focus.turned,1,focus.reversed);
+   Caption(x,486,width,focus.Info.name,14,ivory,TextAnchor.MiddleCenter);
+   Box(492-ShiftX,549,330,1,seam);
+   Caption(492-ShiftX,561,330,"일반 수납     "+r.slots+" / "+r.gear.Capacity+"칸",15,silver);
+   Caption(492-ShiftX,561,330,"$ "+r.cash.ToString("N0"),16,gold,TextAnchor.MiddleRight);
+   Bar(492-ShiftX,604,330,5,(float)r.slots/r.gear.Capacity,jade);
+  }
   else{
    DrawArt("Kit0",new Rect(588-ShiftX,393,116,118),false,.29f);
    Caption(492-ShiftX,530,330,"배낭 슬롯에 가방을 장착하세요",16,silver,TextAnchor.MiddleCenter);
@@ -253,7 +263,7 @@ public partial class Floodline {
    Caption(882,119,275,(r.active.body?"시체":"가방")+"   /   "+r.active.Status,20,ivory);
    Caption(1071,121,139,Key(10)+"  닫기",15,silver,TextAnchor.MiddleRight);
    for(int j=0;j<15;j++){
-    Rect tile=new Rect(882+j%5*Unit,165+j/5*Unit,Unit,Unit);
+    Rect tile=new Rect(882+j%5*LootCell,165+j/5*LootCell,LootCell,LootCell);
     Fill(Inset(tile,1),cell);Rim(tile,seam);
    }
    if(IsLoot)for(int i=0;i<r.active.items.Length;i++){
