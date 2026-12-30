@@ -100,3 +100,5 @@ Scene panels, performance frames and boss modules by OpenAI ImageGen.
 051 — Original Motion51 scene drawings generated with OpenAI ImageGen. Additional Korean narration generated with OpenAI Sound using an approved fictional voice.
 
 053 — Original scene art generated with OpenAI ImageGen. Korean voice pickups via OpenAI Sound. Legacy system prompt synthesized with Microsoft Heami Desktop. Offline processing with RIFE ncnn Vulkan 20221029 and Real-ESRGAN ncnn Vulkan 20220424.
+
+Original AI-assisted cinematic plates (OpenAI ImageGen) — sky55, metal55, entry55 and clean55.

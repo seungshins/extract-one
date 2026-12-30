@@ -97,3 +97,5 @@ ACT 1~6은 구역 첫 진입에 재생한다. 강태욱 처치 전 ACT 3에 진�
 ACT 1 하강은 객실과 사람을 고정하고 배경만 수직으로 통과시킨다. ACT 5에서 수문 물줄기와 광섬유, ACT 6 커피 김에는 절차적 효과를 사용한다. ACT 6 거래 제안은 서윤을 흉내 낸 기계가 한다. 엔딩에서 손잡이 없는 보라색 코어를 직접 뽑는다.
 
 로컬 제작 환경은 tools/dialogue47.py, tools/command47.py, tools/episode47.py 0 1 2 3 4 5, tools/motion50.py, tools/finish50.py, tools/relay52.py, tools/descent54.py 순서다. 이후 tools/motion51.py --double --prepare 1 2 3 4 5 6 7, tools/restore52.py, tools/motion51.py --double --quad --plates 3 4 5, tools/rail54.py, tools/continuity54.py, tools/gates54.py, tools/motion51.py --double --quad 1 2 3 4 5 6 7, tools/review49.py, tools/check51.py, tools/highlights51.py, tools/frames52.py를 실행한다. 비공개 음성 마스터와 로컬 도구 캐시가 필요하다. 게임은 완성 파일만 사용한다.
+
+After gates54, run python tools/lift55.py then python tools/motion51.py --double --quad --fresh 4 5 7. Run tools/review49.py then tools/highlights51.py --lift for Story55/Lift55.mp4. Door opening cuts to the exterior. The bridge uses a stationary running pose and separate moving drone.

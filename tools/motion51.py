@@ -131,7 +131,9 @@ for z in map(int,filter(str.isdigit,sys.argv[1:])):
   if (z,i)==(7,1):replacement=Path("ArtSource/Motion54_7_1.png")
   if replacement.exists():src=replacement
   fixed={(3,3):'chase',(4,2):'patrol',(4,5):'weld',(5,0):'doors',(5,6):'connect'}
-  if (z,i)==(7,8):parts.append("gates54")
+  lift={(4,7):'up55',(5,0):'arrival55',(5,7):'bridge55',(7,2):'shutdown55'}
+  if (z,i) in lift:parts.append(lift[z,i])
+  elif (z,i)==(7,8):parts.append("gates54")
   elif (z,i) in fixed and not any(flag in sys.argv for flag in ("--prepare","--plates")):parts.append(fixed[z,i]+'54')
   elif (z,i)==(3,2) and '--plates' not in sys.argv and '--prepare' not in sys.argv:parts.append('rail54')
   elif (z,i)==(3,7) and '--plates' not in sys.argv and '--prepare' not in sys.argv:parts.append('exchange54')

@@ -6,7 +6,7 @@ def run(*args):
 a=Path('Game/Assets')
 r=a/'Resources'
 p=Path('.deps')
-out=p/'Story53'
+out=p/'Story55'
 out.mkdir(exist_ok=True)
 s=(a/'ArrivalFilm.cs').read_text('utf8')
 lines=re.findall(r'^   "(.*?)",?$',s,re.M)
@@ -46,4 +46,4 @@ for j,(ids,frames) in enumerate(json.loads(Path('tools/cuts49.json').read_text()
 assert not lines
 (out/'chapters.txt').write_text(meta.replace('ACT 7 에필로그','에필로그'),'utf8')
 (out/'list.txt').write_text(listing)
-run('-f','concat','-safe','0','-i',out/'list.txt','-i',out/'chapters.txt','-map_metadata','1','-map_chapters','1','-c','copy','-movflags','+faststart',out/'ExtractOne-Story53.mp4')
+run('-f','concat','-safe','0','-i',out/'list.txt','-i',out/'chapters.txt','-map_metadata','1','-map_chapters','1','-c','copy','-movflags','+faststart',out/'ExtractOne-Story55.mp4')

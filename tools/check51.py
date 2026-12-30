@@ -2,9 +2,9 @@
 import imageio_ffmpeg,subprocess as sp,re,sys
 from pathlib import Path
 ff=imageio_ffmpeg.get_ffmpeg_exe()
-root=Path('.deps/Story53')
+root=Path('.deps/Story55')
 for i,d in enumerate([90,40,40,40,40,40,120,410]):
- f=root/(f'ACT-0{i+1}.mp4' if i<6 else 'Ending.mp4' if i==6 else 'ExtractOne-Story53.mp4')
+ f=root/(f'ACT-0{i+1}.mp4' if i<6 else 'Ending.mp4' if i==6 else 'ExtractOne-Story55.mp4')
  cmd=[ff,'-hide_banner','-i',str(f),'-vn','-af','ebur128=peak=true','-f','null','-']
  s=sp.run(cmd,capture_output=True,check=True).stderr.decode(errors='ignore')
  t=re.search('Duration: 00:(..):([0-9.]+)',s)
