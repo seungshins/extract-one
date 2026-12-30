@@ -15,6 +15,7 @@ public sealed partial class Raid {
  public void ResetProgress(){if(save)ClearSave(bankKey);}
  static void ClearSave(string prefix){
   for(int id=1;id<=36;id++)PlayerPrefs.DeleteKey(prefix+"site."+id);
+  for(int g=0;g<6;g++)PlayerPrefs.DeleteKey(prefix+"yard."+g);
   PlayerPrefs.DeleteKey(prefix+"kit");
   for(int i=0;i<Loadout.Book.Length;i++){PlayerPrefs.DeleteKey(prefix+i);PlayerPrefs.DeleteKey(prefix+"cell."+i);}
   PlayerPrefs.DeleteKey(prefix+"missions");for(int i=2;i<=36;i++)PlayerPrefs.DeleteKey(prefix+"facility."+i);
@@ -31,7 +32,7 @@ public sealed partial class Raid {
  }
  void SaveBase(){
   Facilities(true);
-  for(int id=1;id<=36;id++)if(Built(id))PlayerPrefs.SetInt(bankKey+"site."+id,site[id]);
+  for(int g=0;g<6;g++)PlayerPrefs.SetInt(bankKey+"yard."+g,(int)yard[g].x*1000+(int)yard[g].y);
   int[] values={dollars,tokens,copper,coil,report?1:0,powered?1:0,gear.pouchSize,injured?1:0,rescued,lost};
   for(int i=0;i<events.Length;i++)PlayerPrefs.SetInt(bankKey+events[i],values[i]);
  }
@@ -60,7 +61,6 @@ public sealed partial class Raid {
  }
  public bool RestorePower(){
   if(!CanPower)return false;
-  if(site[1]==0)site[1]=Vacancy();
   powered=true;tokens-=3;Sound("sword_clash",.25f);SaveBank();return true;
  }
  bool Inspect(float d, Keys k){

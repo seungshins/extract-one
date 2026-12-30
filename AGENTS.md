@@ -29,3 +29,5 @@ v0.5의 출력은 Build-v05이며 008.md의 화면 전환 검사와 06-inventory
 ## 022 · v0.12.6
 
 Build-v12p6 및 Mac-v12p6. 사망 및 치료 재실행 포함 QA는 docs/qa/022.md 참고.
+
+023 · Build-v12p7 / Mac-v12p7. 기지 구역은 docs/qa/023.md, 미구현 야외 전투 제안은 docs/design/10-reservoir.md 참조.

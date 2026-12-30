@@ -44,7 +44,7 @@ public partial class Floodline{
     trial.stash[21]==0&&trial.stash[8]==0&&trial.stash[3]==2&&trial.cells[3]==94;
    Raid.EraseTest(key);
   }else if(args[at+1]=="read"){
-   ok=trial.powered&&trial.site[1]>0&&trial.tokens==0&&trial.report&&trial.copper==2&&trial.coil==1&&trial.dollars==340&&trial.stash[8]==1&&trial.total==560;
+   ok=trial.powered&&trial.yard[0]==Raid.Layout[0]&&trial.tokens==0&&trial.report&&trial.copper==2&&trial.coil==1&&trial.dollars==340&&trial.stash[8]==1&&trial.total==560;
    Raid.EraseTest(key);
   }
   Debug.Log("STORAGE "+args[at+1]+" "+(ok?"PASS":"FAIL"));Application.Quit();return true;
@@ -78,11 +78,11 @@ public partial class Floodline{
   Check("delivery-exclusive",r.Deliver(0)&&!r.Sell(0)&&!r.Deliver(0)&&r.Deliver(2)&&!r.Withdraw(2));
   Interact(StartPower.center,true,false,false,false);
   Check("preview-generator",placing==1&&!r.powered&&r.tokens==3);
-  ConfirmSite(0);Check("reject-road",placing==1&&!r.powered);
-  bool clear=SiteAt(new Vector2(640,495))==0;
-  for(int n=1;n<=Raid.Sites;n++)clear&=SiteAt(SiteRect(n).center)==n&&SiteRect(n).yMax<590;
-  Check("yard-tiles",clear);
-  ConfirmSite(7);
+  ConfirmSite(Vector2.zero);Check("reject-road",placing==1&&!r.powered);
+  bool clear=!r.Available(1,new Vector2(640,495));
+  foreach(var point in Raid.Layout)clear&=r.Available(1,point);
+  Check("yard-path",clear);
+  ConfirmSite(Raid.Layout[0]);
   Check("restore-once",r.powered&&r.tokens==0&&!r.RestorePower()&&r.Cost(14)<old);
   int cost=r.Cost(14);
   Check("supply-trade",r.Buy(14)&&r.dollars==340-cost&&r.stash[14]==1&&r.total==125);

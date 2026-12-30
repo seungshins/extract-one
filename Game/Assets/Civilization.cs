@@ -83,19 +83,34 @@ public sealed partial class Raid {
   if(qty<=0)return false;
   stash[p.part]-=qty;total-=qty*Loadout.Book[p.part].price;paid[id]+=qty;SaveBank();return true;
  }
- public const int Sites=40;
- public readonly int[] site=new int[37]; // one-based, zero means no placement
- public bool Available(int id,int tile)=>tile>0&&tile<=Sites&&(site[id]==tile||Array.IndexOf(site,tile)<0);
- int Vacancy(){
-  for(int n=1;n<=Sites;n++)if(Array.IndexOf(site,n)<0)return n;
-  return 0;
+ // Six workshops share the yard. All 36 independent recipes retain their IDs and effects.
+ public static readonly string[] Wings={"발전소","의료동","제작소","통신소","물류동","연구동"};
+ static readonly int[] wing={-1,0,0,2,1,1,3,2,0,2,3,1,4,2,4,5,4,3,4,2,1,0,4,1,0,5,5,0,5,2,4,5,3,1,5,3,3};
+ public static int Wing(int id)=>wing[id];
+ public static readonly Vector2[] Layout={new(1154,419),new(118,431),new(856,431),new(405,417),new(1012,559),new(319,558)};
+ public readonly Vector2[] yard=(Vector2[])Layout.Clone();
+ public int WingCount(int group){
+  int n=0;for(int i=1;i<=36;i++)if(wing[i]==group&&Built(i))n++;
+  return n;
+ }
+ public bool Available(int id,Vector2 foot){
+  if(foot.y<405||foot.y>569||foot.x<109||foot.x>1171||foot.x>458&&foot.x<822||foot.x<288&&foot.y>448)return false;
+  for(int g=0;g<6;g++){
+   if(g==wing[id]||WingCount(g)==0)continue;
+   Vector2 d=foot-yard[g];
+   if(Mathf.Abs(d.x)<183&&Mathf.Abs(d.y)<99)return false;
+  }
+  return true;
  }
  void ReadSites(){
-  for(int id=1;id<=36;id++)if(Built(id)){
-   int n=PlayerPrefs.GetInt(bankKey+"site."+id);
-   if(Available(id,n))site[id]=n;
+  for(int g=0;g<6;g++){
+   int packed=PlayerPrefs.GetInt(bankKey+"yard."+g);
+   if(packed>0)yard[g]=new Vector2(packed/1000,packed%1000);
   }
-  for(int id=1;id<=36;id++)if(Built(id)&&site[id]==0)site[id]=Vacancy();
+ }
+ public void ArrangeYard(){
+  if(!AtCamp||!CanEdit)return;
+  Array.Copy(Layout,yard,6);SaveBank();
  }
  public bool CanInstall(int id){
   if(!AtCamp||!CanEdit||id<1||id>36)return false;
@@ -103,9 +118,9 @@ public sealed partial class Raid {
   if(id==1)return CanPower;
   return Ready(id)&&paid[id]>=Plans[id].count&&tokens>=Plans[id].price&&(id%6!=0||Completed(id/6-1));
  }
- public bool Install(int id,int tile){
+ public bool Install(int id,Vector2 tile){
   if(!CanInstall(id)||!Available(id,tile))return false;
-  site[id]=tile;
+  yard[wing[id]]=new Vector2(Mathf.Round(tile.x),Mathf.Round(tile.y));
   if(Built(id)){SaveBank();return true;}
   return id==1?RestorePower():Construct(id);
  }
@@ -113,7 +128,6 @@ public sealed partial class Raid {
   if(!AtCamp||!CanEdit||!Ready(id))return false;
   var p=Plans[id];
   if(paid[id]<p.count||tokens<p.price||id%6==0&&!Completed(id/6-1))return false;
-  if(site[id]==0)site[id]=Vacancy();
   tokens-=p.price;made[id]=true;SaveBank();Sound("sword_clash",.28f);return true;
  }
  void Facilities(bool write){

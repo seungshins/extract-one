@@ -18,10 +18,9 @@ public partial class Floodline{
   V dir=new V((Held(1)?1:0)-(Held(0)?1:0),(Held(3)?1:0)-(Input.GetKey(KeyCode.W)?1:0)).normalized;
   if(dir!=V.zero)walkTo=-1;
   var cursor=CursorInField(Input.mousePosition,Screen.width,Screen.height);
-  int tile=SiteAt(cursor);
-  if(tile>0&&Input.GetMouseButtonDown(0)){
-   int id=System.Array.IndexOf(r.site,tile);
-   if(id>0){StartPlacement(id);return;}
+  int wing=WingAt(cursor);
+  if(wing>=0&&Input.GetMouseButtonDown(0)){
+   for(int id=36;id>0;id--)if(r.Built(id)&&Raid.Wing(id)==wing){StartPlacement(id);return;}
   }
   for(int i=0;i<4;i++){
    if(Input.GetMouseButtonDown(0)&&Mathf.Abs(cursor.x-stops[i].x)<145&&
@@ -46,7 +45,13 @@ public partial class Floodline{
   }
   if(walkTo<0&&r.BuildCount>0){
    var next=position;position=previous;
-   bool Occupied(V q){int n=SiteAt(q);return n!=0&&System.Array.IndexOf(r.site,n)>0;}
+   bool Occupied(V q){
+    for(int g=0;g<6;g++){
+     var d=q-r.yard[g];
+     if(Mathf.Abs(d.x)<82&&d.y>=-29&&d.y<=4&&r.WingCount(g)>0)return true;
+    }
+    return false;
+   }
    if(!Occupied(new V(next.x,position.y)))position.x=next.x;
    if(!Occupied(new V(position.x,next.y)))position.y=next.y;
   }
@@ -61,30 +66,44 @@ public partial class Floodline{
   Actor(npc);GUI.matrix=old;
  }
  int placing,placed;
+ bool suggestLayout;
  float placedAt;
  static int Stage(Raid game)=>game.Built(31)||game.Built(25)?4:game.Built(13)?3:game.Built(3)?2:game.powered?1:0;
- static Rect SiteRect(int site){
-  int n=site-1;
-  return new Rect((n%10<5?215:725)+n%5*68,377+n/10*51,68,51);
+ static float SpanAt(V foot,int count)=>Mathf.Lerp(196,242,(foot.y-405)/164)*(count>=4?.99f:.76f)+5*(count%4);
+ int WingAt(V p){
+  int found=-1;float depth=0;
+  for(int g=0;g<6;g++){
+   V q=r.yard[g];int count=r.WingCount(g);
+   float w=SpanAt(q,count);
+   if(count>0&&q.y>depth&&new Rect(q.x-w*.44f,q.y-w*.64f,w*.88f,w*.65f).Contains(p)){found=g;depth=q.y;}
+  }
+  return found;
  }
- static int SiteAt(V p){
-  for(int i=1;i<=Raid.Sites;i++)if(SiteRect(i).Contains(p))return i;
-  return 0;
+ V PreviewFoot(V cursor){
+  var anchor=r.yard[Raid.Wing(placing)];
+  if(suggestLayout)return Raid.Layout[Raid.Wing(placing)];
+  if(qa)return anchor;
+  var foot=cursor+new V(0,32);
+  return V.Distance(foot,anchor)<18?anchor:foot;
  }
  void StartPlacement(int id){
   if(!r.CanInstall(id)){Notice("선행 조건과 납품 수량, 토큰을 확인하세요.");return;}
-  home=true;OpenBag(false);walkTo=-1;placing=id;arrivalTag=0;position=new V(640,363);r.pace=r.run=0;
+  suggestLayout=false;home=true;OpenBag(false);walkTo=-1;placing=id;arrivalTag=0;position=new V(640,363);r.pace=r.run=0;
  }
- void ConfirmSite(int tile){
-  if(placing==0||!r.Install(placing,tile))return;
+ void ConfirmSite(V tile){
+  if(placing==0||!r.CanInstall(placing))return;
+  if(suggestLayout)r.ArrangeYard();
+  if(!r.Install(placing,tile))return;
+  suggestLayout=false;
   placed=placing;placing=0;placedAt=Time.unscaledTime;arrivalTag=placedAt+2;
   arrivalLabel=Raid.Plans[placed].name+" 배치 완료";Sound("cloth",.45f);
  }
  void PlacementInput(){
   if(Input.GetKeyDown(KeyCode.Escape)||Input.GetMouseButtonDown(1)){
-   int id=placing;placing=0;Visit(2);planning=id!=1;planZone=(id-1)/6;planId=id;return;
+   int id=placing;placing=0;suggestLayout=false;Visit(2);planning=id!=1;planZone=(id-1)/6;planId=id;RevealPlan();return;
   }
-  if(Input.GetMouseButtonDown(0))ConfirmSite(SiteAt(CursorInField(Input.mousePosition,Screen.width,Screen.height)));
+  if(Input.GetKeyDown(KeyCode.R)){suggestLayout=!suggestLayout;return;}
+  if(Input.GetMouseButtonDown(0))ConfirmSite(PreviewFoot(CursorInField(Input.mousePosition,Screen.width,Screen.height)));
  }
  // Negative values are workshop sprites, 0..8 station props, 10..25 industrial props.
  static readonly int[] propArt={0,-1,6,-2,0,10,8,11,7,12,1,3,13,-3,14,2,15,16,17,18,19,5,20,4,21,-4,22,6,23,11,24,-4,16,19,5,8,25};
@@ -94,32 +113,85 @@ public partial class Floodline{
   var color=id>26?new Color(.74f,.91f,1,alpha):new Color(1,1,1,alpha);
   Pic(atlas,center.x-size/2,center.y-size/2,size,size,cols,cols,frame<0?-frame-1:frame>=10?frame-10:frame,false,color);
  }
- void DrawSites(){
-  V p=CursorInField(Input.mousePosition,Screen.width,Screen.height);
-  if(qa&&placing!=0)p=SiteRect(38).center;
-  int hover=SiteAt(p),focus=0;
-  for(int i=1;i<=Raid.Sites;i++){
-   Rect tile=SiteRect(i);int id=System.Array.IndexOf(r.site,i);
-   bool empty=id<0||id==placing;
-   if(placing>0){
-    var tint=empty?jade:red;
-    Fill(Inset(tile,2),new Color(tint.r,tint.g,tint.b,i==hover?.52f:.17f));
-    Rim(Inset(tile,2),tint,i==hover?3:1);
+ // Tight UV bounds preserve each building's contact line.
+ static readonly Rect[] districtArt={
+  new(8,5,452,448),new(477,82,548,366),new(1065,35,470,424),
+  new(3,528,417,479),new(479,625,525,353),new(1050,610,485,396),
+  new(4,10,506,443),new(519,4,503,435),new(1027,0,509,441),
+  new(3,472,508,492),new(515,510,505,466),new(1028,506,508,467)
+ };
+ void DistrictArt(int g,bool high,Rect box,Color color){
+  Rect src=districtArt[g+(high?6:0)];
+  float scale=Mathf.Min(box.width/src.width,box.height/src.height);
+  var dst=new Rect(box.center.x-src.width*scale/2,box.yMax-src.height*scale,src.width*scale,src.height*scale);
+  GUI.color=color;
+  GUI.DrawTextureWithTexCoords(dst,art[high?"YardHigh":"YardLow"],new Rect(src.x/1536,1-src.yMax/1024,src.width/1536,src.height/1024));
+  GUI.color=Color.white;
+ }
+ Texture2D pool;
+ void LightPool(V center,float w,float h,Color tint){
+  if(!pool){
+   pool=new Texture2D(96,48,TextureFormat.RGBA32,false);pool.wrapMode=TextureWrapMode.Clamp;
+   for(int y=0;y<48;y++)for(int x=0;x<96;x++){
+    float a=Mathf.Clamp01(1-new V((x-47.5f)/47,(y-23.5f)/23).sqrMagnitude);
+    pool.SetPixel(x,y,new Color(1,1,1,a*a*(3-2*a)));
    }
-   if(empty)continue;
-   float t=id==placed?Mathf.Clamp01((Time.unscaledTime-placedAt)/.42f):1;
-   Box(tile.x+5,tile.yMax-9,60,7,new Color(.02f,.04f,.035f,.39f));
-   Structure(id,tile.center+new V(0,-4-26*(1-t)*(1-t)),59,t);
-   if(hover==i)focus=id;
+   pool.Apply(false,true);
   }
-  if(placing!=0){
-   bool valid=r.Available(placing,hover);
-   Structure(placing,hover==0?p:SiteRect(hover).center-new V(0,4),59,valid?.92f:.62f);
-   Surface(new Rect(310,24,660,52),0);
-   Text(310,34,660,Raid.Plans[placing].name+"   /   "+(hover==0?"녹색 타일을 선택하세요":valid?"클릭하여 배치":"사용 중인 타일")+"    ·    우클릭 취소",18,valid?jade:paper);
-  }else if(focus>0&&!inventory&&arrivalTag<=Time.unscaledTime){
-   var info=Raid.Plans[focus];Surface(new Rect(310,24,660,52),0);
-   Text(310,34,660,info.name+"   ·   "+info.benefit+"    /    클릭하여 이동",17,paper);
+  GUI.color=tint;GUI.DrawTexture(new Rect(center.x-w/2,center.y-h/2,w,h),pool);GUI.color=Color.white;
+ }
+ void DrawWing(int g,V foot,int count,bool ghost,bool valid,int previewId=0){
+  float w=previewId!=0?262:SpanAt(foot,count),h=w*.82f;
+  float fade=ghost?.8f:1;
+  if(previewId==0&&!ghost&&placed>0&&Raid.Wing(placed)==g)fade=Mathf.Clamp01(.5f+2*(Time.unscaledTime-placedAt));
+  LightPool(foot-new V(13,18),w*1.23f,w*.28f,new Color(.02f,.04f,.03f,.49f*fade));
+  LightPool(foot-new V(0,10),w*1.06f,w*.15f,new Color(.03f,.02f,.01f,.56f*fade));
+  if(ghost)LightPool(foot,w*1.25f,50,valid?new Color(.39f,1,.68f,.57f):new Color(1,.23f,.09f,.66f));
+  DistrictArt(g,count>=4,new Rect(foot.x-w/2,foot.y-h,w,h),valid?new Color(1,1,1,fade):new Color(1,.52f,.43f,fade));
+  int next=0;
+  for(int id=1;id<=36;id++)if(Raid.Wing(id)==g&&(r.Built(id)||ghost&&id==placing||id==previewId)){
+   next++;
+   if(next==2||next==5){
+    float side=next==2?-1:1;
+    var pos=foot+new V(side*w*.375f,next==2?4:-2);
+    LightPool(pos,w*.46f,20,new Color(0,.02f,.01f,.57f*fade));
+    Structure(id,pos-new V(0,w*.12f),w*.28f,fade);
+   }
+  }
+  if(count>=3)LightPool(foot+new V(0,-8),w*.55f,w*.15f,new Color(1,.62f,.18f,(count==6?.21f:.13f)*fade));
+ }
+ readonly int[] depthOrder=new int[6];
+ void DrawSites(){
+  var cursor=CursorInField(Input.mousePosition,Screen.width,Screen.height);
+  int held=placing>0?Raid.Wing(placing):-1;
+  var preview=held<0?V.zero:PreviewFoot(cursor);
+  bool valid=held>=0&&(suggestLayout||r.Available(placing,preview));
+  V Feet(int g)=>g==held?preview:suggestLayout?Raid.Layout[g]:r.yard[g];
+  for(int g=0;g<6;g++){
+   int j=g;
+   while(j>0&&Feet(depthOrder[j-1]).y>Feet(g).y){depthOrder[j]=depthOrder[j-1];j--;}
+   depthOrder[j]=g;
+  }
+  bool player=false;
+  foreach(int g in depthOrder){
+   int count=r.WingCount(g)+(held==g&&!r.Built(placing)?1:0);
+   if(count==0)continue;
+   if(!player&&position.y<Feet(g).y){Resident(position,false);player=true;}
+   DrawWing(g,Feet(g),count,g==held,g!=held||valid);
+  }
+  if(!player)Resident(position,false);
+  if(inventory)return;
+  if(held>=0){
+   var anchor=r.yard[held];
+   if(!suggestLayout&&preview!=anchor)LightPool(anchor,130,29,new Color(1,.78f,.38f,.6f));
+   Surface(new Rect(259,24,762,52),0);
+   Text(259,34,762,suggestLayout?"전체 추천 배치   ·   좌클릭 확정    /    R 원래 위치    /    우클릭 취소":Raid.Wings[held]+"   /   "+(valid?"클릭하여 배치":"좌우 마당의 빈 공간 선택")+"    ·    R 추천 배치    ·    우클릭 취소",17,valid?jade:paper);
+  }else{
+   int focus=WingAt(cursor);
+   if(focus>=0&&arrivalTag<=Time.unscaledTime){
+    Surface(new Rect(371,24,492,52),0);
+    Text(371,34,492,Raid.Wings[focus]+"    "+r.WingCount(focus)+" / 6     ·     클릭하여 건물 이동",17,paper);
+   }
   }
  }
  Rect FullCare=>new Rect(418,578,216,47);
@@ -150,7 +222,6 @@ public partial class Floodline{
   Pic("Randall",142,221,211,141,2,2,1);
   if(!r.injured)DrawSites();
   if(r.injured){RecoveryPanel();return;}
-  Resident(position,false);
   if(inventory||placing!=0)return;
   Surface(new Rect(36,25,247,48),2);Label(37,33,244,"폐역 기지    /    T"+r.Level,19,night);
   Surface(new Rect(897,22,294,53),0);Emblem(8,911,31,33);Emblem(7,1017,31,36);

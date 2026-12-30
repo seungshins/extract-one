@@ -28,22 +28,31 @@ public partial class Floodline {
  int planZone,planId;
  Rect PlanTab=>new Rect(468,39,148,43);
  Rect ZoneButton(int z)=>new Rect(49+z*198,116,183,47);
- Rect FacilityButton(int i)=>new Rect(472,226+i*66,311,56);
+ int firstPlan=1;bool scrollingPlans;
+ Rect FacilityButton(int i)=>new Rect(48,181+i*90,404,87);
+ Rect UpPlans=>new Rect(454,181,34,37);
+ Rect DownPlans=>new Rect(454,579,34,48);
+ void ScrollPlans(int lines){firstPlan=Mathf.Clamp(firstPlan+lines,1,32);}
+ void RevealPlan(){firstPlan=Mathf.Clamp(planId-1,1,32);}
+ string StatusOf(int id)=>r.Built(id)?"가동 중":r.CanInstall(id)?"설치 가능":id==1||r.Ready(id)?"준비 중":"잠김";
  Rect Dispatch=>new Rect(826,554,390,62);
  Rect Donate=>new Rect(826,578,178,48);
  Rect BuildButton=>new Rect(1016,578,196,48);
  void PlanClick(){
   for(int z=0;z<6;z++)if(ZoneButton(z).Contains(mouse)){
-   SelectZone(z);alertUntil=0;return;
+   SelectZone(z);firstPlan=Mathf.Min(32,6*z+1);alertUntil=0;return;
   }
   if(routeMenu){
    if(!Dispatch.Contains(mouse)||!r.AtCamp||results)return;
-   if(!r.Unlocked(planZone)){routeMenu=false;planId=planZone*6;planZone--;return;}
+   if(!r.Unlocked(planZone)){routeMenu=false;planId=planZone*6;planZone--;RevealPlan();return;}
    if(r.Choose(planZone)){r.BeginRaid();home=false;r.pace=r.stride=0;r.face=1;OpenBag(false);}else Notice("바닥 물품을 회수하고 진행 중인 동작을 마치세요.");
    return;
   }
-  for(int i=0;i<6;i++)if(FacilityButton(i).Contains(mouse)){
-   planId=planZone*6+i+1;alertUntil=0;return;
+  if(UpPlans.Contains(mouse)){ScrollPlans(-4);return;}
+  if(DownPlans.Contains(mouse)){ScrollPlans(4);return;}
+  if(new Rect(454,222,34,353).Contains(mouse)){scrollingPlans=true;firstPlan=1+Mathf.RoundToInt(31*Mathf.InverseLerp(222,575,mouse.y));return;}
+  for(int i=0;i<5;i++)if(FacilityButton(i).Contains(mouse)){
+   planId=firstPlan+i;planZone=(planId-1)/6;alertUntil=0;return;
   }
   if(planId==1&&BuildButton.Contains(mouse)){if(r.powered)StartPlacement(1);else planning=false;return;}
   if(planId==1)return;
@@ -72,23 +81,27 @@ public partial class Floodline {
    if(i==z)Signal(6,new Rect(b.x+7,b.y+12,21,23));
   }
   if(routeMenu){Timetable();return;}
-  Caption(50,181,400,"시설 구역    /    "+Raid.Areas[z],20,ivory);
-  Rect image=new Rect(50,230,388,178);
-  Pic(z==0?"forest":"Districts",50,230,388,178,z==0?1:2,z==0?1:3,z==0?0:z-1);Rim(image,seam);
-  Caption(50,419,390,Raid.Rooms[z,0]+"   →   "+Raid.Rooms[z,1]+"   →   "+Raid.Rooms[z,2],15,silver);
-  Caption(50,464,385,z==0?"주요 반출품   ·   판스프링 / 인증 칩 포함":"주요 반출품",15,silver);
-  for(int i=0;i<6;i++)Item(Raid.Finds[z,i],50+i*63,503,52);
-  Surface(new Rect(50,577,388,49),3);
-  Emblem(8,150,584,34);Text(183,584,155,"보유 토큰    "+r.tokens,16,gold);
-  Emblem(new[]{12,13,2,15,14,8}[z],746,178,37);Caption(472,181,261,"아지트 시설     "+r.BuildCount+" / 36",20,ivory);
-  for(int i=0;i<6;i++){
-   int n=z*6+i+1;Rect b=FacilityButton(i);
-   if(n==id||b.Contains(mouse))Fill(b,new Color(.2f,.21f,.15f,.79f));
-   Box(b.x,b.yMax,b.width,1,seam);
-   Emblem(r.Built(n)?5:n==1||r.Ready(n)?6:4,b.x+6,b.y+13,30);
-   Caption(b.x+42,b.y+11,211,n.ToString("00")+"     "+Raid.Plans[n].name,17,n==id?gold:ivory);
-   Caption(b.x+180,b.y+12,114,r.Built(n)?"가동":n==1||r.Ready(n)?"준비":"잠김",14,r.Built(n)?jade:silver,TextAnchor.MiddleRight);
+  for(int row=0;row<5;row++){
+   int n=firstPlan+row;Rect card=FacilityButton(row);
+   bool selected=n==id;
+   if(selected||card.Contains(mouse))Surface(card,3,9);
+   if(selected)Box(card.x,card.y+4,3,card.height-8,gold);
+   Box(card.x,card.yMax,card.width,1,seam);
+   int group=Raid.Wing(n);
+   if(n==1||n==3||n==4||n==6||n==12||n==15||n==19||n==20||n==24||n==30||n==31||n==36)
+    DistrictArt(group,n>=17,new Rect(card.x+5,card.y+4,103,77),Color.white);
+   else Structure(n,new Vector2(card.x+58,card.y+44),76,1);
+   Caption(card.x+121,card.y+9,190,Raid.Plans[n].name,18,selected?gold:paper);
+   Caption(card.x+121,card.y+44,235,Raid.Areas[(n-1)/6]+"   /   "+Raid.Wings[group],14,silver);
+   Caption(card.x+294,card.y+10,98,StatusOf(n),14,r.Built(n)?jade:r.CanInstall(n)?gold:silver,TextAnchor.MiddleRight);
   }
+  ButtonSkin(UpPlans,"▲");ButtonSkin(DownPlans,"▼");
+  Box(470,223,3,349,seam);Box(468,223+(firstPlan-1)*300f/31,7,49,brass);
+  int wingId=Raid.Wing(id),level=r.WingCount(wingId);
+  Caption(514,181,289,Raid.Wings[wingId]+"    "+level+" / 6",20,gold,TextAnchor.MiddleCenter);
+  DrawWing(wingId,new Vector2(654,466),level+(built?0:1),false,true,id);
+  Caption(501,514,315,built?"현재 모습":level==0?"신규 건물":level==3?"증축 후 모습":"업그레이드 미리보기",16,gold,TextAnchor.MiddleCenter);
+  Caption(501,565,315,"가동 시설    "+r.BuildCount+" / 36",14,silver,TextAnchor.MiddleCenter);
   Caption(826,181,390,p.name,22,ivory);
   Caption(826,230,390,p.benefit.Replace("귀환","동쪽 탈출"),17,jade);
   Box(826,275,385,1,seam);
@@ -109,8 +122,8 @@ public partial class Floodline {
    sources+=(sources==""?"":" · ")+Raid.Areas[a];break;
   }
   Caption(826,482,395,"수급   /   "+sources,14,silver);
-  Caption(826,526,380,"건설 비용   "+p.price+" 토큰",17,r.tokens>=p.price?jade:gold);
+  Caption(826,526,380,built?"가동 중   ·   이동 무료":"건설 비용   "+p.price+" 토큰",17,built||r.tokens>=p.price?jade:gold);
   Plate(Donate,r.paid[id]>=p.count?"납품 완료":"재료 납품",home&&ready&&r.paid[id]<p.count&&r.Stocked(p.part));
-  Plate(BuildButton,built?"위치 변경":"설치",home&&r.CanInstall(id));
+  Plate(BuildButton,built?"건물 이동":r.WingCount(wingId)>0?"구역 업그레이드":"건물 설치",home&&r.CanInstall(id));
  }
 }

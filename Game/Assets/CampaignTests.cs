@@ -4,7 +4,7 @@ using System.Collections;
 public partial class Floodline{
  IEnumerator CampaignTests(){
   var key="qa.grid."+Guid.NewGuid().ToString("N")+".";
-  Raid game=null;int runs=0,id=1;
+  Raid early=null;Raid game=null;int runs=0,id=1;
   void Must(bool ok,string step){
    if(!ok)throw new InvalidOperationException($"{step} facility={id} run={runs} district={game.district} x={game.x} state={game.state} hp={game.hp}");
   }
@@ -59,23 +59,34 @@ public partial class Floodline{
     }
     while(game.tokens<p.price)Collect(zone);
     int budget=game.tokens;
-    Must(!game.Install(id,game.site[1])&&!game.Built(id)&&game.tokens==budget,"occupied");
-    Must(game.Install(id,id)&&!game.Construct(id),"build once");Reload();
+    Must(!game.Install(id,Vector2.zero)&&!game.Built(id)&&game.tokens==budget,"occupied");
+    Must(game.Install(id,Raid.Layout[Raid.Wing(id)])&&!game.Construct(id),"build once");Reload();
     Must(game.Built(id)&&game.BuildCount==id,"persistence");
     Must(Stage(game)==(id>=25?4:id>=13?3:id>=3?2:1),"workshop stage");
-    for(int f=1;f<=id;f++)Must(game.site[f]>0&&Array.IndexOf(game.site,game.site[f])==f,"unique facility");
+    for(int f=1;f<=id;f++)Must(game.Available(f,game.yard[Raid.Wing(f)]),"clear entrance");
 
+    if(id==12)early=game;
     if(id%6==0)Debug.Log($"CHECK district-{zone}-run-{runs} PASS");
    }
    Must(game.Level==6&&game.missions==63&&game.ExitSeconds==2,"final");
+   for(int g=0;g<6;g++)Must(game.WingCount(g)==6,"six upgrades");
+   Must(!game.Available(4,game.yard[0])&&game.Available(4,new Vector2(145,432)),"overlap rules");
    int before=game.tokens;
-   Must(!game.Install(4,game.site[1])&&game.Install(4,40)&&game.tokens==before,"move");
-   Reload();Must(game.site[4]==40&&game.tokens==before,"move persistence");
+   Must(!game.Install(4,game.yard[0])&&game.Install(4,new Vector2(137,426))&&game.tokens==before,"move");
+   Reload();Must(game.yard[1]==new Vector2(137,426)&&game.tokens==before,"move persistence");
+   Must(!game.Install(4,new Vector2(640,450))&&game.yard[1]==new Vector2(137,426),"road");
+   game.ArrangeYard();Reload();Must(game.yard[1]==Raid.Layout[1],"layout reset");
    Debug.Log("CHECK move-full-base PASS");
    Debug.Log("CHECK campaign PASS");
   }catch(Exception e){Debug.Log("CHECK campaign FAIL "+e.Message);}
   finally{Raid.EraseTest(key);}
-  if(show&&game!=null){ResetRun();home=true;r=game;yield return Shot(981);placing=4;yield return Shot(996);placing=0;}
+  if(show&&game!=null){ResetRun();home=true;r=early;yield return Shot(980);r=game;yield return Shot(981);placing=4;yield return Shot(996);placing=0;}
+  ResetRun();home=true;OpenBag(true);planning=depot=true;routeMenu=false;firstPlan=1;
+  ScrollPlans(100);mouse=FacilityButton(4).center;PlanClick();
+  Debug.Log("CHECK list-end "+(planId==36&&planZone==5?"PASS":"FAIL"));
+  ScrollPlans(-100);mouse=FacilityButton(3).position+new Vector2(51,31);PlanClick();
+  Debug.Log("CHECK list-art "+(planId==4&&planZone==0?"PASS":"FAIL"));
+  if(show)yield return Shot(979);
   ResetRun();OpenBag(true);
   Interact(PlanTab.center,true,false,false,false);
   Interact(ZoneButton(1).center,true,false,false,false);
