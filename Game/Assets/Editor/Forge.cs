@@ -5,7 +5,8 @@ using UnityEditor.Build.Reporting;
 public class Forge {
  public static void Mac()=>Compile(true);
  public static void Build()=>Compile(false);
- static void Compile(bool mac){
+ public static void QA()=>Compile(false,true);
+ static void Compile(bool mac,bool qa=false){
   PlayerSettings.bundleVersion="0.12.12";
   if(mac){
    PlayerSettings.SetApplicationIdentifier(UnityEditor.Build.NamedBuildTarget.Standalone,"com.extractone.floodline");
@@ -19,7 +20,7 @@ public class Forge {
   PlayerSettings.companyName="Extract One";PlayerSettings.productName="Floodline";
   PlayerSettings.fullScreenMode=FullScreenMode.FullScreenWindow;
   PlayerSettings.defaultScreenWidth=1920;PlayerSettings.defaultScreenHeight=1080;
-  var result=BuildPipeline.BuildPlayer(new[]{path},mac?"../Mac-v12p12/Floodline.app":"../Build-v12p12/ExtractOne.exe",mac?BuildTarget.StandaloneOSX:BuildTarget.StandaloneWindows64,BuildOptions.None);
+  var result=BuildPipeline.BuildPlayer(new[]{path},qa?"../.deps/RaidQA/ExtractOne.exe":mac?"../Mac-v12p12/Floodline.app":"../Build-v12p12/ExtractOne.exe",mac?BuildTarget.StandaloneOSX:BuildTarget.StandaloneWindows64,BuildOptions.None);
   if(result.summary.result!=BuildResult.Succeeded)throw new System.Exception("build failed");
  }
 }

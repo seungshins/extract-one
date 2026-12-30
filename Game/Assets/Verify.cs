@@ -7,6 +7,23 @@ public partial class Floodline{
   var k=new Raid.Keys();
   void Step(int count=1){for(int i=0;i<count;i++){Fade(.016f);r.Tick(.016f,k);}}
   void Check(string name,bool ok){Debug.Log("CHECK "+name+" "+(ok?"PASS":"FAIL"));}
+  // A hidden Unity player may not have a drawable back buffer until the first mode switch.
+  if(show){
+   if(System.Array.IndexOf(System.Environment.GetCommandLineArgs(),"-testDisplay")>=0){
+    BeginDisplay();
+    var initial=sizes[resolution];bool originalFull=fullscreen;
+    resolution=sizes.IndexOf(new Vector2Int(960,540));fullscreen=true;percent=90;
+    mouse=VideoButton(1).center;ScreenInput(true);
+    yield return new WaitForSecondsRealtime(1);
+    Check("display-full",Screen.fullScreen&&Screen.width==960&&Screen.height==540&&Mathf.Approximately(uiScale,.9f));
+    BeginDisplay();if(!sizes.Contains(initial))sizes.Add(initial);resolution=sizes.IndexOf(initial);fullscreen=originalFull;percent=100;
+    ScreenInput(true);yield return new WaitForSecondsRealtime(1);
+    var actual=Fitted(initial,originalFull);
+    Check("display-back",Screen.fullScreen==originalFull&&Screen.width==actual.x&&Screen.height==actual.y&&uiScale==1);
+    Debug.Log($"WINDOW work={Screen.mainWindowDisplayInfo.workArea} pos={Screen.mainWindowPosition} size={Screen.width}x{Screen.height}");
+    displayMenu=false;
+   }
+  }
   k.dir=1;Step(62);k.dir=0;k.search=true;Step();k.search=false;Step(60);
   Check("search-exposes",r.active!=null&&!r.hidden&&r.Enemy&&r.cash==0);
   if(show)yield return Shot(301);

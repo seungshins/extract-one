@@ -148,6 +148,10 @@ public partial class Floodline:MonoBehaviour {
   yield return new WaitForEndOfFrame();
   var snap=new Texture2D(Screen.width,Screen.height,TextureFormat.RGB24,false);
   snap.ReadPixels(new Rect(0,0,Screen.width,Screen.height),0,0);snap.Apply();
+  var first=snap.GetPixel(0,0);bool varied=false;
+  for(int y=8;!varied&&y<snap.height;y+=32)for(int x=8;x<snap.width;x+=32)
+   if(snap.GetPixel(x,y)!=first){varied=true;break;}
+  if(!varied)Debug.LogError("CHECK empty-capture-"+i+" FAIL");
   File.WriteAllBytes(Path.Combine(Application.dataPath,"..","raid"+i+".png"),snap.EncodeToPNG());Destroy(snap);
  }
 

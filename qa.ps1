@@ -1,19 +1,31 @@
+param([switch]$CaptureQHD)
 $ErrorActionPreference="Stop"
 Set-Location $PSScriptRoot
+$player=if($CaptureQHD){".deps\RaidQA\ExtractOne.exe"}else{"Build-v12p12\ExtractOne.exe"}
 function Invoke-RaidCheck([string]$logName,[string]$options){
- $p=Start-Process "$pwd\Build-v12p12\ExtractOne.exe" -ArgumentList "-raidQA $options -screen-fullscreen 0 -logFile `"$pwd\$logName.log`"" -WindowStyle Hidden -PassThru
- if(!$p.WaitForExit(60000)){throw "QA timeout"}
+ $p=Start-Process "$pwd\$player" -ArgumentList "-raidQA $options -logFile `"$pwd\$logName.log`"" -WindowStyle Hidden -PassThru
+ if(!$p.WaitForExit(180000)){throw "QA timeout"}
  $trace=Get-Content -LiteralPath "$logName.log"
- if($p.ExitCode -ne 0 -or ($trace -cmatch ' FAIL$|Exception|^ERROR')){ $trace |Select-Object -Last 55|Out-Host;throw "QA failed: $logName"}
+ if($p.ExitCode -ne 0 -or ($trace -cmatch ' FAIL$|Exception|^ERROR|ReadPixels was called')){ $trace |Select-Object -Last 55|Out-Host;throw "QA failed: $logName"}
  return $trace
 }
-$lines=Invoke-RaidCheck "raid" ""
+$lines=if($CaptureQHD){
+ Invoke-RaidCheck "raid-qhd" "-testDisplay -capture -screen-fullscreen 1 -window-mode borderless -screen-width 2560 -screen-height 1440"
+}else{Invoke-RaidCheck "raid" "-screen-fullscreen 0"}
+$required=@("campaign","campaign-paid-recovery","tree-36","vault-sorted-save","sale-only-separated","build-states","auto-yard-confirm")
+foreach($district in 2..5){$required+="deep-route-$district"}
+if($CaptureQHD){
+ $required+=@("display-full","display-back","sky-dock-native")
+ if(!($lines -match '^VIEW 2560x1440 ')){throw "QHD resolution not reached"}
+}
+foreach($name in $required){if($lines -cnotcontains "CHECK $name PASS"){throw "Missing check: $name"}}
 $checks=$lines -match '^CHECK .+ PASS$'
-if($checks.Count -lt 280 -or !($lines -match '^CHECK done')){throw "Incomplete run: $($checks.Count)"}
+$minimum=if($CaptureQHD){376}else{373}
+if($checks.Count -lt $minimum -or !($lines -match '^CHECK done')){throw "Incomplete run: $($checks.Count)"}
 "$($checks.Count) gameplay checks passed"
 $probe=[guid]::NewGuid().ToString("N")
 foreach($mode in "write","read","camp","resume","abandon","death","rescue","healed"){
- $lines=Invoke-RaidCheck "probe-$mode" "-storageProbe $mode $probe"
+ $lines=Invoke-RaidCheck "probe-$mode" "-screen-fullscreen 0 -storageProbe $mode $probe"
  if(!($lines -match "STORAGE $mode PASS")){throw "Storage $mode failed"}
  "Storage $mode passed"
 }
