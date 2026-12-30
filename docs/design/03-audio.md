@@ -114,3 +114,5 @@ Scene panels, performance frames and boss modules by OpenAI ImageGen.
 원본 WAV와 서명 DAT는 비공개 .deps에 유지한다. 별도 모델 버전과 시드 미제공. 프로젝트용 신규 합성물이며 외부 음원이나 악보를 쓰지 않았다. 도구의 별도 오픈소스 라이선스는 확인되지 않았다. dialogue47.py에서 근접 저역과 자음 대역을 누르고 초기 반사를 소량 섞었다. 서윤은 047의 첫 연기를 유지하고 -3 dB 조정했다. 연도, 박수 끝말, 징수청 발음과 외침을 재청취했다. Choice50 앞의 잘못 생성된 음절을 잘라냈다. 기계 안내음은 변조와 지연, 크레딧은 별도 60초 곡으로 구성했다. 무음 자동 검사는 기기별 청음을 대체하지 않는다.
 
 051 · 기존 승인된 주인공 음색으로 Sound 한국어 재녹음. 발표, 징수청, 저 위에, 결말 순으로 audiogen_6b3534558b6fc3d0c1e0a4df0bc99a64 / audiogen_6b3535116d08d8bff942372f2b208d57 / audiogen_6b35355bccaf0b56737bea4c9d9b1fd5 / audiogen_6b3535c6f1c305a6aba50d6e3bd83d97. 발음이 불분명했던 관리 권한은 수문 제어로 풀었다. Coda50 PCM 스트리밍, 검수본 AAC 320 kbps 48 kHz. 음악 원곡 유지.
+
+053 · 기존 승인된 주인공 배역의 Sound 재녹음. ACT 2 audiogen_6b3539ccfc473ec7255ac5f8c21e041f, ACT 5 audiogen_6b353aaa39a3081a1837c3532fa80b90, ACT 6 audiogen_6b353b48b36d5ac5e0f0bc42094ebd92 및 audiogen_6b353ee07742792b5ac94c3e4ffef95e, ACT 3 및 결말 audiogen_6b353d2b4f326eac12b18899e8614638, 마지막 두 줄 audiogen_6b353fe3ca1bcc49b664dba6e83ad9a5. 중앙 AI는 고정 주파수 보코더로 처리한다. 코어의 고장 안내는 Windows Heami Desktop의 합성음으로 전환해 반복을 끊는다. 마지막 금속 신호는 감쇠하는 부분음 세 번이다. 음악은 대사에 맞춰 일부 구간 6dB 감쇠한다.

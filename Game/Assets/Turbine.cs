@@ -4,7 +4,7 @@ public sealed partial class Raid {
  public float crossing;
  public int bonus;
  public bool Hall=>district==1&&plant;
- public static readonly string[] DeepNames={"폐수력발전소","징수청","야간 차고지","용광로 심부","비공정 부두","중추 심장부"};
+ public static readonly string[] DeepNames={"폐수력발전소","옛 국세청","야간 차고지","용광로 심부","비공정 부두","중추 심장부"};
  public static readonly int[] DeepPay={2,8,10,12,14,16};
  public bool Deep=>plant&&district>=2;
  public bool Gate=>!outdoor&&!plant&&state==State.Clear&&x>=Exit-60;
@@ -12,7 +12,7 @@ public sealed partial class Raid {
  public bool Captain=>(plant||district>0)&&index==2&&!hunter;
  public bool CoreBoss=>Captain&&Deep&&district==5;
  public float MaxLife=>CoreBoss?510:Captain?(Deep?200+district*25:Hall?285:155+district*14):98+district*5;
- public string Sector=>outdoor?YardNames[district]:Deep?DeepNames[district]:Hall?index switch{0=>"징수청 입구",1=>"통행 금고",2=>"징수관 집무실",_=>"비상 통로"}:district>0?Rooms[district,index]:!plant?"침수림":index==0?"취수구":index==1?"터빈 홀":index==2?"송전실":"방류 수문";
+ public string Sector=>outdoor?YardNames[district]:Deep?DeepNames[district]:Hall?index switch{0=>"옛 국세청 입구",1=>"통행 금고",2=>"징수관 집무실",_=>"비상 통로"}:district>0?Rooms[district,index]:!plant?"침수림":index==0?"취수구":index==1?"터빈 홀":index==2?"송전실":"방류 수문";
  public bool returning;
  public bool ChooseRoad(int choice){
   if(!Gate||!CanEdit||active!=null||returning||choice<1||choice>3)return false;

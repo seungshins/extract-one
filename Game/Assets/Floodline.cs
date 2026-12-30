@@ -254,7 +254,9 @@ public partial class Floodline:MonoBehaviour {
   float music=Level(1)*(displayMenu?.42f:paused?.12f:hush>0||duck>0?.10f:engaged?.29f:inventory?.26f:home?.46f:.39f);
   var track=clips[ending?"Coda50":home?"AfterRain":prologue?"Overture":"Battle"+r.district];
   if(broadcast.isPlaying)music*=.45f;
-  if(actTime>=0){narration.volume=.95f*Level(4);music=Level(1)*(Level(4)>0?.24f:.49f);}
+  if(actTime>=0){narration.volume=.95f*Level(4);float filmMusic=.24f;
+   if((r.district==0&&actTime>=28&&actTime<35)||(r.district==3&&actTime>=34)||(r.district==5&&actTime>=19&&actTime<35))filmMusic=.12f;
+   music=Level(1)*(Level(4)>0?filmMusic:.49f);}
   if(ending)music=Level(1)*(actTime<60?.39f:.64f);
   if(score.clip!=track){
    score.volume=MoveTowards(score.volume,0,Time.unscaledDeltaTime*2);
