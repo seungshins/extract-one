@@ -15,7 +15,18 @@ public partial class Floodline{
  int room=-1,roomGoal;
  V roomFeet,roomCursor;
  Rect PlazaExit=>new Rect(518,634,244,58);
- Rect Door(int g)=>new Rect(r.yard[g].x-65,r.yard[g].y-19,130,39);
+ // StationIcons atlas, except the first-aid kit from the inventory artwork.
+ static readonly int[] wingEmblems={15,-1,2,13,6,14};
+ Rect Door(int g)=>new Rect(Mathf.Clamp(r.yard[g].x-60,8,1152),r.yard[g].y-19,120,39);
+ void DoorSign(int g,bool hot){
+  var b=Door(g);
+  Control(b,"",hot?2:0);
+  if(hot&&Input.GetMouseButton(0))b.y+=2;
+  float x=b.x+13,y=b.center.y-14;
+  if(wingEmblems[g]<0)Item(14,x,y,28);
+  else Emblem(wingEmblems[g],x,y,28);
+  Label(b.x+45,b.center.y-15,60,Raid.Wings[g],15,hot?night:ivory);
+ }
  int DoorAt(V p){
   for(int g=0;g<6;g++)if(r.WingCount(g)>0&&Door(g).Contains(p))return g;
   return -1;
@@ -264,8 +275,7 @@ public partial class Floodline{
   }else{
    int focus=DoorAt(cursor);
    for(int g=0;g<6;g++)if(r.WingCount(g)>0){
-    var sign=Door(g);
-    Control(sign,Raid.Wings[g]+"  ›",focus==g?2:0,true,15);
+    DoorSign(g,focus==g);
    }
    if(focus<0)focus=WingAt(cursor);
    if(focus>=0&&arrivalTag<=Time.unscaledTime){
