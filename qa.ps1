@@ -27,7 +27,7 @@ if($CaptureQHD){
  $required+=@("display-full","display-back","sky-dock-native")
  if(!($lines -match '^VIEW 2560x1440 ')){throw "QHD resolution not reached"}
 }
-$required+=@("yard-operation-strike","yard-operation-escort","yard-operation-miss","yard-power-cap","yard-suit-24-58","yard-no-hold","yard-serum-total","yard-restore","yard-back-5","yard-train-1","yard-quiet-trigger","yard-reenter-5","yard-rescue-exit","yard-piercing","yard-repair","yard-edge","yard-grip","yard-remove","reselect")
+$required+=@("yard-operation-strike","yard-operation-escort","yard-operation-miss","yard-power-cap","yard-suit-24-58","yard-no-hold","yard-serum-total","yard-restore","yard-back-5","yard-train-1","yard-train-device","yard-quiet-trigger","yard-reenter-5","yard-rescue-exit","yard-piercing","yard-repair","yard-edge","yard-grip","yard-remove","reselect")
 foreach($name in $required){if($lines -cnotcontains "CHECK $name PASS"){throw "Missing check: $name"}}
 $checks=$lines -match '^CHECK .+ PASS$'
 $minimum=if($CaptureQHD){376}else{373}

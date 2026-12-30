@@ -380,6 +380,7 @@ public partial class Floodline {
    int record=r.operationLog;Reload();Assert("operation-save-"+task,record!=0&&r.operationLog==record);
   }
   Raid.EraseTest(prefix);
+  Assert("train-device",RouteDevice(false,false,true)&&RouteDevice(true,false,false)&&!RouteDevice(true,true,false));
   for(int attempt=0;attempt<2;attempt++){
    ResetRun();r.district=2;r.state=Raid.State.Clear;r.index=3;r.x=2490;
    journey=1;ducked=boarded=false;passage=1.4f;TrainInput(1.38f,attempt==1,false);

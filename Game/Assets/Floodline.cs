@@ -137,6 +137,15 @@ public partial class Floodline:MonoBehaviour {
   }
   journey=0;passage=0;
  }
+ bool routePad;
+ static bool RouteDevice(bool prior,bool keyboard,bool pad)=>keyboard?false:pad||prior;
+ void TrainPrompt(bool jump){
+  string key=routePad?(jump?"A":"B"):Key(jump?8:3);
+  Signal(4,new Rect(510,86,260,45));
+  Signal(8,new Rect(532,93,65,31));
+  Label(532,93,65,key,14,night);
+  Text(600,92,146,jump?"뛰어오르기":"몸 낮추기",16,paper);
+ }
  void TrainFilm(){
   float t=passage;
   float q=boarded?Clamp01((t-boardAt)/.69f):0;
@@ -157,8 +166,8 @@ public partial class Floodline:MonoBehaviour {
   GUI.matrix=old*Matrix4x4.Translate(new Vector3(player-265,-q*63-338*q*(1-q)));
   Actor(false,0);GUI.matrix=old;
   Box(0,0,1280,54,Color.black);Box(0,666,1280,54,Color.black);
-  if(t<1.83f)Hint(ducked?"통과":Key(3)+"   몸 낮추기",640,90,214);
-  else if(!boarded&&t<3.58f)Hint(t<2.42f?"승차 준비":Key(8)+"   뛰어오르기",640,90,230);
+  if(t<1.83f){if(ducked)Hint("통과",640,90,214);else TrainPrompt(false);}
+  else if(!boarded&&t<3.58f){if(t<2.42f)Hint("승차 준비",640,90,230);else TrainPrompt(true);}
   else if(t>3.6f)Hint(boarded?ducked?"화물 확보 · 열차 탑승":"열차 탑승":"도보로 조차장 진입",640,90,258);
   Box(0,0,1280,720,new Color(0,0,0,Clamp01(Max(1-t*5,(t-4.42f)*2.5f))));
  }
@@ -171,7 +180,11 @@ public partial class Floodline:MonoBehaviour {
     contract=0;return true;
    }
    passage+=Min(.05f,Time.deltaTime)*(RailRun&&travelMode==1?.6f:1);
-   if(RailRun){TrainInput(old,Held(3),Down(8));return true;}
+   if(RailRun){
+    bool crouch=Input.GetKey(KeyCode.JoystickButton1),jump=Input.GetKeyDown(KeyCode.JoystickButton0);
+    routePad=RouteDevice(routePad,Down(3)||Down(8),crouch||jump);
+    TrainInput(old,Held(3)||crouch,Down(8)||jump);return true;
+   }
    if((int)(old*5)!=(int)(passage*5)&&passage<(Climb?1.3f:.68f))Sound("stepB",.32f);
    if(!Climb&&old<.68f&&passage>=.68f)Sound("air",.42f);
    if(passage>=1.58f){if(r.ChooseRoad(journey)&&journey==1)r.StartOperation(contract);contract=0;journey=0;passage=0;}
@@ -189,10 +202,14 @@ public partial class Floodline:MonoBehaviour {
   }
   if(Input.GetKeyDown(KeyCode.LeftArrow)||Down(0))forkIndex=1;
   if(Input.GetKeyDown(KeyCode.RightArrow)||Down(1))forkIndex=0;
-  bool commit=Input.GetKeyDown(KeyCode.Return);
+  bool swap=Input.GetKeyDown(KeyCode.JoystickButton2);
+  bool confirm=Input.GetKeyDown(KeyCode.JoystickButton0);
+  bool commit=Input.GetKeyDown(KeyCode.Return)||confirm;
+  routePad=RouteDevice(routePad,click||Down(0)||Down(1)||Input.GetKeyDown(KeyCode.Return)||Input.GetKeyDown(KeyCode.LeftArrow)||Input.GetKeyDown(KeyCode.RightArrow),swap||confirm);
+  if(swap)forkIndex=1-forkIndex;
   for(int i=0;i<2;i++)if(RouteCard(i).Contains(pointer)){
    if(click){forkIndex=i;commit=true;}
-   else if(Input.GetAxisRaw("Mouse X")!=0||Input.GetAxisRaw("Mouse Y")!=0)forkIndex=i;
+   else if(!routePad&&(Input.GetAxisRaw("Mouse X")!=0||Input.GetAxisRaw("Mouse Y")!=0))forkIndex=i;
   }
   if(commit){
    Sound("forgeClick",.5f);forkOpen=false;
@@ -216,6 +233,7 @@ public partial class Floodline:MonoBehaviour {
   Text(350,376,580,"전리품을 가지고 폐역으로 귀환할까요?",22,paper);
   Control(RouteCard(1),"폐역 귀환",forkIndex==1?2:0);
   Control(RouteCard(0),Raid.YardNames[r.district]+"  →",forkIndex==0?2:0);
+  if(routePad||Input.GetJoystickNames().Length>0)Hint("X   선택 전환     A   결정",640,551,270);
   Control(TravelButton,travelMode==2?"연출 생략 · 열차 도보":travelMode==1?"열차 입력 시간 연장":"이동 연출   ·   기본",travelMode==0?0:2);
  }
  void ApproachFilm(){
