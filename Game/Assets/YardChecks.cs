@@ -149,13 +149,33 @@ public partial class Floodline {
    ResetRun();r.district=zone;r.EnterYard();r.foot=Raid.boat;Steps(165,new Raid.Keys{enter=true});
    Assert("extract-"+zone,r.won);
   }
+  for(int task=1;task<=3;task++){
+   ResetRun();Reload();r.district=task==1?3:4;r.state=Raid.State.Clear;r.x=2480;r.index=3;
+   if(show&&task==1){forkOpen=sideFork=true;yield return Shot(1850);forkOpen=sideFork=false;}
+   r.ChooseRoad(1);r.StartOperation(task==1?1:2);
+   foreach(var e in r.watchers)e.cool=60;
+   r.foot=new V(327,466);Steps(45);
+   if(show&&task!=3)yield return Shot(1850+task);
+   if(task==1){
+    r.gear.Receive(Arsenal.Gun(3),false,Z.Rifle);
+    Steps(112,new Raid.Keys{attack=true,cursor=r.command.pos-V.up*Raid.SightHeight});
+    Assert("operation-strike",r.missionResult==1&&r.signalOff);
+   }else if(task==2){
+    for(int j=0;j<425;j++){r.foot=r.convoy;Steps(1);}
+    Assert("operation-escort",r.missionResult==1&&r.caches.Count==6);
+   }else{
+    r.foot=Raid.boat;Steps(970);Assert("operation-miss",r.missionResult==-1&&r.caches.Count==5);
+   }
+   int record=r.operationLog;Reload();Assert("operation-save-"+task,record!=0&&r.operationLog==record);
+  }
+  Raid.EraseTest(prefix);
   for(int attempt=0;attempt<2;attempt++){
    ResetRun();r.district=2;r.state=Raid.State.Clear;r.index=3;r.x=2490;
    journey=1;ducked=boarded=false;passage=1.4f;TrainInput(1.38f,attempt==1,false);
    passage=2.85f;TrainInput(2.83f,false,attempt==1);passage=3.12f;
    if(show)yield return Shot(1830+attempt);
    passage=4.85f;TrainInput(4.83f,false,false);
-   Assert("train-"+attempt,r.outdoor&&r.caches.Count==5+attempt&&r.ClearSpot(r.foot));
+   Assert("train-"+attempt,r.outdoor&&r.caches.Count==5+attempt&&r.ClearSpot(r.foot)&&(r.operationLog>>8)==1+attempt*2);
   }
   ResetRun();r=new Raid(1);r.hp=50;r.gear.Add(Arsenal.Serum);
   r.Use(r.gear.Find(Arsenal.Serum));Steps(20);Steps(1,new Raid.Keys{dir=1});

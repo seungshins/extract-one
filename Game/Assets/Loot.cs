@@ -153,7 +153,7 @@ public sealed partial class Raid {
  }
  void Lose(){
   if(settled)return;
-  settled=true;inField=deployed=true;lost=cash;rescued=0;
+  ResolveOperation(false);settled=true;inField=deployed=true;lost=cash;rescued=0;
   foreach(var a in gear.items)if(a.zone==Zone.Pouch){
    stash[a.id]+=a.qty;rescued+=a.qty;
    int value=a.Info.price*a.qty;total+=value;lost-=value;

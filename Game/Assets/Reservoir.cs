@@ -18,6 +18,50 @@ public sealed partial class Raid {
  public int WatchLife=>84+district*8;
  static readonly Rect[] reservoirWalls={new(340,290,126,65),new(480,618,155,63),new(714,435,123,72),new(900,213,166,62),new(1070,685,129,65),new(1282,393,153,67),new(1510,632,140,70),new(1665,240,126,64),new(275,158,240,115),new(664,664,278,148),new(1190,152,251,142),new(1580,702,283,144)};
  public bool outdoor,signalOff,bell;
+ // ACT 4/5: protect the transport or neutralize the emplacement.
+ public Watch command;
+ public V convoy;
+ public float missionClock,escortTime,missionToast;
+ public int assignment,missionResult,operationLog;
+ public void StartOperation(int task){
+  if(!outdoor||district<3||district>4||assignment!=0||task<1||task>2)return;
+  assignment=task;missionClock=16;
+  watchers[0].pos=watchers[0].anchor=new V(755,545);
+  command=new Watch(618,463){hp=98,cool=2.1f};
+  System.Array.Resize(ref watchers,watchers.Length+1);
+  watchers[watchers.Length-1]=command;
+  convoy=new V(258,461);
+ }
+ public void RecordTrain(bool boarded,bool ducked){
+  if(!outdoor||district!=2)return;
+  operationLog=(operationLog&255)|((boarded?ducked?3:2:1)<<8);
+  if(save){PlayerPrefs.SetInt(bankKey+"operations",operationLog);PlayerPrefs.Save();}
+ }
+ void ResolveOperation(bool success){
+  if(assignment==0||missionResult!=0)return;
+  missionResult=success?1:-1;missionToast=3;
+  int shift=(district-3)*4;
+  operationLog=(operationLog&~(15<<shift))|((assignment+(success?4:0))<<shift);
+  if(save){PlayerPrefs.SetInt(bankKey+"operations",operationLog);PlayerPrefs.Save();}
+  if(success){
+   if(assignment==1){signalOff=true;salvo=0;}
+   else Scatter(convoy,district==3?17:18,Arsenal.Serum);
+  }
+  Sound(success?"chime":"collapse",.5f);
+ }
+ void Operation(float dt){
+  missionToast=Max(0,missionToast-dt);
+  if(assignment==0||missionResult!=0||entry>0)return;
+  missionClock-=dt;
+  if(assignment==1){
+   if(command.hp<=0){ResolveOperation(true);return;}
+  }else if(V.Distance(foot,convoy)<149){
+   escortTime+=dt;
+   convoy.x=258+Min(1,escortTime/7)*278;
+   if(escortTime>=7){ResolveOperation(true);return;}
+  }
+  if(missionClock<=0)ResolveOperation(false);
+ }
  public Watch[] watchers;
  public V foot,aim,trace,origin,move,dash;
  public const int extent=1960,depth=1000;
@@ -76,7 +120,7 @@ public sealed partial class Raid {
   Sound("cloth",.35f);
  }
  void FromOutside(){
-  yardLoot=caches.ToArray();outdoor=false;shots.Clear();confirm=salvo=blast=0;
+  ResolveOperation(false);yardLoot=caches.ToArray();outdoor=false;shots.Clear();confirm=salvo=blast=0;
   if(insideLoot==null){
    EnterPlant();
    if(signalOff)life=60;
@@ -197,8 +241,8 @@ public sealed partial class Raid {
     target.hp-=s.damage;
     if(s.model==5)s.damage=Max(1,s.damage/2);
     target.hurt=.16f;target.push=s.dir;target.alert=4;target.last=foot;
-    target.pos=Slide(target.pos,s.dir*Min(18,s.damage*.24f));
-    if(s.damage>=70||target.hp<=0){target.down=.72f;target.warn=0;}
+    if(target!=command)target.pos=Slide(target.pos,s.dir*Min(18,s.damage*.24f));
+    if((s.damage>=70&&target!=command)||target.hp<=0){target.down=.72f;target.warn=0;}
     trace=s.p;impactTime=.12f;markHit=.16f;blockedShot=false;Sound("yardHit",.7f);
     if(target.hp<=0){
      kills++;marks++;
@@ -231,7 +275,7 @@ public sealed partial class Raid {
    shots.Add(new Shot(e.pos,dir,district>=4?4:1,23+district*2,605,true));
   }else if(see&&e.cool<=0&&entry<=0){
    e.warn=.82f-district*.037f;e.line=foot;Sound("forgeClick",.4f);
-  }else if(!see||dist>320){
+  }else if(e!=command&&(!see||dist>320)){
    V target=e.alert>0?e.last:e.anchor+new V(Sin(time*.63f+i)*84,Cos(time*.7f+i)*41);
    V next=Slide(e.pos,V.ClampMagnitude(target-e.pos,(e.alert>0?88:41)*dt));
    e.moving=V.Distance(next,e.pos)>.15f;e.walk+=V.Distance(next,e.pos);e.pos=next;
@@ -303,11 +347,11 @@ public sealed partial class Raid {
   Fly(dt);if(hp<=0)return;
   foreach(var e in watchers)e.down=Max(0,e.down-dt);
   for(int i=0;i<watchers.Length;i++){if(watchers[i].hp>0)PatrolYard(dt,watchers[i],i);if(hp<=0)return;}
-  Battery(dt);if(hp<=0)return;
+  Operation(dt);Battery(dt);if(hp<=0)return;
   if(V.Distance(foot,tower)>=80||k.attack||k.bag||hit>0)rescueCall=false;
   bool west=V.Distance(foot,boat)<79;
   confirm=(rescueCall||west&&k.enter)&&entry<=0&&active==null&&CanEdit&&!k.attack&&!k.bag?confirm+dt:0;
   if(confirm<(rescueCall?1.5f:2))return;
-  won=true;Bank();Sound("train_horn",.48f);
+  ResolveOperation(false);won=true;Bank();Sound("train_horn",.48f);
  }
 }

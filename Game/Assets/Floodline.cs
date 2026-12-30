@@ -52,11 +52,12 @@ public partial class Floodline:MonoBehaviour {
   if(qa&&System.Array.IndexOf(System.Environment.GetCommandLineArgs(),"-capture")>=0)show=true;
   if(StorageProbe())return;
 
+  travelMode=qa?0:Clamp(PlayerPrefs.GetInt(TravelKey),0,2);
   LoadBindings();ResetRun();if(qa)StartCoroutine(Test());
  }
  void ResetRun(){
   r=new Raid(qa?0:Random.Range(0,600),qa);r.Load(!qa);broadcast.Stop();r.taunt=Speak;r.cue=Sound;r.effect=Impact;r.damaged=DismissInventory;
-  forkOpen=false;journey=0;passage=0;
+  forkOpen=sideFork=false;contract=0;journey=0;passage=0;
   unarmedTip=arrivalTag=0;suggestLayout=false;placing=placed=0;home=!qa;arrival=0;walkTo=-1;position=new V(640,459);
   paused=false;OpenBag(false);fx=shake=flash=duck=0;
  }
@@ -80,7 +81,11 @@ public partial class Floodline:MonoBehaviour {
  }
  void Fade(float d){if(r.freeze<=0){fx-=d;shake=Max(0,shake-d*48);flash-=d;}}
  float unarmedTip;
- int forkIndex,journey;
+ bool sideFork;
+ int travelMode;
+ Rect TravelButton=>new Rect(778,588,227,45);
+ string TravelKey=>qa?"qa.travelMode":"settings.travelMode";
+ int forkIndex,journey,contract;
  float passage;
  bool forkOpen;
  Rect RouteCard(int i)=>new Rect(171+i*320,132-(forkIndex==i?12:0),298,396);
@@ -96,6 +101,7 @@ public partial class Floodline:MonoBehaviour {
   if(!boarded&&(int)(previous*5)!=(int)(passage*5))Sound("stepB",.34f);
   if(passage<4.84f)return;
   if(r.ChooseRoad(1)){
+   r.RecordTrain(boarded,ducked);
    if(boarded){
     r.foot=new V(326,460);
     r.Scatter(r.foot+V.right*48,ducked?64:16,15);
@@ -132,44 +138,74 @@ public partial class Floodline:MonoBehaviour {
  bool Crossroads(){
   if(journey>0){
    float old=passage;
-   passage+=Min(.05f,Time.deltaTime);
+   if(travelMode==2||Input.GetKeyDown(KeyCode.Escape)){
+    if(RailRun){passage=5;TrainInput(5,false,false);}
+    else{if(r.ChooseRoad(journey)&&journey==1)r.StartOperation(contract);journey=0;passage=0;}
+    contract=0;return true;
+   }
+   passage+=Min(.05f,Time.deltaTime)*(RailRun&&travelMode==1?.6f:1);
    if(RailRun){TrainInput(old,Held(3),Down(8));return true;}
    if((int)(old*5)!=(int)(passage*5)&&passage<(Climb?1.3f:.68f))Sound("stepB",.32f);
    if(!Climb&&old<.68f&&passage>=.68f)Sound("air",.42f);
-   if(passage>=1.58f){r.ChooseRoad(journey);journey=0;passage=0;}
+   if(passage>=1.58f){if(r.ChooseRoad(journey)&&journey==1)r.StartOperation(contract);contract=0;journey=0;passage=0;}
    return true;
   }
   if(!r.Gate||r.returning||inventory||paused||askLeave||!r.CanEdit||r.active!=null){forkOpen=false;return false;}
   if(!forkOpen){forkIndex=0;forkOpen=true;r.evac=0;return true;}
   if(Input.GetKeyDown(KeyCode.Escape)||Input.GetMouseButtonDown(1)||Input.GetMouseButtonDown(0)&&new Rect(551,588,178,45).Contains(CursorInField(Input.mousePosition,Screen.width,Screen.height))){
+   if(sideFork){sideFork=false;forkIndex=0;return true;}
    forkOpen=false;r.x=Raid.Exit-96;r.velocity=0;return true;
   }
   if(Input.GetKeyDown(KeyCode.LeftArrow)||Down(0))forkIndex=(forkIndex+2)%3;
   if(Input.GetKeyDown(KeyCode.RightArrow)||Down(1))forkIndex=(forkIndex+1)%3;
   var pointer=CursorInField(Input.mousePosition,Screen.width,Screen.height);
+  if(Input.GetMouseButtonDown(0)&&TravelButton.Contains(pointer)){
+   travelMode=(travelMode+1)%3;
+   PlayerPrefs.SetInt(TravelKey,travelMode);PlayerPrefs.Save();return true;
+  }
   bool commit=Input.GetKeyDown(KeyCode.Return);
   for(int i=0;i<3;i++)if(RouteCard(i).Contains(pointer)){
    if(Input.GetMouseButtonDown(0)){forkIndex=i;commit=true;}
    else if(Input.GetAxisRaw("Mouse X")!=0||Input.GetAxisRaw("Mouse Y")!=0)forkIndex=i;
   }
   if(commit){
-   forkOpen=false;Sound("forgeClick",.5f);
+   Sound("forgeClick",.5f);
+   if(sideFork){
+    sideFork=false;contract=forkIndex==2?0:forkIndex+1;forkIndex=0;
+   }else if(forkIndex==0&&r.district is 3 or 4){sideFork=true;return true;}
+   forkOpen=false;
    if(forkIndex==2)r.ChooseRoad(3);
    else{journey=forkIndex+1;passage=0;ducked=boarded=false;boardAt=0;}
   }
   return true;
  }
  bool Climb=>(r.district%2==1)==(journey==1);
+ void MissionArt(bool hostile,Rect dst){
+  bool air=r.district==4;
+  Slice("Operations",hostile?new Rect(.548f,air?.46f:0,.45f,.44f):new Rect(0,air?.465f:.03f,air?.51f:.542f,.41f),dst,Color.white);
+ }
  void RoutePanel(){
   Box(0,0,1280,720,new Color(.01f,.025f,.032f,.71f));
   for(int i=0;i<3;i++){
    Rect c=RouteCard(i);
+   if(sideFork){
+    Surface(c,3,14);
+    if(i<2)MissionArt(i==0,new Rect(c.x+34,c.y+47,230,200));
+    else Pic("RouteAtlas",c.x+17,c.y+59,264,178);
+    var name=i==0?r.district==3?"자동 포대 제압":"지휘기 격추":i==1?r.district==3?"수송차 엄호":"구조정 엄호":"작전 없이 진입";
+    Text(c.x,c.y+259,c.width,name,21,i==forkIndex?gold:ivory);
+    Text(c.x,c.y+299,c.width,i==0?"16초 안에 파괴":i==1?"7초간 호위 범위 유지":"기본 전장",16,paper);
+    Text(c.x,c.y+336,c.width,i==0?"포격 중지":i==1?"보급 화물 회수":Raid.YardNames[r.district],15,jade);
+    if(i==forkIndex){Rim(Inset(c,3),gold,2);Signal(6,new Rect(c.center.x-13,c.yMax+8,26,26));}
+    continue;
+   }
    Slice("ForkCards",new Rect((i+.006f)/3,0,.329f,1),c,i==forkIndex?Color.white:new Color(.69f,.71f,.74f));
    if(i==forkIndex)Signal(6,new Rect(c.center.x-13,c.yMax+8,26,26));
    Text(c.x,c.y+288,c.width,i==0?Raid.YardNames[r.district]:i==1?Raid.DeepNames[r.district]:"폐역 귀환",22,i==forkIndex?gold:ivory);
    Text(c.x,c.y+333,c.width,i==0?r.bell?"경보 발령   ·   지원 사수":r.district==2?"열차 추격   ·   원거리":"야외 교전   ·   원거리":i==1?r.district==3?"수리기 가동   ·   근접":"심부 직행   ·   근접":"현재 전리품 반출",16,silver);
   }
   Control(new Rect(551,588,178,45),"Esc    돌아가기",0);
+  Control(TravelButton,travelMode==2?"연출 생략 · 열차 도보":travelMode==1?"열차 입력 시간 연장":"이동 연출   ·   기본",travelMode==0?0:2);
  }
  void ApproachFilm(){
   if(RailRun){TrainFilm();return;}

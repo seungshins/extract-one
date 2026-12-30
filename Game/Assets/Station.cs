@@ -18,7 +18,7 @@ public sealed partial class Raid {
   for(int g=0;g<6;g++)PlayerPrefs.DeleteKey(prefix+"yard."+g);
   PlayerPrefs.DeleteKey(prefix+"kit");PlayerPrefs.DeleteKey(prefix+"lastDistrict");
   for(int i=0;i<Loadout.Book.Length;i++){PlayerPrefs.DeleteKey(prefix+i);PlayerPrefs.DeleteKey(prefix+"cell."+i);}
-  PlayerPrefs.DeleteKey(prefix+"missions");for(int i=2;i<=36;i++)PlayerPrefs.DeleteKey(prefix+"facility."+i);
+  PlayerPrefs.DeleteKey(prefix+"operations");PlayerPrefs.DeleteKey(prefix+"missions");for(int i=2;i<=36;i++)PlayerPrefs.DeleteKey(prefix+"facility."+i);
   foreach(string name in events)PlayerPrefs.DeleteKey(prefix+name);
   PlayerPrefs.Save();
  }
@@ -29,7 +29,7 @@ public sealed partial class Raid {
   gear.pouchSize=Mathf.Clamp(Read("pouch"),4,8);
   injured=Read("injured")==1;rescued=Read("rescued");lost=Read("loss");
   coins=Read("coins");implant=Read("implant");training=Read("training");xp=Read("xp");minerOff=Read("minerOff")==1;jobs=Read("jobs");
-  lastDistrict=Read("lastDistrict");
+  operationLog=Read("operations");lastDistrict=Read("lastDistrict");
   hasDeparted=Read("departed")!=0||rescued>0||lost>0||Read("missions")!=0;
   report=Read(events[4])==1;powered=Read(events[5])==1;ReadSites();
  }

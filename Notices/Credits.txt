@@ -46,3 +46,5 @@ Serum = world-alienbio-sprites/bio-px-vial
 salvoAlarm = common-game-action-sci-fi-sfx/alarm-trigger-klaxon-01
 Approach, TransferTrain, FoeFrames, ForkCards generated with OpenAI image generation.
 SuitTrim generated with OpenAI image generation from the project DistrictKit art.
+
+Operations.png generated with OpenAI image generation. Original escort, shuttle, sentry and command drone sprites.

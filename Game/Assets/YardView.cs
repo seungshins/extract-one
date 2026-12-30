@@ -153,6 +153,18 @@ public partial class Floodline {
    if(r.blast>0)LightPool(center,325,285,new Color(1,.85f,.44f,r.blast*2));
   }
   V up=new V(0,-Raid.SightHeight);
+  if(r.assignment==2&&r.missionResult>=0){
+   V c=r.convoy;
+   if(r.missionResult==0){
+    for(int j=0;j<48;j++){
+     float a=j*PI/24;
+     Streak(c+new V(Cos(a),Sin(a))*149,c+new V(Cos(a+.088f),Sin(a+.088f))*149,2,jade);
+    }
+    Bar(c.x-58,c.y-126,116,6,r.escortTime/7,jade);
+   }
+   LightPool(c,150,45,new Color(0,0,0,.58f));
+   MissionArt(false,new Rect(c.x-66,c.y-102+(r.district==4?Sin(r.time*3)*5:0),132,106));
+  }
   void People(float lo,float hi){
    foreach(var e in r.watchers){
     if(e.pos.y<lo||e.pos.y>=hi||e.hp<=0&&e.down<=0)continue;
@@ -161,7 +173,10 @@ public partial class Floodline {
     float tilt=(e.push.x>=0?1:-1)*(fall*83+Max(0,e.hurt)*45);
     GUI.matrix=saved*Matrix4x4.TRS(e.pos,Quaternion.Euler(0,0,tilt),Vector3.one)*Matrix4x4.Translate(-e.pos);
     V dir=((e.warn>0?e.line:e.alert>0?e.last:e.anchor)-e.pos).normalized;
-    if(e.drone){
+    if(e==r.command){
+     LightPool(e.pos,114,34,new Color(0,0,0,.72f));
+     MissionArt(true,new Rect(e.pos.x-55,e.pos.y-110+(r.district==4?4*Sin(r.time*4):0),110,110));
+    }else if(e.drone){
      float y=e.pos.y-(r.signalOff?52:101+5*Sin(r.time*4));
      LightPool(e.pos,85,23,new Color(0,0,0,.67f));
      Pic("SentryDrone",e.pos.x-58,y,116,96,1,1,0,dir.x<0,r.signalOff?Color.gray:Color.white);
@@ -169,7 +184,8 @@ public partial class Floodline {
     }else Rifleman(e.pos,dir,false,e.moving,e.walk,e.flash,e.hurt,fall);
     GUI.matrix=saved;
     if(e.hp<=0)continue;
-    if(e.alert>0||e.hp<r.WatchLife)FoeMeter(e.pos.x,e.pos.y-132,e.hp/r.WatchLife,false);
+    if(e==r.command)FoeMeter(e.pos.x,e.pos.y-132,e.hp/98,true);
+    else if(e.alert>0||e.hp<r.WatchLife)FoeMeter(e.pos.x,e.pos.y-132,e.hp/r.WatchLife,false);
     if(e.warn>0){
      V delta=e.line-e.pos;
      float stop=r.RayStop(e.pos,delta.normalized,delta.magnitude);
@@ -229,7 +245,10 @@ public partial class Floodline {
    Bar(1031,675,156,4,1-r.cd/r.ShotCycle(-1),gold);
   }
   Banner(new Rect(443,12,394,58),true);
-  Text(516,22,248,r.signalOff?"중계기 차단":r.Sector,18,ivory);
+  string header=r.signalOff?"중계기 차단":r.Sector;
+  if(r.assignment>0&&r.missionResult==0)header=(r.assignment==1?"표적 제압":"수송 엄호")+"   "+CeilToInt(r.missionClock)+"초";
+  else if(r.missionToast>0)header=r.missionResult<0?"작전 실패":r.assignment==1?"포격 차단":"화물 도착";
+  Text(516,22,248,header,18,ivory);
   void Guide(V goal,string label,Color tone){
    if(V.Distance(goal,r.foot)<82)return;
    V d=r.YardScreen(goal)-new V(640,360);

@@ -65,7 +65,10 @@ public partial class Floodline {
    Control(CheckKit,"장비 확인",1,true,18);
    Control(GoBare,"맨손 출격",0,true,18);return;
   }
-  Caption(827,489,394,open?"야외  ·  2기 처치 후 중계기에서 구조 요청":Raid.Plans[z*6].name+" 건설 필요",16,open?silver:gold);
+  int record=z is 3 or 4?(r.operationLog>>((z-3)*4))&15:0;
+  string history=record==0?"야외  ·  2기 처치 후 중계기에서 구조 요청":"지난 작전   ·   "+((record&3)==1?"제압":"엄호")+(record>=4?" 성공":" 실패");
+  if(z==2&&r.operationLog>>8!=0)history=(r.operationLog>>8) switch{3=>"지난 열차   ·   화물 확보",2=>"지난 열차   ·   탑승",_=>"지난 열차   ·   도보 진입"};
+  Caption(827,489,394,open?history:Raid.Plans[z*6].name+" 건설 필요",16,open?silver:gold);
   Control(Dispatch,open?Raid.Areas[z]+" 출격":"공방에서 해금 조건 보기",1,r.AtCamp&&!results,19);
  }
  int planZone,planId;
