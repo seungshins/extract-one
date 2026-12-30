@@ -64,8 +64,8 @@ public partial class Floodline{
   if(r.active!=null){
    Frame(463,106,354,161);
    if(r.left>0){
-    if(r.selected<0)Icon(1,611,113,58);else DrawArt(Loadout.Book[r.active.items[r.selected]].picture,new Rect(611,113,58,58));
-    Text(470,169,340,r.selected<0?"내용 확인 중":"가방에 넣는 중",17,paper);
+    Icon(1,611,113,58);
+    Text(470,169,340,"내용 확인 중",17,paper);
     Bar(505,209,270,7,1-r.left/r.wait,gold);Text(470,223,340,"노출 중    ·    이동 시 취소",14,red);
    }else{
     Text(465,111,350,Key(13)+"   가방 관리       "+Key(10)+"   닫기",15,paper);

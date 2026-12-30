@@ -10,7 +10,7 @@ public partial class Floodline{
   k.dir=1;Step(62);k.dir=0;k.search=true;Step();k.search=false;Step(60);
   Check("search-exposes",r.active!=null&&!r.hidden&&r.Enemy&&r.cash==0);
   if(show)yield return Shot(301);
-  Step(74);k.pick=1;Step();k.pick=0;Step(10);k.dir=-1;Step();Check("cancel",r.cash==0&&r.active==null);
+  Step(30);k.dir=-1;Step();Check("cancel-search",r.cash==0&&r.active==null&&!r.caches[0].opened);
   ResetRun();r.x=312;k=new Raid.Keys{search=true};Step();k.search=false;Step(132);k.pick=1;Step();k.pick=0;Step(35);
   Check("take",r.cash==45&&r.gear.Count(0)==1);
   k.dir=-1;k.run=true;Step(90);k.dir=0;Step(200);Debug.Log($"END exit={r.evac} x={r.x} hp={r.hp} stash={r.total}");
@@ -96,7 +96,7 @@ public partial class Floodline{
   ResetRun();r.x=580;r.foe=710;r.state=State.Wind;r.span=.87f;r.t=.17f;
   r.active=new Raid.Cache(580,true,0,1){opened=true};OpenBag(true);r.Pick(0);
   OpenBag(false);k=new Raid.Keys{press=true,block=true};Step();k.press=false;Step(12);
-  Check("loot-break-parry",r.active==null&&r.cash==0&&r.parries==1&&r.hp==100);
+  Check("loot-break-parry",r.active==null&&r.cash==45&&r.parries==1&&r.hp==100);
   foreach(int weapon in new[]{12,11}){
    ResetRun();r.x=560;r.cam=50;r.foe=695;r.state=State.Rest;r.t=r.span=1;
    if(weapon==11)r.gear.Receive(11,false,Loadout.Zone.Weapon);

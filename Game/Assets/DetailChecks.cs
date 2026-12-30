@@ -26,6 +26,44 @@ public partial class Floodline{
   ResetRun();r.gear.Add(8);OpenBag(true);ShowInside(r.gear.Find(8));
   r.active=new Raid.Cache(140,true,1,2){opened=true};r.Pick(0);
   DismissInventory();Assert("escape-all",!inventory&&!paused&&Inside==null&&r.active==null&&r.left==0);
+  ResetRun();OpenBag(true);r.hp=65;
+  var med=r.gear.Find(14);
+  Interact(ItemRect(med).center,false,true,false,false);
+  Interact(TurnButton.center,true,false,false,false);
+  Assert("turn-without-use",med.turned&&r.usingItem==null&&inventory&&r.hp==65);
+  if(show)yield return Shot(951);
+  Interact(ActionRect(0).center,true,false,false,false);
+  Assert("use-after-turn",r.usingItem==med&&!inventory);
+  ResetRun();OpenBag(true);
+  r.gear.Receive(4,false,Loadout.Zone.Pack,3,1,true);
+  var drive=r.gear.Find(4);
+  Interact(ItemRect(drive).center,false,true,false,false);
+  Interact(TurnButton.center,true,false,false,false);
+  Assert("pivot-at-edge",drive.x==1&&drive.W==3&&drive.y==1&&r.gear.Valid());
+  if(show)yield return Shot(952);
+  void Click(Vector2 pos){
+   Interact(pos,true,false,false,false);
+   Interact(pos,false,false,true,false);
+  }
+  ResetRun();OpenBag(true);r.hp=35;r.gear.Add(8);
+  var bag=r.gear.Find(8);var pt=ItemRect(bag).center;
+  Click(pt);Assert("single-bag-select",Inside==null&&selectedItem==bag);
+  Click(pt);Assert("double-bag-open",Inside!=null);
+  Inside.Add(14);med=Inside.Find(14);pt=ItemRect(med).center;
+  Click(pt);Click(pt);
+  Assert("double-inner-use",!inventory&&r.usingItem==med);
+  for(int i=0;i<320;i++)r.Tick(.016f,default);
+  Assert("inner-heal-once",r.hp==85&&bag.inner.Count(14)==0&&r.gear.Count(14)==1);
+  ResetRun();OpenBag(true);r.energy=30;
+  pt=ItemRect(r.gear.Find(13)).center;Click(pt);Click(pt);
+  Assert("double-drink",!inventory&&r.energy==75&&r.gear.Count(13)==0);
+  ResetRun();OpenBag(true);med=r.gear.Find(14);pt=ItemRect(med).center;
+  Click(pt);Interact(pt,false,false,false,true,true);
+  Assert("left-rotation",med.turned&&med.reversed&&r.usingItem==null);
+  Interact(pt,false,false,false,true,false);
+  Assert("right-rotation",!med.turned&&!med.reversed&&r.gear.Valid());
+  if(show){paused=true;inventory=false;yield return Shot(953);paused=false;}
+
   if(show){ResetRun();r.x=312;yield return Shot(900);OpenBag(true);depot=true;yield return Shot(901);}
   ResetRun();OpenBag(true);Interact(StationTab.center,true,false,false,false);
   Interact(Bench.center,true,false,false,false);

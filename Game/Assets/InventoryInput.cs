@@ -22,18 +22,27 @@ public partial class Floodline{
  }
  bool Transfer(Z area,int x,int y,bool preview){
   if(!r.CanEdit||grab==null)return false;
-  if(ToWorld)return chosenLoot<0&&chosenBank<0&&r.Deposit(Nested(grab)?Inside:r.gear,grab,x,y,rot,preview);
+  if(ToWorld){
+   int slot=System.Array.IndexOf(r.active.items,-1);
+   bool stored=chosenLoot<0&&chosenBank<0&&r.Deposit(Nested(grab)?Inside:r.gear,grab,x,y,rot,preview);
+   if(stored&&!preview)r.active.reversed[slot]=inverted;
+   return stored;
+  }
   var target=Inside!=null&&InnerGrid.Contains(mouse)?Inside:r.gear;
   if(chosenBank>=0&&target!=r.gear)return false;
   if(chosenBank>=0||chosenLoot>=0){
    if(chosenBank>=0&&!r.AtCamp)return false;
    if(preview)return target.Receive(grab.id,grab.issued,area,x,y,rot,true);
-   return chosenLoot>=0?r.Pick(chosenLoot,area,x,y,rot,target):r.Withdraw(chosenBank,area,x,y,rot);
+   bool ok=chosenLoot>=0?r.Pick(chosenLoot,area,x,y,rot,target):r.Withdraw(chosenBank,area,x,y,rot);
+   if(ok&&area<Z.Weapon)target.At(area,x,y).reversed=inverted;
+   return ok;
   }
-  return (Nested(grab)?Inside:r.gear).Shift(grab,target,area,x,y,rot,preview);
+  bool shifted=(Nested(grab)?Inside:r.gear).Shift(grab,target,area,x,y,rot,preview);
+  if(shifted&&!preview)grab.reversed=area<Z.Weapon&&inverted;
+  return shifted;
  }
  void FromSource(int id,bool issued){
-  grab=new Thing(id,issued);rot=false;offset=Vector2.zero;downAt=mouse;
+  grab=new Thing(id,issued);inverted=rot=false;offset=Vector2.zero;downAt=mouse;
  }
  void DrawDrag(){
   if(DropTarget(out Z area,out int x,out int y,out Rect b)){
@@ -44,11 +53,15 @@ public partial class Floodline{
    Hint(msg,mouse.x,Clamp(mouse.y-104,100,610),145);
   }
   float w=(rot?grab.Info.h:grab.Info.w)*Unit,h=(rot?grab.Info.w:grab.Info.h)*Unit;
-  DrawArt(grab.Info.picture,new Rect(mouse.x-w/2,mouse.y-h/2,w,h),rot,.91f);
+  DrawArt(grab.Info.picture,new Rect(mouse.x-w/2,mouse.y-h/2,w,h),rot,.91f,inverted);
  }
- void Rotate(Thing a){
+ void Rotate(Thing a,bool left=false){
   if(a==null||a.zone>=Z.Weapon||a.W==a.H||!r.CanEdit)return;
-  if(!(Nested(a)?Inside:r.gear).Move(a,a.zone,a.x,a.y,!a.turned))Notice("회전할 공간이 부족합니다.");
+  var bag=Nested(a)?Inside:r.gear;
+  // Prefer the original corner, then pivot around the grabbed row or column.
+  for(int j=0;j<Max(1,a.W-a.H+1);j++)for(int i=0;i<Max(1,a.H-a.W+1);i++)
+   if(bag.Move(a,a.zone,a.x-i,a.y-j,!a.turned)){a.reversed^=a.turned==left;return;}
+  Notice("회전할 공간이 부족합니다.");
  }
  void Act(int index){
   if(!r.CanEdit){Notice("현재 동작이 끝난 뒤 다시 시도하세요.");return;}
@@ -65,16 +78,14 @@ public partial class Floodline{
    ok=r.Pick(chosenLoot,index==1?data.slot:(Z?)null);
   }else if(selectedItem!=null){
    var a=selectedItem;
+   if(Nested(a)&&index==1&&Usable(a)){Consume(a);return;}
    if(Nested(a)){
     if(index!=0)return;
     if(r.gear.Add(a.id,a.issued))ok=Inside.Remove(a);
    }else if(a.Loaded){Notice("먼저 안쪽 가방을 비워 주세요.");return;}
    else if(index==0){
     if(a.Info.Wearable)ok=r.gear.Toggle(a);
-    else if(a.id>=13&&a.id<=15){
-     ok=r.Use(a);
-     if(ok)OpenBag(false);else {Notice("지금은 이 물품을 사용할 필요가 없습니다.");return;}
-    }else {Rotate(a);return;}
+    else if(Usable(a)){Consume(a);return;}else return;
    }else if(index==1&&!a.issued&&r.AtCamp)ok=r.ReturnToCamp(a);
    else if(index==2){if(a.zone==Z.Back&&r.gear.Used(Z.Pack)>0){Notice("배낭 속 물품을 모두 옮긴 후 내려놓으세요.");return;}ok=r.Leave(a);}
    else return;
@@ -82,8 +93,27 @@ public partial class Floodline{
   if(ok){Unselect();Sound("cloth",.35f);}
   else Notice("연속된 빈칸이 필요합니다. 가방을 벗으려면 짐부터 옮기세요.");
  }
- void Interact(Vector2 p,bool leftDown,bool rightDown,bool release,bool rotate){
+ Thing lastTap;
+ float tapTime;
+ Vector2 tapPoint;
+ bool Usable(Thing a)=>a.id>=13&&a.id<=15;
+ void Consume(Thing a){
+  if(r.Use(a,Nested(a)?Inside:r.gear))OpenBag(false);
+  else Notice("지금은 이 물품을 사용할 필요가 없습니다.");
+ }
+ void Tap(Thing a){
+  if(lastTap==a&&Time.unscaledTime-tapTime<=.36f&&(mouse-tapPoint).sqrMagnitude<144){
+   lastTap=null;
+   if(a.zone<Z.Weapon&&a.Info.slot==Z.Back)ShowInside(a);
+   else if(Usable(a))Consume(a);
+   else if(a.Info.Wearable&&!Nested(a))Act(0);
+   return;
+  }
+  lastTap=a;tapPoint=mouse;tapTime=Time.unscaledTime;
+ }
+ void Interact(Vector2 p,bool leftDown,bool rightDown,bool release,bool rotate,bool leftTurn=false){
   mouse=p;
+  if(rightDown||rotate||leftDown&&Under(p)!=lastTap)lastTap=null;
   if(grab!=null&&rightDown){rotate=true;rightDown=false;}
   if(leftDown&&Inside!=null&&InnerClose.Contains(mouse)){innerBag=null;Unselect();return;}
   if(leftDown&&selectedItem!=null&&selectedItem.zone<Z.Weapon&&selectedItem.Info.slot==Z.Back&&InnerOpen.Contains(mouse)){
@@ -99,9 +129,11 @@ public partial class Floodline{
   if(leftDown&&StationTab.Contains(mouse)){planning=false;innerBag=null;Unselect();depot=!depot;alertUntil=0;return;}
   if(depot){if(leftDown)DepotClick();return;}
   if(selectedItem!=null&&!Nested(selectedItem)&&!r.gear.items.Contains(selectedItem)||chosenLoot>=0&&(!IsLoot||r.active.items[chosenLoot]<0))Unselect();
+  if(leftDown&&CanTurn(selectedItem)&&TurnButton.Contains(mouse)){Rotate(selectedItem);return;}
   if(rotate){
-   if(grab!=null){rot=!rot;dragging=true;offset=new Vector2(offset.y,offset.x);}
-   else Rotate(selectedItem??Under(mouse));
+   if(grab!=null){
+    if(grab.Info.w!=grab.Info.h){inverted^=rot!=leftTurn;rot=!rot;dragging=true;offset=new Vector2(offset.y,offset.x);}
+   }else Rotate(selectedItem??Under(mouse),leftTurn);
   }
   if(leftDown||rightDown){
    if(!results&&leftDown&&((chosenBank>=0||chosenLoot>=0||selectedItem!=null)||SortRect.Contains(mouse))){
@@ -112,7 +144,7 @@ public partial class Floodline{
    }
    Unselect();
    if(IsLoot){
-    for(int i=0;i<r.active.items.Length;i++)if(WorldRect(i).Contains(mouse)&&r.active.items[i]>=0){chosenLoot=i;if(leftDown&&r.CanEdit){FromSource(r.active.items[i],r.active.issued||r.active.free[i]);rot=r.active.turned[i];offset=(mouse-WorldRect(i).position)/Unit;}return;}
+    for(int i=0;i<r.active.items.Length;i++)if(WorldRect(i).Contains(mouse)&&r.active.items[i]>=0){chosenLoot=i;if(leftDown&&r.CanEdit){FromSource(r.active.items[i],r.active.issued||r.active.free[i]);rot=r.active.turned[i];inverted=r.active.reversed[i];offset=(mouse-WorldRect(i).position)/Unit;}return;}
    }else if(r.active==null){
     ArrangeStash();if(pageCount>1&&leftDown&&PageButton.Contains(mouse)){stashPage=(stashPage+1)%pageCount;return;}
     for(int id=0;id<r.stash.Length;id++)if(r.stash[id]>0&&bankRects[id].Contains(mouse)){chosenBank=id;if(leftDown&&r.CanEdit&&r.AtCamp)FromSource(id,false);return;}
@@ -120,7 +152,7 @@ public partial class Floodline{
    selectedItem=Under(mouse);
    if(rightDown&&selectedItem!=null&&selectedItem.zone<Z.Weapon&&selectedItem.Info.slot==Z.Back){ShowInside(selectedItem);return;}
    if(leftDown&&selectedItem!=null&&r.CanEdit){
-    grab=selectedItem;rot=grab.turned;downAt=mouse;
+    grab=selectedItem;rot=grab.turned;inverted=grab.reversed;downAt=mouse;
     offset=grab.zone>=Z.Weapon?Vector2.zero:(mouse-ItemRect(grab).position)/Unit;
    }
   }
@@ -128,6 +160,7 @@ public partial class Floodline{
   if((mouse-downAt).sqrMagnitude>25)dragging=true;
   if(release){
    if(dragging){
+    lastTap=null;
     if(r.CanEdit&&DropTarget(out Z area,out int x,out int y,out _)&&Transfer(area,x,y,false))
      {Unselect();Sound("cloth",.43f);}
     else Notice("놓을 수 없는 위치입니다. 원래 자리로 돌렸습니다.");
@@ -135,6 +168,7 @@ public partial class Floodline{
    else if(chosenLoot>=0&&IsLoot&&WorldRect(chosenLoot).Contains(mouse)){
     if(r.Pick(chosenLoot))Unselect();else Notice("연속된 빈칸이 부족합니다.");
    }
+   else if(grab==selectedItem&&grab!=null&&Under(mouse)==grab)Tap(grab);
    dragging=false;grab=null;
   }
  }
@@ -142,7 +176,7 @@ public partial class Floodline{
   if(r.gear.Interior(a)!=null){innerBag=a;Unselect();}
  }
  void BagInput(){
-  Interact(mouse,Input.GetMouseButtonDown(0),Input.GetMouseButtonDown(1),Input.GetMouseButtonUp(0),Down(14));
+  Interact(mouse,Input.GetMouseButtonDown(0),Input.GetMouseButtonDown(1),Input.GetMouseButtonUp(0),Down(14)||Down(18)||Down(19),Down(18));
   if(!Input.GetMouseButton(0)){grab=null;dragging=false;}
  }
 }

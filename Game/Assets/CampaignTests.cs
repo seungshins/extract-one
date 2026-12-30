@@ -31,7 +31,7 @@ public partial class Floodline{
      if(part<0||part==8)continue;
      if(z>0&&part!=Raid.Plans[id].part)continue;
      if(!game.Pick(i)){game.gear.Sort();Must(game.Pick(i),"capacity");}
-     Wait(82);
+     Must(cache.items[i]<0&&game.left==0,"instant-transfer");
     }
     Tick(new Raid.Keys{search=true});
    }

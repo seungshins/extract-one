@@ -31,7 +31,7 @@ public partial class Floodline:MonoBehaviour {
   LoadBindings();ResetRun();if(qa)StartCoroutine(Test());
  }
  void ResetRun(){
-  r=new Raid(qa?0:Random.Range(0,6));r.Load(!qa);r.cue=Sound;r.effect=Impact;
+  r=new Raid(qa?0:Random.Range(0,6));r.Load(!qa);r.cue=Sound;r.effect=Impact;r.damaged=DismissInventory;
   paused=false;OpenBag(false);fx=shake=flash=duck=0;
  }
  static float Direction(float delta)=>Sign(delta)*Lerp(.45f,.78f,Clamp01(Abs(delta)/430));
@@ -49,7 +49,6 @@ public partial class Floodline:MonoBehaviour {
   if(id=="chime"||id=="twig")duck=.44f;
  }
  void Impact(string id,float pos,float stop){
-  if(id=="hurt")OpenBag(false);
   attachHit=id=="cut"||id=="riposte";sparkLeft=(attachHit?r.face:r.enemyFace)<0;impactY=attachHit?Ground-110:Ground-108;
   fx=.43f;effect=id;fxX=pos;shake=stop*106;duck=.4f;if(id=="hurt")flash=.37f;
  }

@@ -39,7 +39,7 @@ public sealed class Loadout {
  public sealed class Thing {
   public readonly int id;
   public readonly bool issued;
-  public Zone zone;public int x,y;public bool turned;
+  public Zone zone;public int x,y;public bool turned,reversed;
   public Loadout inner;
   public bool Loaded=>inner!=null&&inner.items.Count>0;
   public Thing(int item,bool free=false){id=item;issued=free;}

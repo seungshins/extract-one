@@ -25,6 +25,7 @@ public sealed partial class Raid {
  public float P=>Clamp01(1-t/Max(span,.001f));
  public bool Enemy=>state!=State.Waiting&&state!=State.Clear;
  public bool Live=>Enemy&&state!=State.Down;
+ public Action damaged;
  public Action<string,float> cue;
  public Action<string,float,float> effect;
  float start,end,buffer,delay,stepDir;
@@ -93,7 +94,7 @@ public sealed partial class Raid {
   }else{
    if(!follow)To(State.Rest,2.15f);Cancel();hp-=38-protection;bleed=true;heal=0;hit=.36f;buffer=swing=guard=0;
    x=Max(55,x+enemyFace*23);Sound("mace_hit",.83f);Sound("cutBody",.48f);
-   FX("hurt",x,.063f);if(hp<=0)Lose();
+   damaged?.Invoke();FX("hurt",x,.063f);if(hp<=0)Lose();
   }
  }
  void Land(){

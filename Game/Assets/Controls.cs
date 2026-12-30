@@ -2,8 +2,8 @@ using UnityEngine;
 using static UnityEngine.Mathf;
 using K=UnityEngine.KeyCode;
 public partial class Floodline {
- readonly K[] defaults={K.A,K.D,K.LeftShift,K.S,K.Mouse0,K.J,K.Mouse1,K.Space,K.K,K.H,K.F,K.Alpha1,K.Alpha2,K.I,K.G,K.M,K.R,K.P};
- readonly string[] actions={"왼쪽 이동","오른쪽 이동","달리기","웅크리기 · 은폐","공격","공격 보조","방어 · 패링","방어 보조","회피","지혈","조사 · 닫기","첫 물품 획득","둘째 물품 획득","가방 · 창고","가방 물품 회전","음소거","출격 재시작","일시 정지"};
+ readonly K[] defaults={K.A,K.D,K.LeftShift,K.S,K.Mouse0,K.J,K.Mouse1,K.Space,K.K,K.H,K.F,K.Alpha1,K.Alpha2,K.I,K.G,K.M,K.R,K.P,K.Q,K.E};
+ readonly string[] actions={"왼쪽 이동","오른쪽 이동","달리기","웅크리기 · 은폐","공격","공격 보조","방어 · 패링","방어 보조","회피","지혈","조사 · 닫기","첫 물품 획득","둘째 물품 획득","가방 · 창고","가방 물품 회전","음소거","출격 재시작","일시 정지","왼쪽으로 회전","오른쪽으로 회전"};
  readonly K[] allowed=(K[])System.Enum.GetValues(typeof(K));
  K[] keys;int edit=-1;Vector2 mouse;
  bool Down(int i)=>Input.GetKeyDown(keys[i]);
@@ -19,6 +19,10 @@ public partial class Floodline {
  void LoadBindings(){
   keys=(K[])defaults.Clone();
   for(int i=0;i<keys.Length;i++)keys[i]=(K)PlayerPrefs.GetInt(ControlPrefix+i,(int)keys[i]);
+  for(int i=18;i<20;i++)if(System.Array.IndexOf(keys,keys[i])<i){
+   foreach(K fallback in new[]{K.Z,K.C,K.V,K.B,K.N,K.T,K.Y,K.U,K.O,K.L,K.X,K.F1,K.F2,K.F3,K.F4,K.F5,K.F6,K.F7,K.F8,K.F9,K.F10})
+    if(System.Array.IndexOf(keys,fallback)<0){keys[i]=fallback;break;}
+  }
   if(!qa&&!PlayerPrefs.HasKey("inventory.migrated")){
    if(keys[13]==K.Tab&&System.Array.IndexOf(keys,K.I)<0)keys[13]=K.I;
    PlayerPrefs.SetInt("inventory.migrated",1);SaveBindings();
@@ -32,7 +36,7 @@ public partial class Floodline {
   int other=System.Array.IndexOf(keys,k);if(other>=0)keys[other]=keys[i];
   keys[i]=k;edit=-1;SaveBindings();
  }
- Rect Row(int i)=>new Rect(255+(i/9)*394,151+(i%9)*46,372,41);
+ Rect Row(int i)=>new Rect(255+(i/10)*394,151+(i%10)*41,372,39);
  Rect Gear=>new Rect(1208,23,48,48);
  Rect Bag=>new Rect(1057,18,147,62);
  Rect Button(int i)=>new Rect(258+i*268,602,236,48);
