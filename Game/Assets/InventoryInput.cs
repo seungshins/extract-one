@@ -8,7 +8,9 @@ public partial class Floodline{
  bool ToWorld=>IsLoot&&SourceGrid.Contains(mouse);
  bool DropTarget(out Z z,out int x,out int y,out Rect preview){
   x=y=0;z=Z.Pocket;preview=default;
-  if(ToVault){preview=VaultGrid;return true;}
+  if(ToVault){
+   preview=r.Stocked(grab.id)&&chosenBank<0?bankRects[grab.id]:StockRect(grab.id,VaultDestination());return true;
+  }
   bool into=Inside!=null&&InnerGrid.Contains(mouse);
   if(Inside!=null&&InnerPanel.Contains(mouse)&&!into)return false;
   if(!into)foreach(var area in wornSlots)if(EquipRect(area).Contains(mouse)){z=area;preview=EquipRect(area);return true;}
@@ -24,10 +26,14 @@ public partial class Floodline{
  bool Transfer(Z area,int x,int y,bool preview){
   if(!r.CanEdit||grab==null)return false;
   if(ToVault){
+   int dest=VaultDestination();
+   if(chosenBank>=0)return MoveStock(chosenBank,dest,preview);
    if(StorageIssue(grab)!=null)return false;
+   bool pin=!r.Stocked(grab.id)&&FitsStock(grab.id,dest);
    var source=Nested(grab)?Inside:r.gear;
    if(preview)return source.items.Contains(grab);
    if(!r.ReturnToCamp(grab,source))return false;
+   if(pin){r.cells[grab.id]=dest+1;r.SaveHome();}
    Notice(grab.Info.name+"   × "+grab.qty+"   창고 보관 완료");return true;
   }
   if(ToWorld){
@@ -53,11 +59,12 @@ public partial class Floodline{
   grab=new Thing(id,issued);inverted=rot=false;offset=Vector2.zero;downAt=mouse;
  }
  void DrawDrag(){
-  if(DropTarget(out Z area,out int x,out int y,out Rect b)){
+  if(Selling&&Counter.Contains(mouse))Rim(Counter,gold,3);
+  else if(DropTarget(out Z area,out int x,out int y,out Rect b)){
    bool ok=Transfer(area,x,y,true);
    Fill(b,ok?new Color(.26f,.78f,.51f,.25f):new Color(.86f,.21f,.15f,.31f));
    Rim(b,ok?jade:red,2);
-   string msg=ToVault?(ok?"창고 보관":"보관 불가"):ok?(area>=Z.Weapon?"장착":"이동"):(area>=Z.Weapon&&area!=grab.Info.slot?"호환되지 않음":"공간 부족");
+   string msg=ToVault?(ok?(chosenBank>=0?"자리 이동":"창고 보관"):"배치 불가"):ok?(area>=Z.Weapon?"장착":"이동"):(area>=Z.Weapon&&area!=grab.Info.slot?"호환되지 않음":"공간 부족");
    Hint(msg,mouse.x,Clamp(mouse.y-104,100,610),145);
   }
   float w=(rot?grab.Info.h:grab.Info.w)*Unit,h=(rot?grab.Info.w:grab.Info.h)*Unit;
@@ -82,10 +89,10 @@ public partial class Floodline{
   }else if(selectedItem!=null){
    var a=selectedItem;
    if(Wide&&index==2){
-    string issue=StorageIssue(a);if(issue!=null){Notice(issue);return;}
-    if(confirm!=a.id){confirm=a.id;Notice(a.Info.name+"   × "+a.qty+"   $ "+(a.qty*a.Info.price)+"   판매할까요?");return;}
+    string issue=SaleIssue(a);if(issue!=null){Notice(issue);return;}
+    if(confirm!=a.id){confirm=a.id;Notice(a.Info.name+"   × "+a.qty+"   $ "+(a.qty*Raid.Resale(a))+"   판매할까요?");return;}
     ok=r.SellCarried(a,Nested(a)?Inside:r.gear,a.qty);
-    if(ok)Notice("판매 완료    + $ "+a.qty*a.Info.price);
+    if(ok)Notice("판매 완료    + $ "+a.qty*Raid.Resale(a));
    }else if(Wide&&index==1&&!a.issued)ok=r.ReturnToCamp(a,Nested(a)?Inside:r.gear);
    else if(Nested(a)&&index==1&&Usable(a)){Consume(a);return;}
    else if(Nested(a)){
@@ -123,6 +130,16 @@ public partial class Floodline{
  void Interact(Vector2 p,bool leftDown,bool rightDown,bool release,bool rotate,bool leftTurn=false){
   mouse=p;
   if(rightDown||rotate||leftDown&&Under(p)!=lastTap)lastTap=null;
+  if(trading){
+   if(leftDown&&CloseRect.Contains(mouse)){OpenBag(false);return;}
+   for(int tab=0;tab<2;tab++)if(leftDown&&TradeTab(tab).Contains(mouse)){SetSide(tab);return;}
+   if(!Selling){if(leftDown)TradeClick();return;}
+   if(rightDown&&Under(mouse)?.Info.slot!=Z.Back){Unselect();return;}
+   if(leftDown&&Counter.Contains(mouse)){CounterClick();return;}
+   if(release&&grab!=null&&Counter.Contains(mouse)){
+    dragging=floating=false;grab=null;lastTap=null;amount=1;salePending=false;return;
+   }
+  }
   if(floating){
    if(rightDown||leftDown&&CloseRect.Contains(mouse)){Unselect();return;}
    if(leftDown){
@@ -134,7 +151,7 @@ public partial class Floodline{
   }
   if(grab!=null&&rightDown){rotate=true;rightDown=false;}
   if(leftDown&&Inside!=null&&InnerClose.Contains(mouse)){innerBag=null;Unselect();return;}
-  if(leftDown&&selectedItem!=null&&selectedItem.zone<Z.Weapon&&selectedItem.Info.slot==Z.Back&&InnerOpen.Contains(mouse)){
+  if(!Selling&&leftDown&&selectedItem!=null&&selectedItem.zone<Z.Weapon&&selectedItem.Info.slot==Z.Back&&InnerOpen.Contains(mouse)){
    ShowInside(selectedItem);return;
   }
   if(leftDown&&CloseRect.Contains(mouse)){OpenBag(false);return;}
@@ -145,9 +162,10 @@ public partial class Floodline{
   if(planning&&leftDown&&StationTab.Contains(mouse)){routeMenu=depot=planning=false;return;}
   if(planning){if(leftDown)PlanClick();return;}
   if(leftDown&&StationTab.Contains(mouse)){trading=false;planning=false;innerBag=null;Unselect();depot=!depot;alertUntil=0;return;}
-  if(depot){if(leftDown)DepotClick();return;}
+  if(depot&&!Selling){if(leftDown)DepotClick();return;}
   if(selectedItem!=null&&!Nested(selectedItem)&&!r.gear.items.Contains(selectedItem)||chosenLoot>=0&&(!IsLoot||r.active.items[chosenLoot]<0))Unselect();
-  if(leftDown&&CanTurn(selectedItem)&&TurnButton.Contains(mouse)){rotate=true;leftDown=false;lastTap=null;}
+  if(!Selling&&leftDown&&CanTurn(selectedItem)&&TurnButton.Contains(mouse)){rotate=true;leftDown=false;lastTap=null;}
+  if(Selling)rotate=false;
   if(rotate&&grab==null&&r.CanEdit){
    var a=selectedItem??Under(mouse);
    if(CanTurn(a)){
@@ -165,14 +183,14 @@ public partial class Floodline{
     if(SortRect.Contains(mouse)){
      Unselect();if(!r.CanEdit||!r.gear.Sort())Notice("기존 배치를 유지했습니다.");else Sound("cloth",.4f);return;
     }
-    for(int i=0;i<3;i++)if(ActionRect(i).Contains(mouse)){Act(i);return;}
+    if(!Selling)for(int i=0;i<3;i++)if(ActionRect(i).Contains(mouse)){Act(i);return;}
    }
    Unselect();
    if(IsLoot){
     for(int i=0;i<r.active.items.Length;i++)if(WorldRect(i).Contains(mouse)&&r.active.items[i]>=0){chosenLoot=i;if(leftDown&&r.CanEdit){FromSource(r.active.items[i],r.active.issued||r.active.free[i]);rot=r.active.turned[i];inverted=r.active.reversed[i];offset=(mouse-WorldRect(i).position)/Unit;}return;}
    }else if(r.active==null){
     ArrangeStash();if(pageCount>1&&leftDown&&PageButton.Contains(mouse)){stashPage=(stashPage+1)%pageCount;return;}
-    for(int id=0;id<r.stash.Length;id++)if(r.stash[id]>0&&bankRects[id].Contains(mouse)){chosenBank=id;if(leftDown&&r.CanEdit&&r.AtCamp)FromSource(id,false);return;}
+    for(int id=0;id<r.stash.Length;id++)if(r.stash[id]>0&&bankRects[id].Contains(mouse)){chosenBank=id;if(leftDown&&r.CanEdit&&r.AtCamp){FromSource(id,false);offset=(mouse-bankRects[id].position)/(Wide?48:56);}return;}
    }
    selectedItem=Under(mouse);
    if(rightDown&&selectedItem!=null&&selectedItem.zone<Z.Weapon&&selectedItem.Info.slot==Z.Back){ShowInside(selectedItem);return;}
@@ -197,7 +215,7 @@ public partial class Floodline{
    else if(chosenLoot>=0&&IsLoot&&WorldRect(chosenLoot).Contains(mouse)){
     if(r.Pick(chosenLoot))Unselect();else Notice("연속된 빈칸이 부족합니다.");
    }
-   else if(grab==selectedItem&&grab!=null&&Under(mouse)==grab)Tap(grab);
+   else if(grab==selectedItem&&grab!=null&&Under(mouse)==grab&&(!Selling||grab.Info.slot==Z.Back&&grab.zone<Z.Weapon))Tap(grab);
    dragging=false;grab=null;
   }
  }
@@ -206,6 +224,7 @@ public partial class Floodline{
  }
  void BagInput(){
   Interact(mouse,Input.GetMouseButtonDown(0),Input.GetMouseButtonDown(1),Input.GetMouseButtonUp(0),Down(14)||Down(18)||Down(19),Down(18));
+  if(home&&(Input.GetMouseButtonUp(0)||Input.GetMouseButtonDown(0)))r.SaveHome();
   if(!floating&&!Input.GetMouseButton(0)){grab=null;dragging=false;}
  }
 }

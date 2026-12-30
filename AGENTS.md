@@ -17,3 +17,4 @@ v0.5의 출력은 Build-v05이며 008.md의 화면 전환 검사와 06-inventory
 014는 Build-v11, Mac-v11이다. docs/qa/014.md와 06-inventory의 v0.11을 우선한다.
 015는 Build-v11p1 및 Mac-v11p1을 사용한다. 로컬 테스트는 EXE를 먼저 안내하고 배포용 설치 파일도 제공한다.
 016은 Build-v12, Mac-v12, docs/qa/016.md를 기준으로 한다. 교역소는 Exchange.cs, 창 크기 보정은 WindowFit.cs에 있다.
+017 출력은 Build-v12p1 및 Mac-v12p1이다. 기지 저장과 거래는 docs/qa/017.md 및 06-inventory의 v0.12.1을 우선한다.

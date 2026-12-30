@@ -36,7 +36,9 @@ public partial class Floodline{
   yield return Shot(961);OpenBag(false);yield return Shot(962);ResetRun();
   home=true;yield return Shot(970);
   r.stash[0]=2;r.total=90;r.dollars=215;Visit(0);
-  mouse=TradeTab(1).center;DepotClick();mouse=Pay.center;DepotClick();
+  mouse=TradeTab(1).center;DepotClick();ArrangeStash();
+  Interact(bankRects[0].center,true,false,false,false);
+  Interact(Counter.center,false,false,true,false);mouse=Pay.center;DepotClick();
   Assert("trader-confirm",r.stash[0]==2&&salePending);
   DepotClick();Assert("trader-sale",r.stash[0]==1&&r.dollars==260);
   tradeLock=0;mouse=TradeTab(0).center;DepotClick();mouse=Pay.center;DepotClick();

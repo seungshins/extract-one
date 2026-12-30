@@ -14,7 +14,8 @@ public sealed partial class Raid {
  }
  public void ResetProgress(){if(save)ClearSave(bankKey);}
  static void ClearSave(string prefix){
-  for(int i=0;i<Loadout.Book.Length;i++)PlayerPrefs.DeleteKey(prefix+i);
+  PlayerPrefs.DeleteKey(prefix+"kit");
+  for(int i=0;i<Loadout.Book.Length;i++){PlayerPrefs.DeleteKey(prefix+i);PlayerPrefs.DeleteKey(prefix+"cell."+i);}
   PlayerPrefs.DeleteKey(prefix+"missions");for(int i=2;i<=36;i++)PlayerPrefs.DeleteKey(prefix+"facility."+i);
   foreach(string name in events)PlayerPrefs.DeleteKey(prefix+name);
   PlayerPrefs.Save();
@@ -30,11 +31,12 @@ public sealed partial class Raid {
   int[] values={dollars,tokens,copper,coil,report?1:0,powered?1:0};
   for(int i=0;i<events.Length;i++)PlayerPrefs.SetInt(bankKey+events[i],values[i]);
  }
+ public static int Resale(Loadout.Thing a)=>a.issued?Mathf.Max(1,a.Info.price/20):a.Info.price;
  public bool SellCarried(Loadout.Thing a,Loadout source,int count){
-  if(!AtCamp||!CanEdit||source==null||a==null||a.issued||a.Loaded||count<=0||a.qty<count||
+  if(!AtCamp||!CanEdit||source==null||a==null||a.Loaded||count<=0||a.qty<count||
     (source!=gear&&!gear.items.Exists(t=>t.inner==source))||!source.items.Contains(a))return false;
   if(count==a.qty){if(!source.Remove(a))return false;}else a.qty-=count;
-  dollars+=count*a.Info.price;SaveBank();return true;
+  dollars+=count*Resale(a);SaveBank();return true;
  }
  public bool Sell(int id,int count=1){
   if(!AtCamp||!CanEdit||!Stocked(id)||count<1||count>stash[id])return false;

@@ -21,14 +21,14 @@ public partial class Floodline{
   r.gear.Add(8);ShowInside(r.gear.Find(8));Inside.Add(3);
   Drag(ItemRect(Inside.Find(3)).center,VaultGrid.center);
   Check("vault-nested",r.stash[3]==1&&Inside.Count(3)==0);
-  OpenBag(false);Visit(0);Press(TradeTab(2));Press(Pay);
+  OpenBag(false);Visit(0);Press(TradeTab(1));Drag(EquipRect(Z.Weapon).center,Counter.center);Press(Pay);
   Check("sale-worn-guard",salePending&&r.weapon==21);
   Press(Pay);Check("sale-worn",r.dollars==810&&r.weapon<0);
   Press(Pay);Check("sale-repeat",r.dollars==810);
   Check("trade-reject",!r.Buy(14,10)&&!r.Buy(14,-1)&&!r.Sell(0,3)&&r.dollars==810);
-  Check("sale-issued",!r.SellCarried(r.gear.Find(10),r.gear,1)&&r.dollars==810);
+  Check("sale-issued",r.SellCarried(r.gear.Find(10),r.gear,1)&&r.dollars==813);
   tradeLock=0;Press(TradeTab(0));Press(Quantity(1));Press(Pay);
-  Check("trade-two",r.stash[14]==2&&r.dollars==472);
+  Check("trade-two",r.stash[14]==2&&r.dollars==475);
   Press(Collect);Check("trade-carry",r.stash[14]==1&&r.gear.Count(14)==2);
   if(show)yield return Shot(1201);
   while(r.gear.Add(6)){}
@@ -40,8 +40,23 @@ public partial class Floodline{
    var b=bankRects[i];valid&=b.width*b.height==Loadout.Book[i].Cells*48*48;
    for(int j=0;j<i;j++)valid&=!b.Overlaps(bankRects[j]);
   }
-  Check("vault-96",valid&&pageCount==1);chosenBank=22;mouse=bankRects[22].center;
+  Check("vault-96",valid&&pageCount==1);
+  var last=VaultGrid.position+new V(9*48+12,7*48+12);
+  Drag(bankRects[22].position+new V(12,12),last);
+  OpenBag(false);Visit(1);ArrangeStash();
+  Check("vault-rearrange",bankRects[22].Contains(last)&&r.cells[22]==94&&r.stash[22]==3);
+  Drag(last,bankRects[0].center);
+  Check("vault-overlap-rejected",r.cells[22]==94&&r.stash[22]==3);
+  chosenBank=22;mouse=bankRects[22].center;
   if(show)yield return Shot(1202);
+  OpenBag(false);Visit(0);Press(TradeTab(1));ArrangeStash();
+  Drag(bankRects[22].center,Counter.center);
+  Check("counter-prepare",SellId==22&&Available==3&&r.dollars==0);
+  if(show)yield return Shot(1211);
+  Press(Quantity(1));Press(Pay);
+  Check("counter-quantity",r.stash[22]==1&&r.dollars==2960);
+  tradeLock=0;Drag(EquipRect(Z.Weapon).center,Counter.center);Press(Pay);Press(Pay);
+  Check("counter-issued",r.weapon<0&&r.dollars==2964);
   OpenBag(false);Visit(2);if(show)yield return Shot(1203);Press(Bench);
   if(show)yield return Shot(1204);
   OpenBag(false);Visit(3);if(show)yield return Shot(1205);

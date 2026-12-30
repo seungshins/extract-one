@@ -67,12 +67,13 @@ public sealed partial class Raid {
   save=persist;bankKey=prefix;
   if(save)ReadBase();
   if(save)for(int i=0;i<stash.Length;i++){stash[i]=PlayerPrefs.GetInt(bankKey+i);total+=Loadout.Book[i].price*stash[i];}
+  if(save)ReadKit();
   FillCaches();
  }
  void SaveBank(){
   if(!save)return;
   for(int i=0;i<stash.Length;i++)PlayerPrefs.SetInt(bankKey+i,stash[i]);
-  SaveBase();PlayerPrefs.Save();
+  SaveKit();SaveBase();PlayerPrefs.Save();
  }
  public bool Withdraw(int id,Zone? area=null,int px=0,int py=0,bool rotate=false){
   if(!AtCamp||!CanEdit||id<0||id>=stash.Length||stash[id]<=0||!gear.Receive(id,false,area,px,py,rotate))return false;
@@ -108,7 +109,7 @@ public sealed partial class Raid {
   return best;
  }
  public void Cancel(){active=null;searchAge=left=wait=0;usingItem=null;useTime=0;}
- void Lose(){lost=cash;gear.items.Clear();Cancel();}
+ void Lose(){BeginRaid();lost=cash;gear.items.Clear();Cancel();}
  void Bank(){
   if(settled||hp<=0)return;
   settled=true;Rewards();

@@ -16,6 +16,23 @@ public partial class Floodline{
    trial.gear.Add(8);trial.gear.Toggle(trial.gear.Find(8));trial.x=55;
    for(int i=0;i<260;i++)trial.Tick(.016f,new Raid.Keys());
    ok&=trial.won;
+  }else if(args[at+1]=="camp"){
+   trial.stash[21]=1;trial.stash[8]=1;trial.stash[3]=2;trial.total=2050;
+   ok=trial.Withdraw(21,Loadout.Zone.Weapon)&&trial.Withdraw(8,Loadout.Zone.Back);
+   var inner=trial.gear.Interior(trial.gear.Find(7));
+   ok&=inner!=null&&inner.Add(5)&&inner.Add(5)&&inner.Receive(1,false,Loadout.Zone.Pack,2,1,true);
+   inner.Find(1).reversed=true;
+   trial.cells[3]=94;trial.SaveHome();
+  }else if(args[at+1]=="resume"){
+   var inner=trial.gear.Find(7)?.inner;
+   ok=trial.weapon==21&&trial.gear.Worn(Loadout.Zone.Back)==8&&trial.stash[21]==0&&trial.stash[8]==0&&
+    trial.stash[3]==2&&trial.cells[3]==94&&trial.gear.Valid()&&inner!=null&&inner.Valid()&&inner.Count(5)==2&&
+    inner.Find(1)?.x==2&&inner.Find(1).y==1&&inner.Find(1).turned&&inner.Find(1).reversed;
+   trial.BeginRaid();trial.SaveHome();
+  }else if(args[at+1]=="abandon"){
+   ok=trial.weapon==12&&trial.gear.Worn(Loadout.Zone.Back)==7&&trial.gear.Count(21)==0&&trial.gear.Count(8)==0&&
+    trial.stash[21]==0&&trial.stash[8]==0&&trial.stash[3]==2&&trial.cells[3]==94;
+   Raid.EraseTest(key);
   }else if(args[at+1]=="read"){
    ok=trial.powered&&trial.tokens==0&&trial.report&&trial.copper==2&&trial.coil==1&&trial.dollars==340&&trial.stash[8]==1&&trial.total==560;
    Raid.EraseTest(key);

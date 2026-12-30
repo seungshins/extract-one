@@ -14,7 +14,7 @@ public partial class Floodline{
  void WalkHome(){
   float dt=Mathf.Min(.05f,Time.deltaTime);
   r.time+=dt;
-  if(r.usingItem!=null)r.Tick(dt,default);
+  if(r.usingItem!=null){r.Tick(dt,default);if(r.usingItem==null)r.SaveHome();}
   V dir=new V((Held(1)?1:0)-(Held(0)?1:0),(Held(3)?1:0)-(Input.GetKey(KeyCode.W)?1:0)).normalized;
   if(dir!=V.zero)walkTo=-1;
   var cursor=CursorInField(Input.mousePosition,Screen.width,Screen.height);

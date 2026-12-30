@@ -71,7 +71,9 @@
     <Compile Include="Assets\Civilization.cs" />
     <Compile Include="Assets\Field.cs" />
     <Compile Include="Assets\Verify.cs" />
+    <Compile Include="Assets\CampSave.cs" />
     <Compile Include="Assets\InventoryInput.cs" />
+    <Compile Include="Assets\Warehouse.cs" />
     <Compile Include="Assets\Home.cs" />
     <Compile Include="Assets\Turbine.cs" />
     <Compile Include="Assets\Floodline.cs" />

@@ -1,7 +1,14 @@
 using UnityEngine;
 using static UnityEngine.Mathf;
 public partial class Floodline{
- void Emblem(int i,float x,float y,float size)=>Pic("StationIcons",x,y,size,size,4,4,i);
+ void Emblem(int i,float x,float y,float size){
+  if(i==7||i==8)Pic("Currency",x,y,size,size,2,1,i==8?0:1);
+  else Pic("StationIcons",x,y,size,size,4,4,i);
+ }
+ void Wallet(){
+  Emblem(8,873,38,43);Caption(920,43,72,r.tokens.ToString("N0"),17,paper);
+  Emblem(7,997,34,51);Caption(1054,43,130,r.dollars.ToString("N0"),17,gold);
+ }
  void Surface(Rect b,int tile,float edge=10,float light=1){
   edge=Min(edge,Min(b.width,b.height)*.36f);
   float U(int i)=>i==0?.002f:i==1?.12f:i==2?.88f:.998f;

@@ -36,7 +36,7 @@ public partial class Floodline {
    Caption(950,b.y+16,148,(i==0?r.copper+" / 2":r.coil+" / 1")+"   보유 "+r.stash[id],14,silver);
    Plate(b,r.Need(id)?"납품":"완료",r.AtCamp&&!results&&r.Need(id)&&r.Stocked(id));
   }
-  Signal(9,new Rect(884,429,34,34));
+  Emblem(8,884,429,34);
   Caption(928,429,273,r.powered?"가동 중   ·   보급품 할인 적용":"복구 비용    3 토큰",17,amber);
   Plate(StartPower,r.powered?"복구 완료":"발전기 복구",r.CanPower);
   Caption(883,565,350,!r.AtCamp?"입구에서 시설을 관리할 수 있습니다.":r.powered?"작업대에서 시설을 확장하세요.":r.report?"부품을 납품해 전력을 복구하세요.":"침수림 수문 옆 차단기를 조사하세요.",15,ivory);

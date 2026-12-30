@@ -1,100 +1,110 @@
 using UnityEngine;
-using System.Collections.Generic;
 using static UnityEngine.Mathf;
-using T=Loadout.Thing;
 using B=Loadout;
+using T=Loadout.Thing;
 public partial class Floodline{
- struct Lot{
-  public int id,count;
-  public T item;
-  public B bag;
-  public string origin;
-  public Lot(int id,int qty,string location,T obj=null,B source=null){this.id=id;count=qty;origin=location;item=obj;bag=source;}
- }
- readonly List<Lot> lots=new();
- int side,lot,amount,receipt,sheet;
+ static readonly int[] supplies={14,13,15};
+ int side,lot,amount=1,receipt=-1;
  bool salePending;
  float tradeLock;
- Rect TradeTab(int i)=>new Rect(444+i*130,123,124,48);
- Rect TradeSlot(int n)=>side==0?new Rect(445+n*131,211,125,150):new Rect(445+n%4*98,193+n/4*96,94,92);
- Rect Pay=>new Rect(894,557,305,60);
- Rect Quantity(int sign)=>new Rect(sign<0?895:1142,453,55,44);
+ bool Selling=>trading&&side==1;
+ Rect TradeTab(int i)=>i==0?StationTab:PlanTab;
+ Rect TradeSlot(int n)=>new Rect(445+n*131,211,125,150);
+ Rect Pay=>Selling?new Rect(1036,580,177,53):new Rect(894,557,305,60);
+ Rect Quantity(int sign)=>Selling?new Rect(sign<0?866:967,590,42,37):new Rect(sign<0?895:1142,453,55,44);
  Rect Collect=>new Rect(449,556,374,55);
- Rect SheetButton=>new Rect(702,488,124,42);
- void ResetTrade(){side=lot=sheet=0;amount=1;receipt=-1;salePending=false;tradeLock=0;}
- void Market(){
-  lots.Clear();
-  if(side==0)foreach(int id in new[]{14,13,15})lots.Add(new Lot(id,99,"보급품"));
-  if(side==1)for(int i=0;i<r.stash.Length;i++)if(r.Stocked(i))lots.Add(new Lot(i,r.stash[i],"창고"));
-  if(side==2)foreach(var a in r.gear.items){
-   lots.Add(new Lot(a.id,a.qty,a.issued?"지급품":a.zone>=B.Zone.Weapon?"착용 중":"소지품",a,r.gear));
-   if(a.Loaded)foreach(var b in a.inner.items)lots.Add(new Lot(b.id,b.qty,"안쪽 가방",b,a.inner));
-  }
-  if(side==2)lots.Sort((x,y)=>x.item.issued.CompareTo(y.item.issued));
-  sheet=Clamp(sheet,0,Max(0,(lots.Count-1)/12));lot=Clamp(lot,sheet*12,Max(sheet*12,lots.Count-1));
- }
- int Quote(int id)=>side==0?r.Cost(id):B.Book[id].price;
- string Warning(Lot l)=>l.item==null?null:StorageIssue(l.item);
- bool Protect(Lot l)=>side!=0&&(r.Need(l.id)||r.Wanted(l.id)!=""||l.item!=null&&l.item.zone>=B.Zone.Weapon);
+ Rect Counter=>new Rect(645,547,579,100);
+ void ResetTrade(){tradeLock=0;SetSide(0);}
+ void SetSide(int n){Unselect();innerBag=null;lastTap=null;side=n;lot=0;receipt=-1;alertUntil=0;}
+ string SaleIssue(T a)=>a!=null&&(a.Loaded||a.zone==B.Zone.Back&&r.gear.Used(B.Zone.Pack)>0)?"먼저 가방을 비워 주세요.":null;
  void TradeClick(){
-  Market();
-  for(int i=0;i<3;i++)if(TradeTab(i).Contains(mouse)){
-   side=i;lot=sheet=0;amount=1;salePending=false;receipt=-1;alertUntil=0;return;
-  }
-  if(lots.Count==0)return;
-  if(side!=0&&lots.Count>12&&SheetButton.Contains(mouse)){sheet=(sheet+1)%((lots.Count+11)/12);lot=12*sheet;amount=1;salePending=false;return;}
-  for(int j=sheet*12;j<Min(lots.Count,12*(sheet+1));j++)if(TradeSlot(j%12).Contains(mouse)){
-   lot=j;amount=1;salePending=false;alertUntil=0;return;
-  }
-  var l=lots[lot];
-  if(side==0&&receipt>=0&&Collect.Contains(mouse)){
+  for(int i=0;i<2;i++)if(TradeTab(i).Contains(mouse)){SetSide(i);return;}
+  if(Selling){CounterClick();return;}
+  for(int j=0;j<3;j++)if(TradeSlot(j).Contains(mouse)){lot=j;amount=1;alertUntil=0;return;}
+  if(receipt>=0&&Collect.Contains(mouse)){
    if(r.Withdraw(receipt)){Notice("가방에 넣었습니다.   ·   휴대 "+r.gear.Count(receipt)+"개");if(!r.Stocked(receipt))receipt=-1;}
    else Notice("가방에 자리가 없어 창고에 보관했습니다.");return;
   }
+  if(Adjust(99)||!Pay.Contains(mouse)||Time.unscaledTime<tradeLock)return;
+  int id=supplies[lot],price=r.Cost(id)*amount;
+  if(!r.Buy(id,amount)){Notice("달러가 부족합니다.");return;}
+  receipt=id;FinishTransaction(id,-price);
+ }
+ bool Adjust(int limit){
   for(int sign=-1;sign<=1;sign+=2)if(Quantity(sign).Contains(mouse)){
-   amount=Clamp(amount+sign,1,Min(99,l.count));salePending=false;return;
+   amount=Clamp(amount+sign,1,Min(99,limit));salePending=false;return true;
   }
-  if(!Pay.Contains(mouse)||Time.unscaledTime<tradeLock)return;
-  if(Warning(l)!=null){Notice(Warning(l));return;}
-  if(Protect(l)&&!salePending){salePending=true;Notice("착용 장비 또는 시설 납품 물품입니다. 다시 눌러 판매를 확정하세요.");return;}
-  int price=Quote(l.id)*amount;
-  bool ok=side==0?r.Buy(l.id,amount):side==1?r.Sell(l.id,amount):r.SellCarried(l.item,l.bag,amount);
-  if(!ok){Notice(price>r.dollars&&side==0?"달러가 부족합니다.":"거래할 수 없습니다.");return;}
+  return false;
+ }
+ void FinishTransaction(int id,int price){
   tradeLock=Time.unscaledTime+.4f;
-  receipt=side==0?l.id:-1;
-  Notice(B.Book[l.id].name+" × "+amount+(side==0?"   창고에 보관    − $ ":"   판매 완료    + $ ")+price);
-  amount=1;salePending=false;Sound("cloth",.42f);
+  Notice(B.Book[id].name+" × "+amount+(price<0?"   창고에 보관    − $ ":"   판매 완료    + $ ")+Abs(price));
+  Unselect();Sound("cloth",.42f);
+ }
+ int SellId=>selectedItem?.id??chosenBank;
+ int Available=>selectedItem?.qty??(chosenBank>=0?r.stash[chosenBank]:0);
+ string NeedFor(int id)=>r.Need(id)?"발전기":r.Wanted(id);
+ void CounterClick(){
+  int id=SellId;
+  if(id<0||Available<1||Adjust(Available)||!Pay.Contains(mouse)||Time.unscaledTime<tradeLock)return;
+  var a=selectedItem;
+  if(SaleIssue(a)!=null){Notice(SaleIssue(a));return;}
+  if(!salePending&&(NeedFor(id)!=""||a!=null&&a.zone>=B.Zone.Weapon)){
+   salePending=true;Notice("착용 장비 또는 납품용 재료입니다. 다시 눌러 확정하세요.");return;
+  }
+  int price=(a==null?B.Book[id].price:Raid.Resale(a))*amount;
+  if(a==null?r.Sell(id,amount):r.SellCarried(a,Nested(a)?Inside:r.gear,amount)){
+   if(a!=null&&a==innerBag)innerBag=null;
+   FinishTransaction(id,price);
+  }else Notice("수량과 보유 위치를 다시 확인하세요.");
+ }
+ void DrawCounter(int hover){
+  Surface(Counter,0,12);
+  var a=selectedItem??Under(mouse);int id=SellId;
+  bool picked=id>=0;
+  if(picked)a=selectedItem;else id=a?.id??hover;
+  if(id<0){
+   Emblem(0,670,560,72);Caption(766,562,428,"랜달의 매입대",20,gold);
+   Caption(766,600,443,"장비 · 가방 · 창고에서 판매할 물건을 끌어 놓으세요.",15,paper);return;
+  }
+  int unit=a==null?B.Book[id].price:Raid.Resale(a);
+  DrawArt(B.Book[id].picture,new Rect(660,558,84,35));
+  Caption(753,555,221,B.Book[id].name+"  × "+(a?.qty??r.stash[id]),17,ivory);
+  string where=a==null?"창고":a.issued?"지급품":Nested(a)?"안쪽 배낭":a.zone>=B.Zone.Weapon?"착용 중":"가방";
+  Caption(660,595,200,where+"    개당 $ "+unit,15,silver);
+  if(!picked){Caption(871,595,320,"여기로 끌어 놓거나 클릭해 선택",15,paper);return;}
+  Control(Quantity(-1),"−",0,amount>1);Text(908,592,59,amount.ToString(),16,paper);Control(Quantity(1),"+",0,amount<Min(99,Available));
+  string need=NeedFor(id);
+  Caption(962,546,249,SaleIssue(a)??(need!=""?need+" 납품용":"판매 후 $ "+(r.dollars+unit*amount)),13,gold,TextAnchor.MiddleRight);
+  Control(Pay,(salePending?"확정":"판매")+"   $ "+unit*amount,1,SaleIssue(a)==null&&Time.unscaledTime>=tradeLock);
+  int other=Under(mouse)?.id??hover;
+  if(other>=0&&other!=id&&!dragging)Hint(B.Book[other].name,mouse.x,mouse.y-55,183);
  }
  void DrawTrade(){
-  Market();
   Surface(new Rect(43,115,375,521),0,19);
   Pic("Workshop",51,124,359,500);Box(51,124,359,500,new Color(.04f,.06f,.05f,.43f));
   Pic("Randall",-48,179,549,366,2,2,0);
   Surface(new Rect(53,534,355,90),3);
   Surface(new Rect(84,508,162,43),2);Label(84,514,162,"보급관 랜달",18,night);
-  Text(59,566,341,side==0?"“급할 땐 붕대 한 장이 목숨값이지.”":"“제값은 쳐주지. 뭘 가져왔나?”",16,paper);
-  for(int i=0;i<3;i++)Control(TradeTab(i),i==0?"구매":i==1?"창고 판매":"장비 판매",side==i?2:0);
+  Text(59,566,341,"“급할 땐 붕대 한 장이 목숨값이지.”",16,paper);
+  Caption(445,135,367,"보급품",22,ivory);
   Surface(new Rect(862,116,365,521),3,22);
-  if(lots.Count==0){Text(443,320,387,"판매할 물품이 없습니다.",18,silver);return;}
-  for(int j=12*sheet;j<Min(lots.Count,12*(sheet+1));j++){
-   var entry=lots[j];var b=TradeSlot(j%12);
-   Surface(b,3);DrawArt(B.Book[entry.id].picture,Inset(b,14));
+  for(int j=0;j<3;j++){
+   var b=TradeSlot(j);int key=supplies[j];
+   Surface(b,3);DrawArt(B.Book[key].picture,Inset(b,14));
    Fill(new Rect(b.x+3,b.yMax-24,b.width-6,21),ink);
-   Text(b.x,b.yMax-29,b.width,side==0?"$ "+Quote(entry.id):entry.origin+(entry.count>1?" ×"+entry.count:""),13,ivory);
+   Text(b.x,b.yMax-29,b.width,"$ "+r.Cost(key),13,ivory);
+   Text(b.x-3,b.yMax+4,b.width+6,B.Book[key].name,14,paper);
    if(j==lot||b.Contains(mouse))Rim(Inset(b,2),j==lot?gold:ivory,2);
   }
-  if(lots.Count>12)Control(SheetButton,(sheet+1)+" / "+((lots.Count+11)/12)+"  ›");
-  if(side==0&&receipt>=0){Emblem(11,448,415,50);Caption(510,427,320,B.Book[receipt].name+"   창고 "+r.stash[receipt]+"개",16,paper);Control(Collect,"가방에 넣기   ·   1개",2);}
-  var l=lots[lot];var info=B.Book[l.id];int price=amount*Quote(l.id);
+  if(receipt>=0){Emblem(11,448,415,50);Caption(510,427,320,B.Book[receipt].name+"   창고 "+r.stash[receipt]+"개",16,paper);Control(Collect,"가방에 넣기   ·   1개",2);}
+  int id=supplies[lot];var info=B.Book[id];int price=amount*r.Cost(id);
   DrawArt(info.picture,new Rect(918,144,251,128));
-  Text(875,286,340,info.name,23,paper);
-  Text(870,332,350,info.detail,15,silver);
-  Text(875,372,340,"창고 "+r.stash[l.id]+"    /    휴대 "+r.gear.Count(l.id)+"    /    개당 $ "+Quote(l.id),15,gold);
-  string wanted=r.Need(l.id)?"발전기":r.Wanted(l.id);
-  Text(875,406,340,Warning(l)??(wanted!=""?wanted+" 납품 재료":l.origin),14,Warning(l)!=null?red:mint);
-  Control(Quantity(-1),"−",0,amount>1);Text(958,458,176,amount.ToString(),21,paper);Control(Quantity(1),"+",0,amount<Min(99,l.count));
-  int after=r.dollars+(side==0?-price:price);
+  Text(875,286,340,info.name,23,paper);Text(870,332,350,info.detail,15,silver);
+  Text(875,372,340,"창고 "+r.stash[id]+"    /    휴대 "+r.gear.Count(id)+"    /    개당 $ "+r.Cost(id),15,gold);
+  Control(Quantity(-1),"−",0,amount>1);Text(958,458,176,amount.ToString(),21,paper);Control(Quantity(1),"+",0,amount<99);
+  int after=r.dollars-price;
   Text(875,512,340,after<0?"$ "+(-after)+" 부족":"거래 후 잔액   $ "+after,16,after<0?red:ivory);
-  Control(Pay,Warning(l)!=null?"판매 불가":(side==0?"구매":salePending?"판매 확정":"판매")+"    $ "+price,1,after>=0&&Warning(l)==null&&Time.unscaledTime>=tradeLock,20);
+  Control(Pay,"구매    $ "+price,1,after>=0&&Time.unscaledTime>=tradeLock,20);
  }
 }

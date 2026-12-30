@@ -3,8 +3,11 @@ public partial class Floodline{
  bool askLeave,quitAfter;
  Rect KeepRun=>new Rect(426,403,195,46);
  Rect LeaveRun=>new Rect(659,403,195,46);
- bool HasRisk=>!results&&(r.cash>0||r.inspected);
+ void OnApplicationQuit(){if(!qa&&home)r?.SaveHome();}
+ void OnApplicationFocus(bool focus){if(!qa&&!focus&&home)r?.SaveHome();}
+ bool HasRisk=>!home&&!results&&(r.cash>0||r.inspected);
  void RequestExit(bool quit){
+  if(home)r.SaveHome();
   if(HasRisk){askLeave=true;quitAfter=quit;return;}
   if(quit)Application.Quit();else ResetRun();
  }

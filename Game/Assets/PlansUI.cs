@@ -39,7 +39,7 @@ public partial class Floodline {
   if(routeMenu){
    if(!Dispatch.Contains(mouse)||!r.AtCamp||results)return;
    if(!r.Unlocked(planZone)){routeMenu=false;planId=planZone*6;planZone--;return;}
-   if(r.Choose(planZone)){home=false;r.pace=r.stride=0;r.face=1;OpenBag(false);}else Notice("바닥 물품을 회수하고 진행 중인 동작을 마치세요.");
+   if(r.Choose(planZone)){r.BeginRaid();home=false;r.pace=r.stride=0;r.face=1;OpenBag(false);}else Notice("바닥 물품을 회수하고 진행 중인 동작을 마치세요.");
    return;
   }
   for(int i=0;i<6;i++)if(FacilityButton(i).Contains(mouse)){
@@ -79,7 +79,7 @@ public partial class Floodline {
   Caption(50,464,385,z==0?"주요 반출품   ·   판스프링 / 인증 칩 포함":"주요 반출품",15,silver);
   for(int i=0;i<6;i++)Item(Raid.Finds[z,i],50+i*63,503,52);
   Surface(new Rect(50,577,388,49),3);
-  Text(50,584,388,"보유 토큰    "+r.tokens,16,gold);
+  Emblem(8,150,584,34);Text(183,584,155,"보유 토큰    "+r.tokens,16,gold);
   Emblem(new[]{12,13,2,15,14,8}[z],746,178,37);Caption(472,181,261,"아지트 시설     "+r.BuildCount+" / 36",20,ivory);
   for(int i=0;i<6;i++){
    int n=z*6+i+1;Rect b=FacilityButton(i);

@@ -17,3 +17,4 @@ v0.9 Workshop and Signal original generated artwork (OpenAI image generation). f
 Floodline 0.11 - Original synthetic Korean overseer dialogue generated with OpenAI Sound. Original Platform and Grades artwork generated with OpenAI image generation. These assets are separate from third-party open-source libraries.
 Nanum Gothic Bold (NHN Corporation) - SIL Open Font License 1.1. See NanumGothic-OFL.txt. https://github.com/google/fonts/tree/main/ofl/nanumgothic
 Floodline 0.12 - Randall, generator, enamel interface textures and station icon atlas generated with OpenAI image generation. Nanum Gothic Bold remains under SIL OFL.
+Floodline 0.12.1 - Currency atlas generated with OpenAI image generation. Knot-inspired in-game tokens and illustrated fictional dollar notes.
