@@ -100,12 +100,16 @@ public partial class Floodline {
  int StageIcon(int id)=>r.Built(id)?0:r.CanInstall(id)?1:
   id==1||r.Ready(id)&&(id%6!=0||r.Completed(id/6-1))?2:3;
  string NodeStatus(int id){
-  switch(StageIcon(id)){
-   case 0:return "가동 중";
-   case 1:return "설치 가능";
-   case 2:return id>1&&r.paid[id]>=Raid.Plans[id].count?"납품 완료":"준비 중";
-   default:return r.Ready(id)?"임무 필요":"선행 필요";
-  }
+  if(r.Built(id))return "가동 중";
+  if(r.CanInstall(id))return "설치 가능";
+  if(id==1)return !r.report?"조사 필요":r.copper<2||r.coil<1?"납품 필요":"토큰 부족";
+  if(!r.Ready(id))return "선행 필요";
+  if(id%6==0&&!r.Completed(id/6-1))return "임무 필요";
+  var p=Raid.Plans[id];
+  int need=p.count-r.paid[id];
+  if(need>0)return r.stash[p.part]>=need?"납품 가능":r.Stocked(p.part)?"일부 납품":"재료 부족";
+  bool cash=r.dollars<Raid.Labor(id);
+  return r.tokens<p.price?(cash?"비용 부족":"토큰 부족"):cash?"시공비 부족":"설치 대기";
  }
  void Node(int id,Rect b,bool extra=false){
   int icon=StageIcon(id);bool selected=id==planId;
@@ -226,29 +230,33 @@ public partial class Floodline {
    Badge(r.Built(parent)?0:3,slot.x,slot.y+10,w);
    Caption(slot.x+w+3,slot.y+5,slot.width-w,(cross?"ACT "+((parent-1)/6+1)+"  ":"")+Raid.Plans[parent].name+(cross?" ›":""),terms.Length>3?11:cross?13:15,r.Built(parent)?jade:amber);
   }
-  if(terms.Length>1)Caption(826,256,218,p.requires.Contains("|")?"선행 시설 중 하나 필요":"선행 시설 모두 필요",12,silver);
+  Caption(826,253,250,built||ready?"선행 조건 충족":p.requires.Contains("|")?"선행 시설 중 하나 필요":"선행 시설 가동 필요",13,built||ready?jade:silver);
   if(id%6!=0&&!built){
    int missing=0;
-   foreach(string s in terms)if(!r.Built(int.Parse(s))){missing=int.Parse(s);break;}
+   if(!ready)foreach(string s in terms)if(!r.Built(int.Parse(s))){missing=int.Parse(s);break;}
    string reason=missing>0?"ACT "+((missing-1)/6+1)+"  "+Raid.Areas[(missing-1)/6]+" "+Raid.Plans[missing].name+" "+(r.paid[missing]>=Raid.Plans[missing].count?"납품 완료 · 설치 필요":"가동 필요"):
-    r.paid[id]<p.count?"재료 납품 필요":r.CanInstall(id)?"설치 가능":"납품 완료 · 비용 확인";
+    r.paid[id]<p.count?(r.stash[p.part]>=p.count-r.paid[id]?"재료 확보  ·  납품 가능":NodeStatus(id)):r.CanInstall(id)?"재료 납품 완료  ·  설치 가능":"재료 납품 완료  ·  "+NodeStatus(id);
    Caption(826,334,390,reason,15,r.CanInstall(id)?jade:gold);
   }
   if(id%6==0)Caption(826,334,390,Raid.Missions[z]+(r.Completed(z)?"    완료":z==0?"   ·   세 번째 가방":"   ·   동쪽 단말기 조사 후 반출"),15,r.Completed(z)?jade:gold);
   Box(826,384,385,1,seam);
   Item(p.part,827,402,69);
-  Caption(915,404,293,Loadout.Book[p.part].name+"    "+r.paid[id]+" / "+p.count,18,ivory);
-  Caption(915,441,293,"창고 "+r.stash[p.part]+"개   ·   부족 "+Mathf.Max(0,p.count-r.paid[id]-r.stash[p.part])+"개",15,silver);
+  Caption(915,404,293,Loadout.Book[p.part].name+"   납품  "+r.paid[id]+" / "+p.count,18,ivory);
+  int shortage=Mathf.Max(0,p.count-r.paid[id]-r.stash[p.part]);
+  Caption(915,441,293,"창고 "+r.stash[p.part]+"개   ·   "+(shortage>0?shortage+"개 부족":r.paid[id]>=p.count?"납품 완료":"수량 충족"),15,shortage>0?amber:jade);
   string sources="";
-  for(int a=0;a<6;a++)for(int j=0;j<6;j++)if(Raid.Finds[a,j]==p.part||a==0&&(p.part==16||p.part==5)){
+  for(int a=0;a<6;a++)for(int j=0;j<6;j++)if(Raid.Finds[a,j]==p.part||j==0&&(a==4&&p.part==3||a==5&&p.part==18)||a==0&&(p.part==16||p.part==5)){
    sources+=(sources==""?"":" · ")+Raid.Areas[a];break;
   }
   Caption(826,482,395,"수급   /   "+sources,14,silver);
   if(built)Caption(826,526,380,"가동 중   ·   이동 무료",17,jade);
   else{
    int cost=Raid.Labor(id);
-   Caption(826,526,165,"토큰   "+r.tokens+" / "+p.price,16,r.tokens>=p.price?jade:amber);
-   Caption(990,526,229,"시공   $ "+cost.ToString("N0")+(r.dollars<cost?"   (부족 "+(cost-r.dollars)+")":""),16,r.dollars>=cost?jade:amber);
+   Emblem(8,825,524,32);Emblem(7,1012,520,42);
+   Caption(864,520,147,r.tokens+" / "+p.price,16,r.tokens>=p.price?jade:amber);
+   Caption(1056,520,166,r.dollars.ToString("N0")+" / "+cost.ToString("N0"),16,r.dollars>=cost?jade:amber);
+   Caption(864,543,147,r.tokens>=p.price?"토큰 충족":"토큰 "+(p.price-r.tokens)+"개 부족",13,r.tokens>=p.price?jade:amber);
+   Caption(1056,543,166,r.dollars>=cost?"시공비 충족":"시공비 $"+(cost-r.dollars)+" 부족",13,r.dollars>=cost?jade:amber);
   }
   Plate(Donate,r.paid[id]>=p.count?"납품 완료":"재료 납품",home&&ready&&r.paid[id]<p.count&&r.Stocked(p.part));
   Plate(BuildButton,built?"건물 이동":r.WingCount(wingId)>0?"구역 업그레이드":"건물 설치",home&&r.CanInstall(id));

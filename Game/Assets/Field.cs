@@ -2,6 +2,24 @@ using UnityEngine;
 using static UnityEngine.Mathf;
 using State=Raid.State;
 public partial class Floodline{
+ bool SkyDock=>r.Deep&&r.district==4;
+ void DrawDock(float scroll,float floorScroll){
+  var tex=art["SkyDock"];
+  const float height=742,top=-14;
+  float width=height*tex.width/tex.height;
+  float left=-Mathf.Clamp(scroll,15,width-1295);
+  Pic("SkyDock",left,top,width,height);
+  // Split on the brass floor inlay. The foreground moves at foot speed.
+  if(floorScroll<0)return;
+  const float split=604;
+  float section=width*.86f;
+  for(int i=0;i<3;i++){
+   float x=i*section-floorScroll-23;
+   if(x>1280||x+section<0)continue;
+   GUI.DrawTextureWithTexCoords(new Rect(x,split,section,top+height-split),tex,
+    new Rect(i%2==0?.07f:.93f,0,i%2==0?.86f:-.86f,(top+height-split)/height));
+  }
+ }
  void GroundStrip(float span){
   bool zone=r.district>0&&!r.Hall,turbine=r.district==0&&r.plant;
   int cols=zone?2:1,rows=zone?3:1,frame=zone?r.district-1:0;
@@ -65,13 +83,14 @@ public partial class Floodline{
   }
   if(r.won){DepartureFilm(basis);GUI.matrix=Matrix4x4.identity;return;}
   float span=WorldSpan;
-  if(r.Deep)Pic("DeepZones",-15-r.cam*.27f,r.district<4?-36:-6,1690,r.district<4?760:808,2,2,r.district-2);
+  if(SkyDock)DrawDock(15+r.cam*.27f,r.cam/span);
+  else if(r.Deep)Pic("DeepZones",-15-r.cam*.27f,r.district<4?-36:-6,1690,r.district<4?760:808,2,2,r.district-2);
   else if(r.Hall)Pic("TollHall",-15-r.cam*.27f,-8,1690,736);
   else if(r.district>0)Pic("Districts",-15-r.cam*.27f,r.district==4?-30:-17,1690,750,2,3,r.district-1);
   else if(r.plant)Pic("Turbine",-15-r.cam*.28f,-8,1710,795);
   else Pic("forest",-15-r.cam*.27f,-8,1690,736);
   GUI.matrix=GUI.matrix*Matrix4x4.TRS(new Vector3(0,Ground*(1-1/span)),Quaternion.identity,Vector3.one/span);
-  GroundStrip(span);
+  if(!SkyDock)GroundStrip(span);
   if(r.district>0){
    float gx=Raid.Exit-r.cam;
    Pic("EvacGate",gx-92,Ground-205,184,211);

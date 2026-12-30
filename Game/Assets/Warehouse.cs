@@ -25,7 +25,7 @@ public partial class Floodline{
  int filter,allPage;
  static readonly string[] categories={"전체","장비","소모품","부품","기타","자동 정리"};
  Rect CategoryTab(int i)=>new Rect(646+90*i,106,i==5?126:87,40);
- int Category(int id)=>B.Book[id].Wearable?1:id>=13&&id<=15?2:B.Book[id].type.StartsWith("환금")?4:3;
+ int Category(int id)=>B.Book[id].Wearable?1:id>=13&&id<=15?2:B.Book[id].SaleOnly?4:3;
  void SetCategory(int i){
   if(!r.CanEdit)return;
   if(filter==0)allPage=stashPage;

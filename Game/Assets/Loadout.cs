@@ -15,6 +15,7 @@ public sealed class Loadout {
   public int Rank=>price>=950?4:price>=600?3:price>=300?2:price>=100?1:0;
   public string Grade=>Rank switch{4=>"전설",3=>"영웅",2=>"희귀",1=>"고급",_=>"일반"};
   public int Cells=>w*h;
+  public bool SaleOnly=>type.StartsWith("환금");
   public bool Wearable=>slot>=Zone.Weapon;
  }
  public static readonly Spec[] Book={
@@ -36,8 +37,8 @@ public sealed class Loadout {
   new Spec("압박 붕대","Relic4",1,1,30,"의약품","정지 상태로 2초 동안 출혈을 막는다."),
   new Spec("판스프링","Part0",1,1,75,"공방 부품","수동공방과 총몸선반의 소재다."),
   new Spec("냉각판","Part1",2,1,520,"산업 부품","냉각탑과 전력분배기에 쓰인다."),
-  new Spec("렌즈","Part2",2,1,720,"광학 부품","상층 광학 장비의 핵심 소재다."),
-  new Spec("위상핵","Part3",3,1,950,"도시 동력","중심부 송전망의 전원이다."),
+  new Spec("정밀 렌즈","Tech0",2,1,720,"광학 부품","광학병기대와 망막공방에 납품한다."),
+  new Spec("위상핵","Tech1",3,1,950,"도시 동력","중심부 송전망의 전원이다."),
   new Spec("경비용 군도","Grade0",2,1,210,"군도","공격 40 · 리치 166 · 회피 기력 24",Zone.Weapon),
   new Spec("자광 절단검","Grade1",3,1,810,"대검","공격 54 · 리치 188 · 회피 기력 30",Zone.Weapon),
   new Spec("여명 집행검","Grade2",3,1,1480,"대검","공격 62 · 리치 188 · 회피 기력 30",Zone.Weapon),
@@ -76,7 +77,9 @@ public sealed class Loadout {
   new Spec("환승선 경비모","HelmT2",2,2,165,"투구","장착 시 피해 감소 +2.",Zone.Head),
   new Spec("제련공 방호면","HelmT3",2,2,340,"투구","장착 시 피해 감소 +3.",Zone.Head),
   new Spec("백익 전투모","HelmT4",2,2,650,"투구","장착 시 피해 감소 +4.",Zone.Head),
-  new Spec("중추 감시관 투구","HelmT5",2,2,970,"투구","장착 시 피해 감소 +5.",Zone.Head)
+  new Spec("중추 감시관 투구","HelmT5",2,2,970,"투구","장착 시 피해 감소 +5.",Zone.Head),
+  new Spec("광학 위장 모듈","Tech2",2,1,440,"광학 부품","상층 위장막에 납품하는 광학 방출기."),
+  new Spec("신경 처리판","Tech3",1,1,530,"전자 부품","중심부 신경동기화실에 납품하는 처리 기판.")
  };
  public sealed class Thing {
   public readonly int id;

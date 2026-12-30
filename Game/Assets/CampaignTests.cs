@@ -34,7 +34,7 @@ public partial class Floodline{
     Must(game.active==cache&&cache.opened,"search");
     for(int i=0;i<cache.items.Length;i++){
      int part=cache.items[i];
-     if(part<0||Loadout.Book[part].Wearable||part>=33)continue;
+     if(part<0||Loadout.Book[part].Wearable||Loadout.Book[part].SaleOnly)continue;
      if(z>0&&part!=Raid.Plans[id].part)continue;
      if(!game.Pick(i)){game.gear.Sort();Must(game.Pick(i),"capacity");}
      Must(cache.items[i]<0&&game.left==0,"instant-transfer");
@@ -159,6 +159,19 @@ public partial class Floodline{
   bool jumped=planId==8&&planZone==1;r.tokens++;
   bool installed=r.Install(8,r.yard[0]);
   Debug.Log("CHECK miner-unlocked "+(jumped&&installed&&r.Ready(15)&&StageIcon(15)==2?"PASS":"FAIL"));
+  bool distinct=true;
+  for(int k=1;k<=36;k++)distinct&=!Loadout.Book[Raid.Plans[k].part].SaleOnly;
+  Debug.Log("CHECK sale-only-separated "+(distinct&&Loadout.Book[49].SaleOnly?"PASS":"FAIL"));
+  planId=15;planZone=2;r.stash[1]=4;r.tokens=1;r.dollars=500;
+  bool stages=NodeStatus(15)=="납품 가능";
+  if(show)yield return Shot(1620);
+  r.paid[15]=2;stages&=NodeStatus(15)=="토큰 부족";
+  if(show)yield return Shot(1621);
+  r.dollars=0;stages&=NodeStatus(15)=="비용 부족";
+  r.tokens=6;stages&=NodeStatus(15)=="시공비 부족";
+  r.dollars=180;stages&=NodeStatus(15)=="설치 가능";
+  Debug.Log("CHECK build-states "+(stages?"PASS":"FAIL"));
+  r=new Raid(0);r.Load(true,testKey);
   Visit(1);Interact(StationTab.center,true,false,false,false);
   Debug.Log("CHECK inventory-workshop "+(planning&&depot&&!routeMenu?"PASS":"FAIL"));
   Visit(3);bool selectable=true;

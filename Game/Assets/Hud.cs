@@ -107,7 +107,8 @@ public partial class Floodline{
   float t=arrival;
   GUI.matrix=basis;
   float left=-95-74*t;
-  if(r.Deep)Pic("DeepZones",left,-32,1680,784,2,2,r.district-2);
+  if(SkyDock)DrawDock(-left,-1);
+  else if(r.Deep)Pic("DeepZones",left,-32,1680,784,2,2,r.district-2);
   else if(r.Hall)Pic("TollHall",left,-8,1680,736);
   else if(r.district>0)Pic("Districts",left,-17,1680,750,2,3,r.district-1);
   else Pic(r.plant?"Turbine":"forest",left,-8,1680,736);

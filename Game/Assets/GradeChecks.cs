@@ -87,7 +87,7 @@ public partial class Floodline{
       if(item<0)continue;
       if(Loadout.Book[item].slot==Z.Back)count++;
       if(item==40||item==41)big++;
-      if(item>=42)value+=Loadout.Book[item].price;
+      if(Loadout.Book[item].SaleOnly)value+=Loadout.Book[item].price;
      }
      if(count==0)missing++;
     }

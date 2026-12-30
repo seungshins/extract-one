@@ -84,7 +84,7 @@ public partial class Floodline {
   var data=B.Book[key];
   Caption(646,544,354,data.Grade+"   "+data.name+"   × "+(a?.qty??r.stash[key]),17,quality[data.Rank]);
   Caption(1000,544,220,a?.issued==true?"지급품   $ "+Raid.Resale(a):"개당 $ "+data.price,16,gold,TextAnchor.MiddleRight);
-  Caption(646,574,230,a?.issued==true?"지급품  ·  소액 판매 가능":data.detail,13,silver);
+  Caption(646,574,230,a?.issued==true?"지급품  ·  소액 판매 가능":data.SaleOnly?"환금 전용  ·  시설 납품 없음":data.detail,13,silver);
   if(selectedItem!=null){
    if(CanTurn(a))ButtonSkin(TurnButton,"회전 "+Key(18)+"/"+Key(19));
    if(a.zone<Z.Weapon&&a.Info.slot==Z.Back)ButtonSkin(InnerOpen,"가방 열기");
@@ -192,6 +192,7 @@ public partial class Floodline {
    GUI.matrix=basis;return;
   }
   int part=key.StartsWith("Part")?key[4]-48:-1;if(part>=0)key="Components";
+  if(key.StartsWith("Tech")){part=key[4]-48;key="TechParts";}
   var texture=art[key];float w=texture.width,h=texture.height;
   float factor=Min((turn?box.height:box.width)/w,(turn?box.width:box.height)/h);
   var old=GUI.matrix;

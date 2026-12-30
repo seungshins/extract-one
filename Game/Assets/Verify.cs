@@ -176,6 +176,11 @@ public partial class Floodline{
     if(z>=2){
      r.plant=true;r.index=2;r.x=1810;r.foe=1935;r.cam=1310;r.life=r.MaxLife;k=default;Step(23);
      yield return Shot(1410+z);
+     if(z==4){
+      Check("sky-dock-native",art["SkyDock"].width>1800&&art["SkyDock"].height<900&&SkyDock);
+      r.cam=0;r.x=285;yield return Shot(1610);
+      r.cam=1390;r.x=2440;yield return Shot(1611);
+     }
     }
    }
    ResetRun();home=true;Visit(1);r.gear.items.Clear();

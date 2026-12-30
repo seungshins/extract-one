@@ -36,12 +36,12 @@ public sealed partial class Raid {
   new("광학병기대","24+13",9,18,2,"근접 공격력 +8"),
   new("망막공방","24+20",9,18,1,"패링 허용 +0.04초"),
   new("전력분배기","24+8",9,17,3,"귀환 보상 +2 토큰"),
-  new("위장막","24+17",10,18,2,"순찰 감지 거리 감소"),
+  new("위장막","24+17",10,59,2,"순찰 감지 거리 감소"),
   new("기계정비소","24+19",10,4,3,"피해 감소 +4"),
   new("공중선착장","25|26|27|28|29",12,1,4,"중심부 출격"),
   new("위상가공대","30",12,19,1,"근접 공격력 +10"),
   new("군집제어기","30+29",13,19,2,"수색 시간 15% 단축"),
-  new("신경동기화실","30+26",13,18,3,"반격 피해 +20"),
+  new("신경동기화실","30+26",13,60,3,"반격 피해 +20"),
   new("열회수기","30+25",14,17,4,"기력 회복 +8"),
   new("도시관제실","31",15,3,4,"탈출 시간 1초 단축"),
   new("광역송전망","35",18,19,3,"귀환 보상 +5 토큰")
@@ -54,7 +54,7 @@ public sealed partial class Raid {
   {"대합실","폐승강장","정비선","화물선로"},{"용접동","조립선","제련실","동력로"},
   {"공중 정원","연결 교량","관제동","선착장"},{"서버 회랑","제어실","중앙 코어","송전탑"}};
  public static readonly int[,] Finds={
-  {0,6,1,8,2,0},{16,6,1,2,3,5},{4,6,3,1,4,2},{17,6,4,17,2,1},{18,3,17,4,18,1},{19,18,3,17,19,5}};
+  {0,6,1,8,2,0},{16,6,1,2,3,5},{4,6,3,1,4,2},{17,6,4,17,2,1},{18,59,17,4,18,1},{19,60,3,17,19,5}};
  public int district,missions;
  public readonly int[] paid=new int[37];
  readonly bool[] made=new bool[37];
@@ -208,6 +208,8 @@ public sealed partial class Raid {
    if(district==0&&i==0)b=roll>=20&&roll<30?4:15;
    if(district==0&&i==1)b=roll<8?8:7;
    var box=new Cache(cover[i]-138,false,Finds[district,i*2],b);
+   // Retain the previous optical drops alongside the new specialist boards.
+   if(i==0&&district>=4)box.Put(district==4?3:18,0,0,false,false);
    if(district==0)box.Put(i==0?6:i==1?16:5,0,0,false,false);
    caches.Add(box);
   }
