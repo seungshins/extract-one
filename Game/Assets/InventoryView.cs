@@ -62,9 +62,9 @@ public partial class Floodline {
  }
  void Vault(){
   ArrangeStash();Emblem(1,645,107,38);
-  Caption(694,108,315,"폐역 창고    12 × 8",19,ivory);
-  Caption(1015,108,204,"$ "+r.total.ToString("N0"),18,gold,TextAnchor.MiddleRight);
-  if(pageCount>1)ButtonSkin(PageButton,(stashPage+1)+" / "+pageCount+" ›");
+  Caption(690,109,157,"폐역 창고  "+pageCount*PageSize+"칸",16,ivory);
+  Caption(1090,109,132,"$ "+r.total.ToString("N0"),16,gold,TextAnchor.MiddleRight);
+  for(int i=0;i<pageCount;i++)Control(PageTab(i),(i+1).ToString(),stashPage==i?2:0,true,15);
   for(int y=0;y<8;y++)for(int x=0;x<12;x++)Surface(new Rect(646+x*48,153+y*48,48,48),3,5);
   int hover=-1;
   for(int id=0;id<bankRects.Length;id++){
@@ -92,10 +92,10 @@ public partial class Floodline {
    if(Nested(a))ButtonSkin(ActionRect(0),"꺼내기");
    else if(data.Wearable)ButtonSkin(ActionRect(0),a.zone>=Z.Weapon?"해제":"장착");
    else if(Usable(a))ButtonSkin(ActionRect(0),"사용");
-   if(!a.issued)ButtonSkin(ActionRect(1),"보관");ButtonSkin(ActionRect(2),confirm==key?"판매 확정":"판매");
+   if(!a.issued)ButtonSkin(ActionRect(1),"보관");ButtonSkin(ActionRect(2),"판매");
   }else if(chosenBank>=0){
    ButtonSkin(ActionRect(0),"반입");if(data.Wearable)ButtonSkin(ActionRect(1),"장착");
-   ButtonSkin(ActionRect(2),confirm==key?"판매 확정":"판매");
+   ButtonSkin(ActionRect(2),"판매");
   }
   if(Under(mouse) is Thing other&&other!=a&&!dragging)Hint(other.Info.name,mouse.x,mouse.y-50,180);
   if(hover>=0&&key!=hover)Hint(B.Book[hover].name,mouse.x,mouse.y-50,178);
@@ -114,7 +114,7 @@ public partial class Floodline {
  string alert="";
  void Notice(string text){alert=text;alertUntil=Time.unscaledTime+1.9f;}
  void Unselect(){
-  splitMax=0;splitBag=null;salePending=false;amount=1;confirm=-1;selectedItem=grab=null;chosenBank=chosenLoot=-1;floating=dragging=false;
+  splitMax=0;splitTarget=splitBag=null;splitCache=null;salePending=false;amount=1;selectedItem=grab=null;chosenBank=chosenLoot=-1;floating=dragging=false;
  }
  void OpenBag(bool on){
   if(!on&&r.active!=null)r.Cancel();
@@ -320,7 +320,7 @@ public partial class Floodline {
   if(key<0){
    Caption(881,430,345,trading?"보급관 랜달":"장비와 소지품",19,ivory);
    Caption(881,477,351,"물품을 가리키면 상세 정보가 표시됩니다.",15,silver);
-   Caption(881,517,350,trading?"창고 물품 선택 후 판매를 두 번 누르세요.":"드래그로 이동   ·   우클릭으로 관리",15,silver);
+   Caption(881,517,350,trading?"판매할 수량을 선택한 뒤 확정하세요.":"드래그로 이동   ·   우클릭으로 관리",15,silver);
    if(!results)Caption(881,573,345,r.AtCamp?"입구에서 창고 물품을 반입할 수 있습니다.":"가방을 열어도 시간은 흐릅니다.",15,amber);
    return;
   }
@@ -340,7 +340,7 @@ public partial class Floodline {
   if(Nested(selection)){ButtonSkin(ActionRect(0),"꺼내기");if(Usable(selection))ButtonSkin(ActionRect(1),"사용");return;}
   if(bank>=0){
    if(r.AtCamp){ButtonSkin(ActionRect(0),"반입");if(data.Wearable)ButtonSkin(ActionRect(1),"바로 장착");
-    ButtonSkin(ActionRect(2),confirm==key?"판매 확정":"판매");if(r.Need(key))Caption(881,542,345,"발전기 납품에 필요한 부품입니다.",14,amber);else if(r.Wanted(key)!="")Caption(881,542,345,r.Wanted(key)+" 납품에 필요한 부품입니다.",14,amber);}
+    ButtonSkin(ActionRect(2),"판매");if(r.Need(key))Caption(881,542,345,"발전기 납품에 필요한 부품입니다.",14,amber);else if(r.Wanted(key)!="")Caption(881,542,345,r.Wanted(key)+" 납품에 필요한 부품입니다.",14,amber);}
    else Caption(881,582,341,"폐역 기지에서 반입할 수 있습니다.",14,silver);
   }else if(loot>=0){ButtonSkin(ActionRect(0),"챙기기");if(data.Wearable)ButtonSkin(ActionRect(1),"바로 장착");}
   else if(selection!=null){
@@ -379,7 +379,7 @@ public partial class Floodline {
   else{
    if(depot||!r.Live||results)Caption(48,667,388,r.bleed?"출혈 중":r.Live?"교전 중":r.AtCamp?"폐역 입구":r.Sector,16,r.Live||r.bleed?red:jade);
    if(Selling)Caption(340,666,600,"물품을 판매대로 끌거나 클릭해 선택   ·   우클릭으로 취소",15,silver,TextAnchor.MiddleCenter);
-   if(!depot)Caption(473,667,360,Wide?"Shift + 드래그  수량 선택   ·   두 번 장착":floating?"좌클릭  놓기    ·    우클릭  취소":Key(18)+" / "+Key(19)+"  회전    ·    더블클릭  열기 / 사용",15,silver,TextAnchor.MiddleCenter);
+   if(!depot)Caption(473,667,360,Wide?"휠  창고 이동   ·   더블클릭  장착 / 반입":floating?"좌클릭  놓기    ·    우클릭  취소":Key(18)+" / "+Key(19)+"  회전    ·    더블클릭  열기 / 사용",15,silver,TextAnchor.MiddleCenter);
    Caption(883,667,340,Key(13)+"  가방 닫기",15,silver,TextAnchor.MiddleRight);
   }
  }

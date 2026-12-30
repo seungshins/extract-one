@@ -35,15 +35,25 @@ public sealed partial class Raid {
  int chain,sequence;
  public int chainLeft=>chain;
  public bool bossBrace=>Captain&&state==State.Wind&&!charging&&t>Timing+.15f&&sequence%3==1&&chain>0;
- public bool charging;
+ public bool charging,slam,lunge;
  public float waveX,waveDir,backstep;
  public bool Wave=>waveDir!=0;
  void BossPlan(bool fast,ref float wind){
   if(!Captain)return;
+  slam=lunge=false;
   if(fast){chain=Max(0,chain-1);follow=chain>0;return;}
   sequence++;
   charging=(Hall||district>=3)&&sequence%3==2;
   chain=charging?0:(life<MaxLife*.6f||sequence%2==0?2:1);
+  if(Deep){
+   charging=false;
+   switch(district){
+    case 2:chain=2;wind=sequence%2==0?.92f:.68f;break;
+    case 3:slam=true;chain=0;wind=1.32f;break;
+    case 4:lunge=true;backstep=.29f;chain=life<MaxLife/2?1:0;wind=.87f;Sound("air",.5f);break;
+    case 5:charging=sequence%2==1;chain=charging?0:2;wind=.76f;break;
+   }
+  }
   follow=chain>0;
   if(charging){
    wind=1.08f;feint=false;backstep=.31f;Sound("air",.54f);
@@ -110,7 +120,7 @@ public sealed partial class Raid {
  int NextPattern=>district>0?(index==2?2:(district+index+route)%3):
   plant?(index==0?1:index==1?0:2):index==0?0:1+(index-1+route)%2;
  void Trigger(){
-  sequence=chain=0;charging=false;waveDir=backstep=0;pattern=NextPattern;
+  sequence=chain=0;charging=slam=lunge=false;waveDir=backstep=0;pattern=NextPattern;
   foe=C+(pattern==0?335:pattern==1?185:15);enemyFace=-1;
   life=MaxLife;
   if(active!=null&&pattern!=0){
@@ -136,7 +146,7 @@ public sealed partial class Raid {
    case 5:follow=!fast;wind=feint?1.08f:.72f;break;
   }
   BossPlan(fast,ref wind);
-  To(State.Wind,fast?.48f:wind);
+  To(State.Wind,fast?(Deep&&district==2?.40f:.48f):wind);
   Sound("sword_draw",fast?.23f:.39f);
  }
  void Strike(){
@@ -144,18 +154,18 @@ public sealed partial class Raid {
    charging=false;waveDir=enemyFace;waveX=foe+enemyFace*45;
    Sound("air",.82f);To(State.Rest,1.24f);return;
   }
-  To(State.Rest,follow?.26f:district==3?1.22f:.89f);
-  if(Range>(district==3?177:158)||step>.055f||(x-foe)*enemyFace<0){Sound("sword_swing",.42f);return;}
+  To(State.Rest,follow?(Deep&&district==2?.18f:.26f):slam?1.65f:district==3?1.22f:.89f);
+  if(Range>(slam?196:district==3?177:158)||step>.055f||(x-foe)*enemyFace<0){Sound("sword_swing",.42f);return;}
   float mid=(x+foe)/2;
   if(guard>0&&exposed<=0){
    parries++;chain=0;follow=false;energy=Min(100,energy+23);guard=0;lockout=0;
    Sound("sword_clash",.77f);Sound("parry_ting",.61f);
    To(State.Open,1.18f);FX("parry",mid,.092f);
-  }else if(blocking&&energy>=22){
-   energy-=22;delay=.64f;blocks++;x=Max(55,x+enemyFace*17);
+  }else if(blocking&&energy>=(slam?44:22)){
+   energy-=slam?44:22;delay=.64f;blocks++;x=Max(55,x+enemyFace*17);
    Sound("guardWood",.61f);FX("block",mid,.041f);
   }else{
-   if(!follow)To(State.Rest,2.15f);Cancel();hp-=38-protection;bleed=true;bleedLeft=20;aidBuffer=heal=0;hit=.36f;buffer=swing=guard=0;
+   if(!follow)To(State.Rest,2.15f);Cancel();hp-=(slam?46:38)-protection;bleed=true;bleedLeft=20;aidBuffer=heal=0;hit=.36f;buffer=swing=guard=0;
    x=Max(55,x+enemyFace*23);Sound("mace_hit",.83f);Sound("cutBody",.48f);
    damaged?.Invoke();FX("hurt",x,.063f);if(hp<=0)Lose();
   }
@@ -270,7 +280,8 @@ public sealed partial class Raid {
     }
     if(!lit&&t<=Timing){lit=true;Sound("chime",.68f);Sound("sword_swing",.27f);}
     if(t>Timing)enemyFace=x<foe?-1:1;
-    if(!charging&&t<.18f&&Range>100)foe+=enemyFace*d*188;
+    if(lunge&&t<.21f&&Range>100)foe+=enemyFace*Min(Range-100,980*d);
+    else if(!charging&&!slam&&t<.18f&&Range>100)foe+=enemyFace*d*188;
     if(t<=0)Strike();break;
    case State.Rest:case State.Open:
     if(t<=0){if(follow&&Range<180)Prepare(true);else To(State.Chase,0);}break;

@@ -4,11 +4,14 @@ public sealed partial class Raid {
  public float crossing;
  public int bonus;
  public bool Hall=>district==1&&plant;
- public bool Gate=>district<=1&&!plant&&state==State.Clear&&x>=Exit-60;
+ public static readonly string[] DeepNames={"폐수력발전소","징수청","야간 차고지","용광로 심부","비공정 부두","중추 심장부"};
+ public static readonly int[] DeepPay={2,8,10,12,14,16};
+ public bool Deep=>plant&&district>=2;
+ public bool Gate=>!plant&&state==State.Clear&&x>=Exit-60;
  public bool WestOpen=>plant?index>0:cash>0;
  public bool Captain=>(plant||district>0)&&index==2&&!hunter;
- public float MaxLife=>Captain?(Hall?214:135+district*12):90+district*4;
- public string Sector=>Hall?index switch{0=>"징수청 입구",1=>"통행 금고",2=>"징수관 집무실",_=>"비상 통로"}:district>0?Rooms[district,index]:!plant?"침수림":index==0?"취수구":index==1?"터빈 홀":index==2?"송전실":"방류 수문";
+ public float MaxLife=>Captain?(Deep?174+district*22:Hall?214:135+district*12):90+district*4;
+ public string Sector=>Deep?DeepNames[district]:Hall?index switch{0=>"징수청 입구",1=>"통행 금고",2=>"징수관 집무실",_=>"비상 통로"}:district>0?Rooms[district,index]:!plant?"침수림":index==0?"취수구":index==1?"터빈 홀":index==2?"송전실":"방류 수문";
  bool PassGate(float dt,Keys k){
   if(!Gate||!k.enter||!CanEdit||active!=null||k.attack||k.block||k.evade||k.aid||k.dir<0){
    crossing=0;return false;
@@ -19,7 +22,13 @@ public sealed partial class Raid {
   index=turn=0;life=90;hunter=hunted=called=follow=hidden=false;
   cover[0]=540;cover[1]=1230;cover[2]=1990;
   caches.Clear();
-  if(Hall){
+  if(Deep){
+   int shift=(district-3)*52;
+   cover[0]=492+shift;cover[1]=1235-shift;cover[2]=1960+shift;
+   caches.Add(new Cache(cover[0]-138,false,15,14));
+   caches.Add(new Cache(cover[1]-138,false,Finds[district,0],5));
+   caches.Add(new Cache(cover[2]-138,false,Finds[district,2],Finds[district,4]));
+  }else if(Hall){
    cover[0]=478;cover[1]=1310;cover[2]=2020;
    caches.Add(new Cache(340,false,15,14));
    caches.Add(new Cache(1172,false,33,5));

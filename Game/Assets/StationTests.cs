@@ -67,8 +67,8 @@ public partial class Floodline{
   OpenBag(true);ArrangeStash();
   Interact(bankRects[3].center,false,true,false,false);
   Interact(ActionRect(2).center,true,false,false,false);
-  Check("sale-confirm",r.stash[3]==1&&r.dollars==0&&confirm==3);
-  Interact(ActionRect(2).center,true,false,false,false);
+  Check("sale-confirm",r.stash[3]==1&&r.dollars==0&&salePending&&splitMax==1);
+  Interact(SplitButton(3).center,true,false,false,false);
   Check("sale-one",r.dollars==340&&r.total==220&&r.stash[3]==0&&!r.Withdraw(3));
   Interact(StationTab.center,true,false,false,false);
   Interact(Delivery(0).center,true,false,false,false);

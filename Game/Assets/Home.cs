@@ -9,7 +9,7 @@ public partial class Floodline{
  readonly string[] stationNames={"보급관 랜달","창고","공방","출격"};
  void Visit(int i){
   walkTo=-1;OpenBag(true);routeMenu=i==3;ResetTrade();trading=i==0;depot=i!=1;planning=i==3;
-  planZone=routeMenu?r.DepartureZone:r.district;planId=6*(planZone+1);
+  planZone=routeMenu?r.DepartureZone:r.district;planId=6*(planZone+1);if(i==2)Workshop();
  }
  void WalkHome(){
   float dt=Mathf.Min(.05f,Time.deltaTime);
@@ -100,7 +100,7 @@ public partial class Floodline{
  }
  void PlacementInput(){
   if(Input.GetKeyDown(KeyCode.Escape)||Input.GetMouseButtonDown(1)){
-   int id=placing;placing=0;suggestLayout=false;Visit(2);planning=id!=1;planZone=(id-1)/6;planId=id;return;
+   int id=placing;placing=0;suggestLayout=false;Visit(2);planning=id!=1||r.powered;planZone=(id-1)/6;planId=id;return;
   }
   if(Input.GetKeyDown(KeyCode.Return)){ConfirmSite(suggestLayout?Raid.Layout[Raid.Wing(placing)]:r.SnapSite(placing,r.yard[Raid.Wing(placing)]));return;}
   if(Input.GetKeyDown(KeyCode.R)){suggestLayout=!suggestLayout;return;}

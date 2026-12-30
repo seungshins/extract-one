@@ -8,6 +8,7 @@ public partial class Floodline{
   float height=turbine?795:zone?750:736;
   float top=zone?(r.district==4?-30:-17):-8;
   var atlas=art[r.Hall?"TollHall":zone?"Districts":turbine?"Turbine":"forest"];
+  if(r.Deep){atlas=art["DeepZones"];frame=r.district-2;rows=2;top=r.district<4?-36:-6;height=r.district<4?760:808;}
   // Mirror a safe interior crop. The world-space contact line stays at Ground at every zoom.
   const float w=1450;
   for(int i=0;i<3;i++){
@@ -63,7 +64,8 @@ public partial class Floodline{
    GUI.matrix=Matrix4x4.identity;return;
   }
   float span=WorldSpan;
-  if(r.Hall)Pic("TollHall",-15-r.cam*.27f,-8,1690,736);
+  if(r.Deep)Pic("DeepZones",-15-r.cam*.27f,r.district<4?-36:-6,1690,r.district<4?760:808,2,2,r.district-2);
+  else if(r.Hall)Pic("TollHall",-15-r.cam*.27f,-8,1690,736);
   else if(r.district>0)Pic("Districts",-15-r.cam*.27f,r.district==4?-30:-17,1690,750,2,3,r.district-1);
   else if(r.plant)Pic("Turbine",-15-r.cam*.28f,-8,1710,795);
   else Pic("forest",-15-r.cam*.27f,-8,1690,736);
@@ -71,13 +73,8 @@ public partial class Floodline{
   GroundStrip(span);
   if(r.district>0){
    float gx=Raid.Exit-r.cam;
-   Box(gx-62,Ground-5,124,5,mint);
-   for(int i=-1;i<=1;i+=2){
-    Box(gx+i*62-4,Ground-174,8,172,ink);
-    Box(gx+i*62-2,Ground-171,4,63,mint);
-   }
-   Box(gx-66,Ground-180,132,9,ink);Box(gx-61,Ground-177,122,3,mint);
-   if(!r.Hall){Pic("Shelters",2250-r.cam,Ground-109,120,120,3,2,5);Box(2284-r.cam,Ground-79,26,12,r.CanCheck?gold:jade);}
+   Pic("EvacGate",gx-92,Ground-205,184,211);
+   if(!r.plant){Pic("Shelters",2250-r.cam,Ground-109,120,120,3,2,5);Box(2284-r.cam,Ground-79,26,12,r.CanCheck?gold:jade);}
   }else Pic("Ruins3",Raid.Exit-r.cam-111,Ground-209,245,214);
   if(!r.plant&&r.district==0)Pic("Grove1",2145-r.cam,Ground-77,170,84,1,1,0,true);
   if(!r.plant&&r.district==0)Pic("Ruins1",2248-r.cam,Ground-126,141,130,1,1,0,false,new Color(.68f,.76f,.65f));
@@ -98,7 +95,13 @@ public partial class Floodline{
   if(r.Enemy){
    Actor(true);
    if(r.state==State.Ambush&&r.pattern==2&&r.P<.38f)Cover(r.index,r.C-r.cam);
-   if(r.Live&&(r.Captain||r.life<90&&r.state!=State.Wind)){Box(r.foe-r.cam-36,Ground-220-r.y,72,5,ink);Box(r.foe-r.cam-36,Ground-220-r.y,72*r.life/r.MaxLife,5,red);if(r.Captain)Text(r.foe-r.cam-100,Ground-250-r.y,200,r.district==1&&!r.Hall?"광장 경비대장":Raid.Chiefs[r.district],15,gold);}
+   if(r.Live&&(r.Captain||r.life<90&&r.state!=State.Wind)){Box(r.foe-r.cam-36,Ground-220-r.y,72,5,ink);Box(r.foe-r.cam-36,Ground-220-r.y,72*r.life/r.MaxLife,5,red);if(r.Captain)Text(r.foe-r.cam-100,Ground-250-r.y,200,r.plant?Raid.Chiefs[r.district]:r.district==1?"광장 경비대장":Raid.Areas[r.district]+" 경비대장",15,gold);}
+  }
+  if(r.Live&&r.state==State.Wind&&(r.slam||r.lunge)){
+   float w=r.slam?196:Mathf.Min(340,r.Range+48);
+   float x0=r.foe-r.cam-(r.enemyFace<0?w:0);
+   Box(x0,Ground-6,w,5,new Color(1,.52f,.2f,.25f));
+   Box(x0+(r.enemyFace<0?w*(1-r.P):0),Ground-6,w*r.P,4,r.slam?amber:jade);
   }
   if(r.charging||r.Wave){
    float side=r.charging?r.enemyFace:r.waveDir;

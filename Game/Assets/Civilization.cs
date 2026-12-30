@@ -191,8 +191,8 @@ public sealed partial class Raid {
    if(random.Next(100)<24){
     var pool=kitPool[tier];c.Put(pool[random.Next(pool.Length)],0,0,false,false);
    }
-   if(random.Next(100)<30+tier*5){
-    int id=42+random.Next(Mathf.Max(0,2*tier-2),Mathf.Min(12,2*tier+4));
+   if(random.Next(100)<(district<2?30+tier*5:plant?41:24)){
+    int id=42+random.Next(Mathf.Max(0,2*tier-(plant?2:4)),Mathf.Min(12,2*tier+(plant?4:1)));
     c.Put(id,0,0,false,false);
    }
   }
@@ -220,7 +220,7 @@ public sealed partial class Raid {
   if(district==0&&gear.items.Exists(a=>a.id==5||a.inner?.Find(5)!=null))missions|=1;
   if(district>0&&inspected)missions|=1<<district;
   if(!deep)return;
-  bonus=(Hall?8:plant?2:district>0?district+3:powered?2:0)+(Built(2)?1:0)+(Built(27)?2:0)+(Built(36)?5:0);
+  bonus=(plant?DeepPay[district]:district>0?district+3:powered?2:0)+(Built(2)?1:0)+(Built(27)?2:0)+(Built(36)?5:0);
   tokens+=bonus;
   if(Built(7)){stash[6]++;total+=Loadout.Book[6].price;}
   if(Built(15))dollars+=90;

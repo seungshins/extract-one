@@ -78,7 +78,7 @@ public partial class Floodline{
   Assert("forest-empty-600",empty==600);
   Assert("forest-blue-budget",rares<=230&&bags>=48);
   for(int z=0;z<6;z++){
-   int missing=0,big=0,value=0;
+   int missing=0,big=0,value=0,baseValue=0;
    for(int seed=0;seed<600;seed++){
     var map=new Raid(seed){district=z};map.Load(false);
     void Audit(){
@@ -91,14 +91,14 @@ public partial class Floodline{
      }
      if(count==0)missing++;
     }
-    Audit();
-    if(z<2){
+    int previous=value;Audit();baseValue+=value-previous;
+    {
      map.index=3;map.state=Raid.State.Clear;map.x=2500;
      for(int tick=0;tick<50;tick++)map.Tick(.016f,new Raid.Keys{enter=true});
      if(!map.plant)missing++;Audit();
     }
    }
-   Debug.Log($"TREASURE district={z} maps={(z<2?1200:600)} missing={missing} large={big} value={value}");
+   Debug.Log($"TREASURE district={z} maps=1200 missing={missing} large={big} value={value} first={baseValue} second={value-baseValue}");
    Assert("pack-guarantee-"+z,missing==0&&value>0);
   }
   foreach(int id in new[]{38,39,40,41}){
@@ -153,9 +153,9 @@ public partial class Floodline{
   r.stash[0]=2;r.total=90;r.dollars=215;Visit(0);
   mouse=TradeTab(1).center;DepotClick();ArrangeStash();
   Interact(bankRects[0].center,true,false,false,false);
-  Interact(Counter.center,false,false,true,false);mouse=Pay.center;DepotClick();
+  Interact(Counter.center,false,false,true,false);
   Assert("trader-confirm",r.stash[0]==2&&salePending);
-  DepotClick();Assert("trader-sale",r.stash[0]==1&&r.dollars==260);
+  Interact(SplitButton(3).center,true,false,false,false);Assert("trader-sale",r.stash[0]==1&&r.dollars==260);
   tradeLock=0;mouse=TradeTab(0).center;DepotClick();mouse=Pay.center;DepotClick();
   Assert("trader-buy",r.stash[14]==1&&r.dollars==260-r.Cost(14));
   yield return Shot(971);OpenBag(false);Visit(3);mouse=Dispatch.center;PlanClick();

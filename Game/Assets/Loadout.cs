@@ -175,6 +175,22 @@ public sealed class Loadout {
   if(!Stow(a))return false;
   items.Add(a);return true;
  }
+ // Reserve individual footprints in the requested grid, then commit as a group.
+ public int LooseBatch(int id,Zone z,int x,int y,bool flip,bool reverse,int requested,bool apply){
+  if(z>=Zone.Weapon||requested<=0||new Thing(id).Limit!=1)return 0;
+  int first=items.Count;
+  for(int n=0;n<requested;n++){
+   var a=new Thing(id){reversed=reverse};
+   if(n==0){
+    if(!Fits(a,z,x,y,flip))break;
+    Place(a,z,x,y,flip);
+   }else if(!First(a,z))break;
+   items.Add(a);
+  }
+  int fit=items.Count-first;
+  if(!apply||fit!=requested)items.RemoveRange(first,fit);
+  return fit;
+ }
  public bool CanAdd(int id,bool issued=false){var a=new Thing(id,issued);return items.Exists(t=>t.zone!=Zone.Pouch&&t.Accept(a))||Stow(a);}
  struct Slot{
   Thing item;Zone zone;int x,y;bool turn;

@@ -1,7 +1,7 @@
 using UnityEngine;
 public partial class Floodline {
  bool depot;
- int confirm=-1;
+
  Rect StationTab=>new Rect(315,39,139,43);
  Rect Delivery(int idx)=>new Rect(1096,260+idx*85,108,42);
  Rect StartPower=>new Rect(883,493,321,52);

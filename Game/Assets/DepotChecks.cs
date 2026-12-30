@@ -8,6 +8,31 @@ public partial class Floodline{
   void Drag(V a,V b){Interact(a,true,false,false,false);Interact(b,false,false,true,false);}
   void Press(Rect b){mouse=b.center;DepotClick();}
   void TapAt(V p){Interact(p,true,false,false,false);Interact(p,false,false,true,false);}
+  ResetRun();home=true;OpenBag(true);r.gear.items.Clear();
+  foreach(int med in new[]{13,14,15}){
+   r.stash[med]=4;r.total=Loadout.Book[med].price*4;ArrangeStash();
+   V center=bankRects[med].center;
+   TapAt(center);TapAt(center);
+   Check("quick-med-"+med,r.gear.Count(med)==1&&r.stash[med]==3&&r.total==Loadout.Book[med].price*3&&splitMax==0&&r.usingItem==null);
+   r.gear.items.Clear();r.stash[med]=0;
+  }
+  r.stash[14]=9;r.total=9*125;ArrangeStash();
+  V pocket=PocketRect.position+V.one*12;
+  Drag(bankRects[14].position+V.one*8,pocket);
+  Check("loose-limit",splitMax==4&&r.gear.items.Count==0);
+  TapAt(SplitButton(3).center);
+  Check("loose-commit",r.gear.Valid()&&r.gear.Count(14)==4&&r.stash[14]==5);
+  TapAt(bankRects[14].center);TapAt(bankRects[14].center);
+  Check("quick-full",r.gear.Count(14)==4&&r.stash[14]==5);
+  ResetRun();home=true;OpenBag(true);r.gear.items.Clear();
+  r.gear.Add(15);r.gear.Add(15);r.gear.Add(15);
+  Drag(pocket,pocket+V.right*Unit);TapAt(SplitButton(0).center);TapAt(SplitButton(3).center);
+  Check("pocket-split",r.gear.At(Z.Pocket,1,0)?.qty==2&&r.gear.Count(15)==3);
+  r.active=new Raid.Cache(r.x,true,-1,-1){opened=true};home=false;
+  Drag(PocketRect.position+V.one*12+V.right*Unit,SourceGrid.position+V.one*12);
+  Check("cache-split-dialog",splitMax==2);
+  TapAt(SplitButton(3).center);
+  Check("cache-split",r.gear.Count(15)==1&&r.active.items[0]==15&&r.active.items[1]==15);
   ResetRun();home=true;OpenBag(true);
   r.gear.items.Clear();r.gear.Receive(20,false,Z.Weapon);
   r.stash[11]=1;r.total=375;ArrangeStash();
@@ -24,12 +49,15 @@ public partial class Floodline{
   for(int j=0;j<8;j++)r.gear.Add(0);
   var wire=r.gear.Find(0);
   Interact(ItemRect(wire).center,true,false,false,false);mouse=VaultGrid.center;
-  Check("split-start",StartSplit(Z.Pocket,0,0)&&splitCount==4);
+  Interact(mouse,false,false,true,false);
+  Check("split-start",splitMax==8&&splitCount==8);
+  for(int i=0;i<4;i++)TapAt(SplitButton(0).center);
   if(show)yield return Shot(981);
   TapAt(SplitButton(0).center);TapAt(SplitButton(3).center);
   Check("split-deposit",r.gear.Count(0)==5&&r.stash[0]==3&&r.total==345);
   ArrangeStash();Interact(bankRects[0].center,true,false,false,false);mouse=ItemRect(wire).center;
-  Check("split-back",StartSplit(Z.Pocket,0,0));
+  Interact(mouse,false,false,true,false);
+  Check("split-back",splitMax==3);TapAt(SplitButton(0).center);TapAt(SplitButton(0).center);
   TapAt(SplitButton(3).center);
   Check("split-withdraw",r.gear.Count(0)==6&&r.stash[0]==2&&r.total==300);
   Interact(bankRects[0].center,true,false,false,false);mouse=ItemRect(wire).center;
@@ -49,7 +77,7 @@ public partial class Floodline{
   Check("double-loot-weapon",r.weapon==11&&r.gear.Count(20)==1&&r.gear.Valid());
   ResetRun();home=true;OpenBag(true);
   r.gear.Add(0);r.gear.Add(0);
-  Drag(ItemRect(r.gear.Find(0)).center,VaultGrid.center);
+  Drag(ItemRect(r.gear.Find(0)).center,VaultGrid.center);TapAt(SplitButton(3).center);
   ArrangeStash();
   r.gear.Add(6);
   Drag(ItemRect(r.gear.Find(6)).center,bankRects[0].center);
@@ -57,10 +85,10 @@ public partial class Floodline{
   ArrangeStash();Drag(ItemRect(r.gear.Find(0)).center,bankRects[6].center);
   ArrangeStash();
   r.gear.Add(0);
-  Drag(ItemRect(r.gear.Find(0)).center,bankRects[0].center);
+  Drag(ItemRect(r.gear.Find(0)).center,bankRects[0].center);TapAt(SplitButton(3).center);
   Check("occupied-same-stack",r.stash[0]==3&&r.gear.Count(0)==0);
   ResetRun();home=true;OpenBag(true);r.gear.Add(0);r.gear.Add(0);
-  Drag(ItemRect(r.gear.Find(0)).center,VaultGrid.center);
+  Drag(ItemRect(r.gear.Find(0)).center,VaultGrid.center);TapAt(SplitButton(3).center);
   Check("vault-stack",r.stash[0]==2&&r.gear.Count(0)==0&&r.total==90);
   Drag(EquipRect(Z.Weapon).center,VaultGrid.center);
   Check("keep-issued",r.weapon==12&&r.stash[12]==0);
@@ -72,9 +100,9 @@ public partial class Floodline{
   r.gear.Add(8);ShowInside(r.gear.Find(8));Inside.Add(3);
   Drag(ItemRect(Inside.Find(3)).center,VaultGrid.position+new V(200,110));
   Check("vault-nested",r.stash[3]==1&&Inside.Count(3)==0);
-  OpenBag(false);Visit(0);Press(TradeTab(1));Drag(EquipRect(Z.Weapon).center,Counter.center);Press(Pay);
+  OpenBag(false);Visit(0);Press(TradeTab(1));Drag(EquipRect(Z.Weapon).center,Counter.center);
   Check("sale-worn-guard",salePending&&r.weapon==21);
-  Press(Pay);Check("sale-worn",r.dollars==810&&r.weapon<0);
+  TapAt(SplitButton(3).center);Check("sale-worn",r.dollars==810&&r.weapon<0);
   Press(Pay);Check("sale-repeat",r.dollars==810);
   Check("trade-reject",!r.Buy(14,10)&&!r.Buy(14,-1)&&!r.Sell(0,3)&&r.dollars==810);
   Check("sale-issued",r.SellCarried(r.gear.Find(10),r.gear,1)&&r.dollars==813);
@@ -88,6 +116,12 @@ public partial class Floodline{
   string vaultKey="qa.grid."+System.Guid.NewGuid()+".";
   r=new Raid(0);r.Load(true,vaultKey);
   for(int i=0;i<Loadout.Book.Length;i++){r.stash[i]=1+i%4;r.total+=r.stash[i]*Loadout.Book[i].price;}
+  ArrangeStash();
+  var oldOrigin=bankRects[0].center;
+  Interact(oldOrigin,true,false,false,false);VaultPage(1);
+  Interact(VaultGrid.position+new V(550,350),false,false,true,false);
+  Check("page-drag",r.cells[0]==192&&r.stash[0]==1);
+  VaultPage(0);
   ArrangeStash();r.SaveHome();var savedCells=(int[])r.cells.Clone();
   r=new Raid(0);r.Load(true,vaultKey);ArrangeStash();
   int seen=0;bool stable=true;
@@ -108,7 +142,7 @@ public partial class Floodline{
    var b=bankRects[i];valid&=b.width*b.height==Loadout.Book[i].Cells*48*48;
    for(int j=0;j<i;j++)valid&=!b.Overlaps(bankRects[j]);
   }
-  Check("vault-96",valid&&pageCount==1);
+  Check("vault-192",valid&&pageCount==2);
   var last=VaultGrid.position+new V(9*48+12,7*48+12);
   Drag(bankRects[22].position+new V(12,12),last);
   OpenBag(false);Visit(1);ArrangeStash();
@@ -121,9 +155,11 @@ public partial class Floodline{
   Drag(bankRects[22].center,Counter.center);
   Check("counter-prepare",SellId==22&&Available==3&&r.dollars==0);
   if(show)yield return Shot(1211);
-  Press(Quantity(1));Press(Pay);
+  TapAt(SplitButton(2).center);Check("sale-popup-cancel",r.stash[22]==3&&r.dollars==0&&!salePending);
+  TapAt(bankRects[22].center);TapAt(Pay.center);Check("sale-popup-button",salePending&&splitMax==3);
+  TapAt(SplitButton(1).center);TapAt(SplitButton(3).center);
   Check("counter-quantity",r.stash[22]==1&&r.dollars==2960);
-  tradeLock=0;Drag(EquipRect(Z.Weapon).center,Counter.center);Press(Pay);Press(Pay);
+  tradeLock=0;Drag(EquipRect(Z.Weapon).center,Counter.center);TapAt(SplitButton(3).center);
   Check("counter-issued",r.weapon<0&&r.dollars==2964);
   OpenBag(false);Visit(2);if(show)yield return Shot(1203);Press(Bench);
   if(show)yield return Shot(1204);

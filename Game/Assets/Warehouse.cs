@@ -14,12 +14,23 @@ public partial class Floodline{
   if(n%Cols+s.w>Cols||n/Cols+s.h>Rows)return false;
   var b=StockRect(id,index);
   for(int j=0;j<bankRects.Length;j++)
-   if(j!=id&&j!=ignore&&bankRects[j].width>0&&bankPages[j]==index/PageSize&&bankRects[j].Overlaps(b))return false;
+   if(j!=id&&j!=ignore&&bankPages[j]==index/PageSize){
+    if(bankRects[j].width>0&&bankRects[j].Overlaps(b))return false;
+    if(!layingOut&&r.Stocked(j)&&r.cells[j]>0&&StockRect(j,r.cells[j]-1).Overlaps(b))return false;
+   }
   return true;
  }
+ bool layingOut;
+ Rect PageTab(int i)=>new Rect(849+i*34,109,32,36);
+ void VaultPage(int i){
+  if(splitMax>0||!Wide||i<0||i>=pageCount||i==stashPage)return;
+  if(grab==null)Unselect();else dragging=true;
+  lastExternal=-1;stashPage=i;LayoutVault();
+ }
  void LayoutVault(){
+  layingOut=true;
   System.Array.Clear(bankRects,0,bankRects.Length);
-  pageCount=1;
+  pageCount=1+r.Level;
   for(int pass=0;pass<2;pass++)for(int i=0;i<r.stash.Length;i++){
    if(!r.Stocked(i)){r.cells[i]=0;continue;}
    if(bankRects[i].width>0)continue;
@@ -28,7 +39,7 @@ public partial class Floodline{
    if(pass==1){n=0;while(!FitsStock(i,n))n++;r.cells[i]=n+1;}
    bankRects[i]=StockRect(i,n);bankPages[i]=n/PageSize;pageCount=Max(pageCount,bankPages[i]+1);
   }
-  stashPage=Min(stashPage,pageCount-1);
+  layingOut=false;stashPage=Min(stashPage,pageCount-1);
   for(int j=0;j<bankRects.Length;j++)if(bankPages[j]!=stashPage)bankRects[j]=default;
  }
  int VaultDestination(){
@@ -46,7 +57,7 @@ public partial class Floodline{
   int other=StockUnder();
   if(other>=0&&other!=id){
    int origin=r.cells[id]-1;
-   if(!FitsStock(id,index,other)||!FitsStock(other,origin,id)||StockRect(id,index).Overlaps(StockRect(other,origin)))return false;
+   if(!FitsStock(id,index,other)||!FitsStock(other,origin,id)||index/PageSize==origin/PageSize&&StockRect(id,index).Overlaps(StockRect(other,origin)))return false;
    if(!preview){r.cells[id]=index+1;r.cells[other]=origin+1;LayoutVault();r.SaveHome();}
    return true;
   }

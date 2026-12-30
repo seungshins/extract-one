@@ -100,9 +100,67 @@ public partial class Floodline{
    Must(game.DepartureZone==1&&game.Choose(4),"last departure");
    Reload();Must(game.DepartureZone==1,"preview must not persist");
    Debug.Log("CHECK campaign PASS");
+   for(int z=2;z<=5;z++){
+    Reload();Must(game.Choose(z),"choose late");game.BeginRaid();
+    int banked=game.tokens;
+    for(int leg=0;leg<2;leg++){
+     for(int n=0;n<3;n++){
+      Walk(game.cover[n]-38);
+      for(int frame=0;frame<1800&&game.index==n;frame++){
+       bool guard=game.Wave?Mathf.Abs(game.x-game.waveX)<95:game.state==Raid.State.Wind&&!game.charging&&game.t<.14f;
+       bool open=game.state==Raid.State.Open;
+       Tick(new Raid.Keys{press=guard&&game.guard<=0,block=guard,attack=open&&game.Range<=game.Reach,
+        dir=open&&game.Range>game.Reach-10?Mathf.Sign(game.foe-game.x):0});
+      }
+      Must(game.index==n+1&&game.hp>0,"late fight "+leg+"-"+n);
+     }
+     if(leg==1){
+      int prize=z switch{2=>46,3=>49,4=>52,_=>53};
+      var chest=game.caches.FindLast(c=>Array.IndexOf(c.items,prize)>=0);
+      Must(chest!=null,"late prize");Walk(chest.pos);Tick(new Raid.Keys{search=true,target=chest});Wait(150);
+      Must(game.Pick(Array.IndexOf(chest.items,prize)),"recover late prize");game.Cancel();
+     }
+     Walk(2500);
+     if(leg==0){
+      for(int j=0;j<55&&!game.plant;j++)Tick(new Raid.Keys{enter=true});
+      Must(game.Deep&&!game.won&&game.index==0&&!game.WestOpen,"late transition");
+     }
+    }
+    Wait(200);Must(game.won&&game.kills==6&&game.tokens>=banked+Raid.DeepPay[z],"deep exit");
+    Debug.Log($"CHECK deep-route-{z} PASS");
+   }
+   Reload();Must(game.Choose(5),"loss setup");game.BeginRaid();
+   for(int t=0;t<2400&&game.hp>0;t++)Tick(new Raid.Keys{dir=game.x<game.cover[0]?1:0});
+   Must(game.injured,"death by enemy");Reload();
+   int balance=game.dollars;Must(game.Recover(true),"pay treatment");Reload();
+   Must(!game.injured&&game.hp==100&&game.dollars==balance-game.Fee,"paid treatment persistence");
+   Debug.Log("CHECK campaign-paid-recovery PASS");
   }catch(Exception e){Debug.Log("CHECK campaign FAIL "+e.Message);}
   finally{Raid.EraseTest(key);}
   if(show&&game!=null&&early!=null){ResetRun();home=true;r=early;yield return Shot(980);r=game;yield return Shot(981);placing=4;yield return Shot(996);placing=0;}
+  var testKey="qa.grid."+Guid.NewGuid().ToString("N")+".";
+  PlayerPrefs.SetInt(testKey+"generator",1);
+  foreach(int n in new[]{2,6,12,14,16})PlayerPrefs.SetInt(testKey+"facility."+n,-1);
+  PlayerPrefs.SetInt(testKey+"facility.8",2);PlayerPrefs.SetInt(testKey+"lastDistrict",2);
+  PlayerPrefs.SetInt(testKey+"tokens",3);PlayerPrefs.SetInt(testKey+"dollars",125);PlayerPrefs.SetInt(testKey+"1",5);
+  ResetRun();home=true;r=new Raid(0);r.Load(true,testKey);Visit(2);
+  bool workshop=planning&&planZone==2&&!routeMenu;
+  ArrangeStash();
+  Visit(1);ArrangeStash();Debug.Log("CHECK vault-tier3 "+(pageCount==4?"PASS":"FAIL"));Visit(2);
+  mouse=TreeNode(15).center;PlanClick();
+  Debug.Log("CHECK miner-locked "+(workshop&&planId==15&&ExtraNode()==8&&StageIcon(15)==3&&StageIcon(8)==2&&StageIcon(12)==0?"PASS":"FAIL"));
+  if(show)yield return Shot(1400);
+  mouse=ExtraBox.center;PlanClick();
+  bool jumped=planId==8&&planZone==1;r.tokens++;
+  bool installed=r.Install(8,r.yard[0]);
+  Debug.Log("CHECK miner-unlocked "+(jumped&&installed&&r.Ready(15)&&StageIcon(15)==2?"PASS":"FAIL"));
+  Visit(1);Interact(StationTab.center,true,false,false,false);
+  Debug.Log("CHECK inventory-workshop "+(planning&&depot&&!routeMenu?"PASS":"FAIL"));
+  Visit(3);bool selectable=true;
+  for(int z=0;z<6;z++){Interact(landmarks[z],true,false,false,false);selectable&=planZone==z&&routeMenu&&!r.deployed;}
+  Debug.Log("CHECK map-select "+(selectable?"PASS":"FAIL"));
+  if(show)yield return Shot(1401);
+  Raid.EraseTest(testKey);
   ResetRun();home=true;OpenBag(true);planning=depot=true;routeMenu=false;
   bool treeOK=true;
   for(int z=5;z>=0;z--){

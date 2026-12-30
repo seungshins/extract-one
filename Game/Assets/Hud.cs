@@ -52,16 +52,17 @@ public partial class Floodline{
   if(r.district>0)Text(452,57,376,Raid.Areas[r.district]+"   /   "+r.Sector,16,paper);
   else if(r.plant)Text(477,57,326,"폐수력발전소   /   "+r.Sector,16,paper);
   if(r.Gate&&!r.won&&r.hp>0){
-   Hint(Key(10)+(r.district==1?"  길게   ·   징수청 진입 (편도)":"  길게   ·   발전소 진입 (편도)"),640,181,335);
+   Hint(Key(10)+" 길게   ·   "+Raid.DeepNames[r.district]+" 진입 (편도)",640,181,380);
    if(r.crossing>0)Bar(505,220,270,6,r.crossing/.75f,gold);
   }
   if(r.evac>0){Hint("반출 중   "+(r.ExitSeconds-r.evac).ToString("0.0"),640,112,196);Bar(548,153,184,5,r.evac/r.ExitSeconds,mint);}
   else if(r.WestOpen&&r.x<390)Hint("←  입구 탈출",110,318,156);
+  else if(r.Deep&&r.x>2130)Hint("동쪽 반출   +"+Raid.DeepPay[r.district]+" 토큰  →",1060,271,266);
   else if(r.Hall&&r.x>2130)Hint("비상 통로 탈출   →",1060,271,266);
   else if(r.district>0&&r.x>2130)Hint(r.CanCheck?Key(10)+"   "+Raid.Missions[r.district]+(r.inspection>0?"  "+r.inspection.ToString("0.0"):""):r.inspected?"기록 확보   ·   탈출 →":"동쪽 탈출 →",1010,280,260);
   else if(r.CanCheck)Hint(r.inspection>0?"차단기 조사   "+r.inspection.ToString("0.0"):Key(10)+"   차단기 조사",1010,315,216);
   else if(r.plant&&r.x>2210)Hint("방류 수문 탈출   →",1060,271,266);
-  else if(r.plant&&r.x<300&&r.index==0)Hint(r.Hall?"첫 경비 통과 후 입구 탈출 가능":"취수구 통과 후 입구 탈출 가능",310,281,305);
+  else if(r.plant&&r.x<300&&r.index==0)Hint(r.district>0?"첫 경비 통과 후 입구 탈출 가능":"취수구 통과 후 입구 탈출 가능",310,281,305);
   else if(r.x>2210)Hint(r.inspected&&!r.report?"기록 확보   ·   수문 탈출 →":"수문 탈출   →",1070,271,255);
   if(r.active!=null){
    Frame(463,106,354,161);

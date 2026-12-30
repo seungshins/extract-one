@@ -45,18 +45,25 @@ public partial class Floodline{
  int Available=>selectedItem?.qty??(chosenBank>=0?r.stash[chosenBank]:0);
  string NeedFor(int id)=>r.Need(id)?"발전기":r.Wanted(id);
  void CounterClick(){
+  if(Pay.Contains(mouse)&&Time.unscaledTime>=tradeLock)StartSale();
+ }
+ void StartSale(){
   int id=SellId;
-  if(id<0||Available<1||Adjust(Available)||!Pay.Contains(mouse)||Time.unscaledTime<tradeLock)return;
-  var a=selectedItem;
-  if(SaleIssue(a)!=null){Notice(SaleIssue(a));return;}
-  if(!salePending&&(NeedFor(id)!=""||a!=null&&a.zone>=B.Zone.Weapon)){
-   salePending=true;Notice("착용 장비 또는 납품용 재료입니다. 다시 눌러 확정하세요.");return;
+  if(id<0||Available<1||!r.AtCamp||!r.CanEdit)return;
+  if(SaleIssue(selectedItem)!=null){Notice(SaleIssue(selectedItem));return;}
+  grab=selectedItem??new T(id);dragging=floating=false;lastTap=null;lastExternal=-1;
+  salePending=true;splitCount=1;splitMax=Available;
+ }
+ int SalePrice=>selectedItem==null?B.Book[SellId].price:Raid.Resale(selectedItem);
+ void ConfirmSale(){
+  int id=SellId;var a=selectedItem;
+  int price=SalePrice*splitCount;
+  if(splitCount>Available||!r.CanEdit||!r.AtCamp||SaleIssue(a)!=null||
+     !(a==null?r.Sell(id,splitCount):r.SellCarried(a,Nested(a)?Inside:r.gear,splitCount))){
+   Unselect();Notice("수량과 보유 위치를 다시 확인하세요.");return;
   }
-  int price=(a==null?B.Book[id].price:Raid.Resale(a))*amount;
-  if(a==null?r.Sell(id,amount):r.SellCarried(a,Nested(a)?Inside:r.gear,amount)){
-   if(a!=null&&a==innerBag)innerBag=null;
-   FinishTransaction(id,price);
-  }else Notice("수량과 보유 위치를 다시 확인하세요.");
+  if(a==innerBag)innerBag=null;
+  amount=splitCount;FinishTransaction(id,price);
  }
  void DrawCounter(int hover){
   Surface(Counter,0,12);
@@ -73,10 +80,9 @@ public partial class Floodline{
   string where=a==null?"창고":a.issued?"지급품":Nested(a)?"안쪽 배낭":a.zone>=B.Zone.Weapon?"착용 중":"가방";
   Caption(660,595,200,where+"    개당 $ "+unit,15,silver);
   if(!picked){Caption(871,595,320,"여기로 끌어 놓거나 클릭해 선택",15,paper);return;}
-  Control(Quantity(-1),"−",0,amount>1);Text(908,592,59,amount.ToString(),16,paper);Control(Quantity(1),"+",0,amount<Min(99,Available));
   string need=NeedFor(id);
-  Caption(962,546,249,SaleIssue(a)??(need!=""?need+" 납품용":"판매 후 $ "+(r.dollars+unit*amount)),13,gold,TextAnchor.MiddleRight);
-  Control(Pay,(salePending?"확정":"판매")+"   $ "+unit*amount,1,SaleIssue(a)==null&&Time.unscaledTime>=tradeLock);
+  Caption(962,546,249,SaleIssue(a)??(need!=""?need+" 납품용":""),13,gold,TextAnchor.MiddleRight);
+  Control(Pay,"판매",1,SaleIssue(a)==null&&Time.unscaledTime>=tradeLock);
   int other=Under(mouse)?.id??hover;
   if(other>=0&&other!=id&&!dragging)Hint(B.Book[other].name,mouse.x,mouse.y-55,183);
  }

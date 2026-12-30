@@ -23,6 +23,12 @@ public sealed partial class Raid {
    for(int i=0;i<items.Length;i++)if(i!=ignore&&items[i]>=0&&cells[i].Overlaps(box))return false;
    return true;
   }
+  public int RoomFor(int id,int x,int y,bool turn,int max){
+   var test=new Cache(pos,body,-1,-1);
+   System.Array.Copy(items,test.items,items.Length);System.Array.Copy(cells,test.cells,cells.Length);
+   int n=0;while(n<max&&test.Put(id,x,y,turn,false,n==0))n++;
+   return n;
+  }
   public bool Put(int id,int x,int y,bool rotate,bool starter,bool exact=false,bool preview=false,bool deposited=false){
    var spec=Loadout.Book[id];
    int slot=System.Array.IndexOf(items,-1);if(slot<0)return false;
@@ -100,7 +106,7 @@ public sealed partial class Raid {
   int b=Captain?9:index==0?3:index==1?4:2;
   if(!hunter&&index==0&&district<=1&&!plant)a=blade?20:23;
   if(!hunter&&district>0&&index==1)a=blade?27:26;
-  if(Captain&&district>=3){
+  if(Captain&&district>=3&&(Deep||roll<22)){
    a=blade?21:24;
    if(district==5)b=blade?25:22;
    else b=blade?9:11;
@@ -113,6 +119,10 @@ public sealed partial class Raid {
   if(district>0&&!hunter){
    if(index==0||Captain)body.Put(32+district,0,0,false,false);
    if(Captain||index==1&&roll<20)body.Put(27+district,0,0,false,false);
+  }
+  if(Deep&&Captain){
+   int prize=district switch{2=>46,3=>49,4=>52,_=>53};
+   if(!body.Put(prize,0,0,false,false))caches.Add(new Cache(at+50,false,prize,-1));
   }
   if(Hall&&Captain)body.Put(9,0,0,false,false);
   caches.Add(body);

@@ -172,6 +172,10 @@ public partial class Floodline{
     ResetRun();r.district=z;r.plant=z==1;r.x=520;r.cam=50;r.foe=815;r.enemyFace=-1;r.state=State.Chase;
     r.gear.Receive(27+z,false,Loadout.Zone.Weapon);
     yield return Shot(1320+z);
+    if(z>=2){
+     r.plant=true;r.index=2;r.x=1810;r.foe=1935;r.cam=1310;r.life=r.MaxLife;k=default;Step(23);
+     yield return Shot(1410+z);
+    }
    }
    ResetRun();home=true;Visit(1);r.gear.items.Clear();
    r.gear.Receive(41,false,Loadout.Zone.Back);
