@@ -12,6 +12,63 @@ public partial class Floodline{
   walkTo=-1;OpenBag(true);routeMenu=i==3;ResetTrade();trading=i==0;depot=i!=1;planning=i==3;
   planZone=routeMenu?r.DepartureZone:r.district;planId=6*(planZone+1);if(i==2)Workshop();
  }
+ int room=-1,roomGoal;
+ V roomFeet,roomCursor;
+ void EnterRoom(int wing){
+  room=wing;roomGoal=0;walkTo=-1;roomFeet=new V(640,580);r.pace=r.run=0;
+ }
+ void ExitRoom(){room=-1;roomGoal=0;r.pace=r.run=0;}
+ V Machine(int id){
+  int slot=0;
+  for(int n=1;n<id;n++)if(Raid.Wing(n)==room)slot++;
+  return new V(215+170*slot,374);
+ }
+ int RoomFocus(V cursor,bool near){
+  for(int n=1;n<=36;n++)if(Raid.Wing(n)==room&&r.Built(n)){
+   V d=cursor-Machine(n);
+   if(near?d.magnitude<84:Mathf.Abs(d.x)<76&&d.y>=-155&&d.y<=0)return n;
+  }
+  return 0;
+ }
+ void WalkRoom(float dt,V dir,V cursor,bool click,bool use,bool sprint){
+  roomCursor=cursor;
+  if(click)roomGoal=new Rect(520,615,240,105).Contains(cursor)?-1:RoomFocus(cursor,false);
+  if(dir!=V.zero)roomGoal=0;
+  int id=RoomFocus(roomFeet,true);
+  if(use&&id>0)roomGoal=id;
+  if(roomGoal!=0){
+   V gap=(roomGoal<0?new V(640,655):Machine(roomGoal)+new V(0,46))-roomFeet;
+   if(gap.magnitude<16){
+    if(roomGoal<0){ExitRoom();return;}
+    Visit(2);planning=true;planId=roomGoal;planZone=(planId-1)/6;roomGoal=0;r.pace=r.run=0;return;
+   }
+   dir=gap.normalized;
+  }
+  V old=roomFeet;
+  roomFeet+=dir*dt*(sprint?380:250);
+  if(roomFeet.y>=635&&Mathf.Abs(roomFeet.x-640)<100){ExitRoom();return;}
+  roomFeet.x=Mathf.Clamp(roomFeet.x,135,1145);roomFeet.y=Mathf.Clamp(roomFeet.y,395,632);
+  if(dir.x!=0)r.face=dir.x>0?1:-1;
+  r.pace=Mathf.MoveTowards(r.pace,dir.magnitude,dt*10);
+  r.run=Mathf.MoveTowards(r.run,sprint&&dir!=V.zero?1:0,dt*8);
+  float prior=r.stride;r.stride+=V.Distance(old,roomFeet)/Mathf.Lerp(88,118,r.run);
+  if((int)(prior*2)!=(int)(r.stride*2))Sound("stepB",.19f);
+ }
+ void DrawRoom(){
+  Pic("Rooms"+room/2,0,0,1280,720,1,2,room%2);
+  int hot=RoomFocus(roomCursor,false),near=RoomFocus(roomFeet,true);
+  for(int n=1;n<=36;n++)if(Raid.Wing(n)==room&&r.Built(n)){
+   V p=Machine(n);
+   Structure(n,p-new V(0,74),hot==n?160:151,1);
+  }
+  Resident(roomFeet,false);
+  if(inventory)return;
+  Banner(new Rect(448,18,384,58),true);
+  Text(464,31,352,Raid.Wings[room]+"    "+r.WingCount(room)+" / 6",19,paper);
+  int focus=hot>0?hot:near;
+  if(focus>0)Hint((focus==near?Key(10)+"   ":"")+Raid.Plans[focus].name,Machine(focus).x,183,185);
+  if(roomFeet.y>535||roomCursor.y>615)Hint("폐역 광장  ↓",640,658,165);
+ }
  void WalkHome(){
   float dt=Mathf.Min(.05f,Time.deltaTime);
   r.time+=dt;
@@ -19,8 +76,10 @@ public partial class Floodline{
   V dir=new V((Held(1)?1:0)-(Held(0)?1:0),(Held(3)?1:0)-(Input.GetKey(KeyCode.W)?1:0)).normalized;
   if(dir!=V.zero)walkTo=-1;
   var cursor=CursorInField(Input.mousePosition,Screen.width,Screen.height);
+  if(room>=0){WalkRoom(dt,dir,cursor,Input.GetMouseButtonDown(0),Down(10),Held(2));return;}
   int wing=WingAt(cursor);
-  if(wing>=0&&Input.GetMouseButtonDown(0)){
+  if(wing>=0&&Input.GetMouseButtonDown(0)){EnterRoom(wing);return;}
+  if(wing>=0&&Input.GetMouseButtonDown(1)){
    for(int id=36;id>0;id--)if(r.Built(id)&&Raid.Wing(id)==wing){StartPlacement(id);return;}
   }
   for(int i=0;i<4;i++){
@@ -58,7 +117,7 @@ public partial class Floodline{
   }
   delta=position-previous;
   float before=r.stride;r.run=Mathf.MoveTowards(r.run,Held(2)&&dir!=V.zero?1:0,dt*8);r.stride+=delta.magnitude/Mathf.Lerp(88,118,r.run);
-  if((int)(before*2)!=(int)(r.stride*2))Sound("cloth",.15f);
+  if((int)(before*2)!=(int)(r.stride*2))Sound("stepB",.19f);
  }
  void Resident(V feet,bool npc){
   var old=GUI.matrix;
@@ -88,6 +147,7 @@ public partial class Floodline{
   return r.SnapSite(placing,V.Distance(foot,anchor)<18?anchor:foot);
  }
  void StartPlacement(int id){
+  ExitRoom();
   if(!r.CanInstall(id)){Notice(r.dollars<Raid.Labor(id)?"시공비가 $ "+(Raid.Labor(id)-r.dollars)+" 부족합니다. 보급관에게 환금품을 판매하세요.":"선행 조건과 납품 수량, 토큰을 확인하세요.");return;}
   suggestLayout=!r.Built(id);home=true;OpenBag(false);walkTo=-1;placing=id;arrivalTag=0;position=new V(640,363);r.pace=r.run=0;
  }
@@ -191,7 +251,7 @@ public partial class Floodline{
    int focus=WingAt(cursor);
    if(focus>=0&&arrivalTag<=Time.unscaledTime){
     Surface(new Rect(371,24,492,52),0);
-    Text(371,34,492,Raid.Wings[focus]+"    "+r.WingCount(focus)+" / 6     ·     클릭하여 건물 이동",17,paper);
+    Text(371,34,492,Raid.Wings[focus]+"    "+r.WingCount(focus)+" / 6     ·     입장  ·  우클릭 이동",17,paper);
    }
   }
  }
@@ -219,6 +279,7 @@ public partial class Floodline{
   ButtonSkin(FieldCare,"무료 응급 처치   30 HP");
  }
  void DrawHome(){
+  if(room>=0){DrawRoom();return;}
   Pic("Platform",0,0,1280,720);
   Pic("Randall",142,221,211,141,2,2,1);
   if(!r.injured)DrawSites();

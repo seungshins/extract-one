@@ -33,7 +33,7 @@ public partial class Floodline {
   int gunId=player?r.GunId:r.district>=4?Arsenal.Gun(4):94;
   float recoil=Clamp01(flash/(player?.105f:.14f))*Min(1.8f,r.ShotKick(gunId));
   dir=Quaternion.Euler(0,0,-face*recoil*7)*dir;
-  const float bodyScale=.68f;
+  float bodyScale=player?.88f:.68f;
   float phase=distance*.056f;
   float bob=moving?Abs(Sin(phase))*4:0;
   LightPool(p,78,22,new Color(0,0,0,.72f));
@@ -58,7 +58,7 @@ public partial class Floodline {
   if(player&&HelmStyle<3&&SuitStyle<4)Piece(15,shoulder+new V(-29,3),66,22,moving?-10:0);
   else if(!player)Piece(3,shoulder,52,35);
   float angle=Atan2(dir.y,Abs(dir.x))*Rad2Deg;
-  V joint=p+new V(3*face,-Raid.SightHeight-bob*bodyScale+collapse*39)-dir*recoil*6;
+  V joint=p+new V(3*face,-Raid.SightHeight-(player?17:0)-bob*bodyScale+collapse*39)-dir*recoil*6;
   V tip=joint+dir*(player&&Arsenal.Model(r.GunId)==2?20:45);
 
   void Head()=>Piece(0,shoulder+new V(5,-21),44,47,angle*.32f,pain>0?.45f:1);
@@ -91,39 +91,39 @@ public partial class Floodline {
   V kick=r.shine>0?-r.aim*(r.shine*48):V.zero;
   GUI.matrix=basis*Matrix4x4.TRS(kick-cam*Raid.YardZoom,Quaternion.identity,new Vector3(Raid.YardZoom,Raid.YardZoom,1));
   if(r.district==0){
-  Pic("Canopy",-670,-410,3300,1800,1,1,0,false,new Color(.65f,.7f,.7f));
-  Pic("Sluice",-9,-10,Raid.extent+18,Raid.depth+35);
-  for(int j=0;j<14;j++){
+  Pic("Canopy",-800,-560,Raid.extent+1600,2110,1,1,0,false,new Color(.65f,.7f,.7f));
+  for(int strip=0;strip<3;strip++)Pic("Sluice",strip*1960,-10,1960,Raid.depth+35,1,1,0,strip==1);
+  for(int j=0;j<41;j++){
    float tx=j*148;
    Pic("Marsh",tx-38,-96+Sin(j*8)*32,218,237,2,2,3);
    Pic("Marsh",tx-29,871+Cos(j*4)*31,210,226,2,2,3);
   }
   for(int j=-1;j<7;j++){
    Pic("Marsh",-122,95+j*133,177,199,2,2,3);
-   Pic("Marsh",1890,54+j*149,184,218,2,2,3);
+   Pic("Marsh",Raid.extent-70,54+j*149,184,218,2,2,3);
   }
   }else{
-   YardFloor(new Rect(-600,-400,3160,1800));
-   Box(-600,-400,3160,1800,new Color(0,0,0,.63f));
+   YardFloor(new Rect(-800,-560,Raid.extent+1600,2110));
+   Box(-800,-560,Raid.extent+1600,2110,new Color(0,0,0,.63f));
    for(int side=0;side<2;side++){
     float border=side==0?-492:Raid.extent+116;
     for(int j=-2;j<8;j++){
-     YardProp(true,new Rect(border+Sin(j*7)*29,j*197-71,322,246),.78f);
+     YardProp((j+side+r.district)%3!=0,new Rect(border+Sin(j*7)*29,j*197-71,322,246),.78f);
     }
    }
-   Box(-600,-400,3160,1800,new Color(.025f,.038f,.045f,.41f));
+   Box(-800,-560,Raid.extent+1600,2110,new Color(.025f,.038f,.045f,.41f));
    YardFloor(new Rect(0,70,Raid.extent,850));
    for(int j=-1;j<8;j++){
     float y=j*151+18;
     YardProp(j%3==1,new Rect(-202+Cos(j*3)*13,y-44,226,190),1);
     YardProp(j%3==2,new Rect(Raid.extent-15,y-49,231,199),1);
    }
-   for(int j=0;j<10;j++){
-    YardProp(j%3==0,new Rect(j*208-43,-54,204,185),1);
+   for(int j=0;j<30;j++){
+    YardProp((j+r.district)%3==0,new Rect(j*208-43,-54+Sin(j*4)*16,204,185),1);
     YardProp(false,new Rect(j*208-43,897,205,99),1);
    }
   }
-  Pic("EvacGate",1777,344,146,178);
+  Pic("EvacGate",Raid.plantDoor.x-73,344,146,178);
   Pic("StationProps",46,679,146,143,3,3,1);
   Pic("Shelters",976,255,86,95,3,2,3);
   Text(900,223,240,r.signalOff?"중계기 차단":"경보 중계기",15,r.signalOff?jade:amber);
@@ -144,10 +144,6 @@ public partial class Floodline {
     if(phase>0){
      Streak(center+u,center+v,3,new Color(1,.25f,.11f));
      Streak(center+u*phase,center+v*phase,2,gold);
-    }else{
-     float t=1-r.blast/.45f;
-     V at=center+u*t*(.5f+.5f*Sin(i*4))+V.up*(t*t-t)*230;
-     Streak(at,at+u*.08f,3,new Color(1,.67f,.22f,1-t));
     }
    }
    if(r.blast>0)LightPool(center,325,285,new Color(1,.85f,.44f,r.blast*2));
@@ -201,16 +197,17 @@ public partial class Floodline {
   foreach(int i in r.wallOrder){
    var b=r.walls[i];People(from,b.yMax);from=b.yMax;
    LightPool(new V(b.center.x,b.yMax),b.width+42,44,new Color(0,0,0,.78f));
+   bool building=i>=8&&i<12||i>=18&&i<=21||i>=28;
    if(r.district>0){
-    float height=i>=8?b.height+79:b.height+26;
+    float height=building?b.height+79:b.height+26;
     bool behind=r.foot.x>b.x-25&&r.foot.x<b.xMax+25&&r.foot.y>b.yMax-height&&r.foot.y<b.yMax;
-    YardProp(i>=8,new Rect(b.x-7,b.yMax-height+5,b.width+14,height),behind?.34f:1);
+    YardProp(building,new Rect(b.x-7,b.yMax-height+5,b.width+14,height),behind?.34f:1);
     continue;
    }
-   if(i>=8){
+   if(building){
     bool fade=r.foot.x>b.x-35&&r.foot.x<b.xMax+35&&r.foot.y>b.y-101&&r.foot.y<b.yMax;
     LightPool(new V(b.center.x+33,b.yMax-20),b.width+106,110,new Color(0,0,0,.8f));
-    Pic("PumpHouses",b.x-11,b.y-112,b.width+22,b.height+135,2,2,i-8,false,new Color(1,1,1,fade?.32f:1));
+    Pic("PumpHouses",b.x-11,b.y-112,b.width+22,b.height+135,2,2,i%4,false,new Color(1,1,1,fade?.32f:1));
     continue;
    }
    int piece=i%3;
@@ -219,11 +216,11 @@ public partial class Floodline {
   }
   People(from,1200);
   foreach(var shot in r.shots)DrawProjectile(shot,up);
-  if(r.impactTime>0){
-   if(r.markHit>0||r.blockedShot)for(int i=0;i<9;i++){
-    V d=new V(Cos(i*2.4f),Sin(i*2.4f));
-    Streak(r.trace+up+d*(1-r.impactTime*8)*22,r.trace+up+d*28,2,r.blockedShot?gold:ivory);
-   }
+  if(r.blast>0)Pic("Detonation",r.strike.x-155,r.strike.y-247,310,310,4,4,Clamp((int)((1-r.blast/.45f)*16),0,15));
+  foreach(var c in r.contacts){
+   V at=c.at+up;
+   float size=c.wall?102:84;
+   Pic("ContactFX",at.x-size*.5f,at.y-size*.8f,size,size,4,4,(c.wall?0:8)+Min(7,(int)(c.age*25)));
   }
   if(r.cd>0&&r.GunId>=0&&Arsenal.Model(r.GunId)<4){
    float elapsed=r.ShotCycle(r.GunId)-r.cd;
@@ -267,7 +264,7 @@ public partial class Floodline {
   }
   Guide(Raid.boat,Raid.YardExits[r.district],mint);Guide(Raid.plantDoor,Raid.DeepNames[r.district],gold);
   string tip=V.Distance(r.foot,Raid.plantDoor)<82?Raid.DeepNames[r.district]+" 진입":V.Distance(r.foot,Raid.boat)<79?Raid.YardExits[r.district]+" 반출":V.Distance(r.foot,Raid.tower)<80?(!r.signalOff?"경보 차단":r.rescueCall?"구조 취소":r.marks>=2?"구조 요청":"구조 조건  "+r.marks+" / 2 처치"):r.YardCache(r.foot)!=null?"수색":"";
-  if(tip!="")Hint(tip.StartsWith("구조 조건")?tip:Key(10)+(tip.Contains("반출")?" 길게   ":"   ")+tip,640,601,232);
+  if(tip!="")Hint(tip.EndsWith("진입")?tip+" →":tip.StartsWith("구조 조건")?tip:Key(10)+(tip.Contains("반출")?" 길게   ":"   ")+tip,640,601,232);
   if(r.confirm>0)Bar(552,645,176,6,r.confirm/(r.rescueCall?1.5f:2),gold);
   if(r.usingItem!=null)Hint(r.usingItem.Info.name+" "+r.useTime.ToString("0.0"),640,142,216);
   V m=CursorInField(Input.mousePosition,Screen.width,Screen.height);
@@ -286,17 +283,31 @@ public partial class Floodline {
  void YardFloor(Rect dst){
   if(r.district==0){Pic("Sluice",dst.x,dst.y,dst.width,dst.height);return;}
   int i=r.district-1;
-  GUI.DrawTextureWithTexCoords(dst,SceneArt("YardTiles"),new Rect(i%2*.5f+.006f,1-(1+i/2)/3f+.014f,.488f,.305f));
+  var tex=SceneArt("YardTiles");
+  // Reflect adjacent panels so the pavement retains its native aspect and density.
+  float span=r.district==4?.275f:.305f;
+  float w=dst.width/(dst.width>Raid.extent?11:9),h=w*tex.height*span/(tex.width*.488f);
+  for(int y=0;y*h<dst.height;y++)for(int x=0;x*w<dst.width-.01f;x++){
+   float cut=Min(1,(dst.height-y*h)/h);
+   float u=i%2*.5f+.006f,v=1-(1+i/2)/3f+.014f+(.305f-span)/2;
+   GUI.DrawTextureWithTexCoords(new Rect(dst.x+x*w,dst.y+y*h,w,h*cut),tex,
+    new Rect(u+(x%2)*.488f,v+(y%2==0?1-cut:cut)*span,x%2==0?.488f:-.488f,(y%2==0?span:-span)*cut));
+  }
  }
  static readonly float[] propCuts={0,.212f,.381f,.59f,.793f,1};
  void YardProp(bool big,Rect box,float opacity){
   int row=r.district-1;
-  Slice("YardProps",new Rect(big?.5f:0,propCuts[row],.5f,propCuts[row+1]-propCuts[row]),box,new Color(1,1,1,opacity));
+  float trim=big?(row==3?.10f:.012f):(row==4?.12f:.023f);
+  var uv=new Rect((big?.5f:0)+trim,propCuts[row],.5f-2*trim,propCuts[row+1]-propCuts[row]);
+  var tex=art["YardProps"];
+  float h=box.width*uv.height*tex.height/(uv.width*tex.width);
+  box.y=box.yMax-h;box.height=h;
+  Slice("YardProps",uv,box,new Color(1,1,1,opacity));
  }
  Texture2D copperShot;
  void DrawProjectile(Raid.Shot s,V up){
   var before=GUI.matrix;
-  GUI.matrix=before*Matrix4x4.TRS(s.p+up,Quaternion.Euler(0,0,Atan2(s.dir.y,s.dir.x)*Rad2Deg),Vector3.one);
+  GUI.matrix=before*Matrix4x4.TRS(s.p+up-(s.hostile?V.zero:V.up*17*Clamp01(1-s.flown/135)),Quaternion.Euler(0,0,Atan2(s.dir.y,s.dir.x)*Rad2Deg),Vector3.one);
   if(s.model<0||s.model==5){
    GUI.matrix*=Matrix4x4.Rotate(Quaternion.Euler(0,0,-135));
    Pic("ArrowFlight",-24,-24,48,48);

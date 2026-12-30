@@ -48,3 +48,10 @@ Approach, TransferTrain, FoeFrames, ForkCards generated with OpenAI image genera
 SuitTrim generated with OpenAI image generation from the project DistrictKit art.
 
 Operations.png generated with OpenAI image generation. Original escort, shuttle, sentry and command drone sprites.
+
+
+Rooms0–2 created with OpenAI image generation. boot0–3, pocketOpen, itemTurn and itemClink are edited original OpenAI Sound outputs.
+
+CoreHall, ContactFX and Detonation are original OpenAI image generation assets. CoreHum and RailAir are edited original OpenAI Sound ambience.
+
+BladeQuick and BladeHeavy are original edited OpenAI Sound effects. AfterRain is an original instrumental generated with OpenAI Sound for Extract One.

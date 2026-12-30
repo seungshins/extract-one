@@ -7,7 +7,7 @@ public class Forge {
  public static void Build()=>Compile(false);
  public static void QA()=>Compile(false,true);
  static void Compile(bool mac,bool qa=false){
-  PlayerSettings.bundleVersion="0.16.0";
+  PlayerSettings.bundleVersion="0.17.0";
   if(mac){
    PlayerSettings.SetApplicationIdentifier(UnityEditor.Build.NamedBuildTarget.Standalone,"com.extractone.floodline");
    EditorUserBuildSettings.SetPlatformSettings("OSXUniversal","Architecture","x64arm64");
@@ -21,7 +21,7 @@ public class Forge {
   PlayerSettings.defaultIsNativeResolution=false;
   PlayerSettings.fullScreenMode=FullScreenMode.Windowed;
   PlayerSettings.defaultScreenWidth=1920;PlayerSettings.defaultScreenHeight=1080;
-  var result=BuildPipeline.BuildPlayer(new[]{path},qa?"../.deps/RaidQA/ExtractOne.exe":mac?"../Mac-v16/Floodline.app":"../Build-v16/ExtractOne.exe",mac?BuildTarget.StandaloneOSX:BuildTarget.StandaloneWindows64,BuildOptions.None);
+  var result=BuildPipeline.BuildPlayer(new[]{path},qa?"../.deps/RaidQA/ExtractOne.exe":mac?"../Mac-v17/Floodline.app":"../Build-v17/ExtractOne.exe",mac?BuildTarget.StandaloneOSX:BuildTarget.StandaloneWindows64,BuildOptions.None);
   if(result.summary.result!=BuildResult.Succeeded)throw new System.Exception("build failed");
  }
 }

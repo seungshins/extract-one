@@ -2,13 +2,13 @@ using UnityEngine;
 using static UnityEngine.Mathf;
 using State=Raid.State;
 public partial class Floodline{
- bool SkyDock=>r.Deep&&r.district==4;
+ bool SkyDock=>r.Deep&&r.district>=4;
  void DrawDock(float scroll,float floorScroll){
-  var tex=art["SkyDock"];
+  string panorama=r.district==5?"CoreHall":"SkyDock";var tex=art[panorama];
   const float height=742,top=-14;
   float width=height*tex.width/tex.height;
-  float left=-Mathf.Clamp(scroll,15,width-1295);
-  Pic("SkyDock",left,top,width,height);
+  float left=-Mathf.Clamp(scroll,0,Mathf.Max(0,width-1280));
+  Pic(panorama,left,top,width,height);
   // Split on the brass floor inlay. The foreground moves at foot speed.
   if(floorScroll<0)return;
   const float split=604;

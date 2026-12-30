@@ -190,7 +190,7 @@ public partial class Floodline {
     if(CheckKit.Contains(mouse)){OpenBag(true);return;}
     if(!GoBare.Contains(mouse))return;
    }
-   if(r.Choose(planZone)){r.BeginRaid();home=false;r.pace=r.stride=0;r.face=1;OpenBag(false);}else Notice("바닥 물품을 회수하고 진행 중인 동작을 마치세요.");
+   if(r.Choose(planZone)){r.BeginRaid();room=-1;home=false;r.pace=r.stride=0;r.face=1;OpenBag(false);}else Notice("바닥 물품을 회수하고 진행 중인 동작을 마치세요.");
    return;
   }
   for(int n=Mathf.Max(1,planZone*6);n<=planZone*6+6;n++)if(TreeNode(n).Contains(mouse)){

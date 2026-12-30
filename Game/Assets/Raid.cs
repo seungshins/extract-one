@@ -264,6 +264,10 @@ public sealed partial class Raid {
   }else evac=0;
   switch(state){
    case State.Waiting:
+    if(plant&&doorAlert>0){
+     doorAlert=Max(0,doorAlert-d);
+     if(x>=C-230){doorAlert=0;Trigger();break;}
+    }
     // A noisy corpse search can draw one scavenger from the cleared side.
     if(!hunted&&active!=null&&active.body&&searchAge>.78f){
      hunter=hunted=true;life=MaxLife;pattern=2;foe=x-610;enemyFace=1;Announce();

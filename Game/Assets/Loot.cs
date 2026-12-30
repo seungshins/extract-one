@@ -205,7 +205,7 @@ public sealed partial class Raid {
   if(!(to??gear).Receive(id,active.issued||active.free[i],area,px,py,rotate)){full=1.3f;return false;}
   active.items[i]=-1;active.mine[i]=false;
   if(active.Empty&&active.ground)Cancel();
-  Sound("cloth",.3f);
+  Sound(id==14||id==15?"itemTurn":"itemClink",.16f);
   return true;
  }
  void Search(float d,Keys k){
@@ -216,13 +216,13 @@ public sealed partial class Raid {
   }
   if(k.search){
    if(active!=null){Cancel();return;}
-   active=k.target!=null&&caches.Contains(k.target)&&k.target.Accessible&&Abs(x-k.target.pos)<79?k.target:Near();if(active!=null){left=wait=active.opened?0:(active.body?1.65f:2.1f)*(1-(Built(10)?.15f:0)-(Built(17)?.1f:0)-(Built(32)?.15f:0)-(Built(22)?.2f:0));Sound("cloth",.5f);}
+   active=k.target!=null&&caches.Contains(k.target)&&k.target.Accessible&&Abs(x-k.target.pos)<79?k.target:Near();if(active!=null){left=wait=active.opened?0:(active.body?1.65f:2.1f)*(1-(Built(10)?.15f:0)-(Built(17)?.1f:0)-(Built(32)?.15f:0)-(Built(22)?.2f:0));Sound(active.opened?"itemTurn":"pocketOpen",active.opened?.16f:.36f);}
   }
   if(active==null)return;
   searchAge+=d;
   if(left>0){
    left=Max(0,left-d);if(left>0)return;wait=0;
-   active.opened=true;Sound("cloth",.37f);
+   active.opened=true;Sound("itemClink",.19f);
    return;
   }
   if(k.pick>0)Pick(k.pick-1);
