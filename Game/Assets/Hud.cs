@@ -32,7 +32,7 @@ public partial class Floodline{
   var original=GUI.matrix;
   GUI.matrix=original*Matrix4x4.TRS(new Vector2(startX,startY),Quaternion.identity,new Vector3(.84f,.84f,1));
   const float x=0,y=0;
-  float hp=Clamp01(r.hp/100),energy=Clamp01(r.energy/100);
+  float hp=Clamp01(r.hp/100),energy=Clamp01(r.energy/r.MaxEnergy);
   float pulse=.5f+.5f*Sin(Time.unscaledTime*7);
   Pic("VitalFrame",x,y,347.52f,115.84f);
   void Gauge(float top,float h,float n,Color dark,Color light){
@@ -108,7 +108,7 @@ public partial class Floodline{
   if(r.sideRoom){
    if(r.x<230)Hint(Key(10)+"   복도로 복귀",162,334,242);
    else if(!r.guardDown)Hint(r.Annex+"    ·    경비 제압",640,113,340);
-   else if(!r.unsealed)Hint(r.x<r.safeX-100?"금고   →":r.gear.Find(r.accessKey)==null?r.Annex+" 열쇠 필요":Key(10)+"   열쇠 1개 사용",1040,344,334);
+   else if(!r.unsealed)Hint(r.x<r.safeX-100?"금고   →":r.gear.Find(r.accessKey)==null?r.Annex+" 열쇠 필요":Key(10)+"   열쇠 1개   ·   한정품 확정",1040,344,370);
   }else if(r.AnnexNear)Hint(Key(10)+"   "+r.Annex+" 입장",640,326,312);
   else if(r.evac>0){Hint("반출 중   "+(r.ExitSeconds-r.evac).ToString("0.0"),640,112,196);Bar(548,153,184,5,r.evac/r.ExitSeconds,mint);}
   else if(r.BackDoor)Hint(Key(10)+"   "+Raid.YardNames[r.district]+" 복귀",190,310,258);
@@ -140,12 +140,13 @@ public partial class Floodline{
   if(r.full>0)Hint("빈칸 부족",640,272,145);
   if(r.usingItem!=null)Hint(r.usingItem.Info.name+"    "+r.useTime.ToString("0.0"),640,215,294);
   if(r.hp<=0){
-   Frame(430,248,420,196);
+   Frame(430,248,420,218);
    Text(430,267,420,"출격 실패",33,gold);
    Text(430,301,420,r.DefeatReport,16,ivory);
    Text(430,327,420,"전리품 손실   $ "+r.lost,20,paper);
    Text(430,354,420,"파우치   "+r.rescued+"개 창고 회수",15,mint);
-   Text(430,385,420,"폐역으로 귀환 중     ·     Enter  건너뛰기",16,mint);
+   Text(430,381,420,r.CombatRecord,15,ivory);
+   Text(430,409,420,"폐역으로 귀환 중     ·     Enter  건너뛰기",16,mint);
   }
   if(paused)Controls();
  }

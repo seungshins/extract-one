@@ -74,7 +74,7 @@ public partial class Floodline {
    return home;
   }
   if(pendingGun>=0){
-   if(!inventory||paused||dragging||Input.GetKeyDown(K.Escape))pendingGun=-1;
+   if(!inventory||paused||dragging||click||Input.GetMouseButtonDown(1)||Input.GetKeyDown(K.Escape))pendingGun=-1;
    else if(Time.unscaledTime>=pendingUntil&&!Input.GetMouseButton(0)){
     OpenMod(pendingGun,pendingItem);pendingGun=-1;return true;
    }

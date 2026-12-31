@@ -104,6 +104,8 @@ public partial class Floodline{
   r.x=307;Assert("no-field-bank",!r.Withdraw(8));
   ResetRun();g=r.gear;r.hp=35;
   Assert("med-start",r.Use(g.Find(14)));Step(130);r.Tick(.016f,new Raid.Keys{dir=1});
+  Assert("med-walking",r.usingItem!=null&&r.velocity>0);
+  r.Tick(.016f,new Raid.Keys{cancel=true});
   Assert("med-interrupt",g.Count(14)==1&&r.hp==35&&r.usingItem==null);
   r.Use(g.Find(14));Step(320);Assert("med-complete",g.Count(14)==0&&r.hp==85);
   r.energy=20;Assert("canteen",r.Use(g.Find(13))&&r.energy==65&&g.Count(13)==0);

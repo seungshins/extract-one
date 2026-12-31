@@ -173,7 +173,7 @@ public partial class Floodline{
     if(r.state!=State.Open&&r.state!=State.Rest)Streak(new Vector2(tech-19,Ground-240),new Vector2(tech-103,Ground-126),2,jade);
    }
    if(r.state==State.Ambush&&r.pattern==2&&r.P<.38f)Cover(r.index,r.C-r.cam);
-   if(r.Arena)Text(r.foe-r.cam-115,Ground-(r.CoreBoss?353:287)-r.y,230,r.Fracture==4?"장갑 파괴   ·   반격":"균열   "+r.Fracture+" / 4",15,r.Fracture==4?gold:ivory);
+   if(r.Arena)Text(r.foe-r.cam-115,Ground-(r.CoreBoss?353:287)-r.y,230,r.Fracture==4?"장갑 파괴   ·   반격":(r.Enraged?"격화    ":"")+"균열   "+r.Fracture+" / 4",15,r.Fracture==4?gold:ivory);
    if(r.Live&&(r.Captain||r.life<r.MaxLife)){FoeMeter(r.foe-r.cam,Ground-(r.CoreBoss?286:220)-r.y,r.life/r.MaxLife,r.Captain);if(r.Captain)Text(r.foe-r.cam-100,Ground-(r.CoreBoss?328:262)-r.y,200,r.plant?Raid.Chiefs[r.district]:r.district==1?"광장 경비대장":Raid.Areas[r.district]+" 경비대장",15,gold);}
   }
   if(r.Live&&r.state==State.Wind&&(r.slam||r.lunge)){
@@ -197,13 +197,19 @@ public partial class Floodline{
   }
   if(fx>0){
    int f=(int)((.43f-fx)*45);float q=fxX-r.cam;
-   if(effect=="parry")Pic("parry",q-195,Ground-239,390,216,5,7,f);
+   if(effect=="fracture"||effect=="shatter"){
+    float burstSize=effect=="fracture"?1:1.25f;
+    Pic("parry",q-209*burstSize,Ground-111-116*burstSize,418*burstSize,232*burstSize,5,7,f);
+    if(f<16)Pic("hit-spark",q-115,Ground-221,348,197,4,4,f);
+    LightPool(new Vector2(q,Ground-106),167,148,new Color(1,.65f,.23f,fx));
+   }
+   else if(effect=="parry")Pic("parry",q-195,Ground-239,390,216,5,7,f);
    else if(f<16){
     // Spark origin is (45,43) within the 136 x 80 atlas tile.
     float anchor=270*45f/136;
     Pic("hit-spark",q-(sparkLeft?270-anchor:anchor),impactY-152*43f/80,270,152,4,4,f,sparkLeft);
    }
-   for(int i=0;i<16;i++){
+   if(effect!="fracture"&&effect!="shatter")for(int i=0;i<16;i++){
     float a=i*9.5f,dt=.43f-fx,dist=(80+i*29)*dt;
     Box(q+Cos(a)*dist,impactY+Sin(a)*dist+dt*dt*380,4,2,new Color(1,.72f,.26f,fx*2));
    }

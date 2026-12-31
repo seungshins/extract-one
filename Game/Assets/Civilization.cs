@@ -16,7 +16,7 @@ public sealed partial class Raid {
   new("재봉대","4",2,6,1,"지혈 시간 0.5초 단축"),
   new("중계소","3|4",4,0,2,"구도심 출격"),
   new("폐품분해기","6",3,6,3,"귀환 시 고철 1개"),
-  new("축전지","6+2",4,1,2,"기력 회복 +2"),
+  new("축전지","6+2",4,1,2,"최대 기력 +10 · 회복 +2"),
   new("총몸선반","7+3",4,16,2,"근접 공격력 +4"),
   new("정찰안테나","6",3,3,1,"수색 시간 15% 단축"),
   new("약제실","6+4",4,1,2,"치료량 +15"),
@@ -29,7 +29,7 @@ public sealed partial class Raid {
   new("화물선로","13|16|17",8,4,2,"자동 공단 출격"),
   new("제련로","18",7,6,5,"피해 감소 +3"),
   new("이식실","18",7,4,2,"근접 공격력 +7"),
-  new("냉각탑","18",7,17,2,"기력 회복 +2"),
+  new("냉각탑","18",7,17,2,"최대 기력 +10 · 회복 +2"),
   new("동력가방","19",8,1,3,"수색 시간 20% 단축"),
   new("자동수술대","20",8,3,2,"출혈 지속 20초 → 10초"),
   new("동력로","21",10,2,3,"상층 출격"),
@@ -42,7 +42,7 @@ public sealed partial class Raid {
   new("위상가공대","30",12,19,1,"근접 공격력 +10"),
   new("군집제어기","30",13,19,2,"수색 시간 15% 단축"),
   new("신경동기화실","30",13,60,3,"반격 피해 +20"),
-  new("열회수기","30",14,17,4,"기력 회복 +3"),
+  new("열회수기","30",14,17,4,"최대 기력 +10 · 회복 +3"),
   new("도시관제실","31",15,3,4,"탈출 시간 1초 단축"),
   new("광역송전망","35",18,19,3,"귀환 보상 +5 토큰")
  };
@@ -58,6 +58,8 @@ public sealed partial class Raid {
  public int district,missions;
  public readonly int[] paid=new int[37];
  readonly bool[] made=new bool[37];
+ public int MaxEnergy=>100+(Built(8)?10:0)+(Built(21)?10:0)+(Built(34)?10:0);
+ public int RegenBonus=>(Built(8)?2:0)+(Built(21)?2:0)+(Built(34)?3:0);
  public bool Built(int i)=>i==1?powered:made[i];
  public bool Unlocked(int z)=>z>=0&&z<6&&(z==0||Built(6*z));
  public bool Completed(int z)=>(missions&(1<<z))!=0;
@@ -158,7 +160,7 @@ public sealed partial class Raid {
   if(!AtCamp||!CanEdit||!Ready(id))return false;
   var p=Plans[id];
   if(paid[id]<p.count||tokens<p.price||dollars<Labor(id)||id%6==0&&!Completed(id/6-1))return false;
-  dollars-=Labor(id);tokens-=p.price;made[id]=true;if(id==15&&implant>0&&Capacity<3)minerOff=true;SaveBank();Sound("sword_clash",.28f);return true;
+  dollars-=Labor(id);tokens-=p.price;int previousMax=MaxEnergy;made[id]=true;energy+=MaxEnergy-previousMax;if(id==15&&implant>0&&Capacity<3)minerOff=true;SaveBank();Sound("sword_clash",.28f);return true;
  }
  void Facilities(bool write){
   string key=bankKey+"missions";
@@ -233,7 +235,7 @@ public sealed partial class Raid {
  public int DrawPower=>(Mining?2:0)+(implant>0?1:0);
  public int Skill=>Mathf.Min(5,xp/5);
  public bool Configure(int id,int option){
-  if(!AtCamp||!CanEdit||!Built(id)||option<0||option>2)return false;
+  if(!AtCamp||!CanEdit||!Built(id)||option<0||option>(id==14&&Skill>=5?4:2))return false;
   if(id==15&&option==0){
    if(!Mining&&DrawPower+2>Capacity)return false;
    minerOff=Mining;
@@ -253,7 +255,7 @@ public sealed partial class Raid {
  public float BleedDuration=>Built(23)?10:20;
  public float Treatment=>Built(5)?1.5f:2;
  public float Healing=>Built(4)?4:5;
- public int ExtraDamage=>(training==1?Skill*2:0)+(Built(3)?4:0)+(Built(9)?4:0)+(Built(13)?5:0)+(Built(20)?7:0)+(Built(25)?8:0)+(Built(31)?10:0);
+ public int ExtraDamage=>(training is 1 or 3?Skill*2:0)+(Built(3)?4:0)+(Built(9)?4:0)+(Built(13)?5:0)+(Built(20)?7:0)+(Built(25)?8:0)+(Built(31)?10:0);
  void Rewards(){
   bool deep=state==State.Clear&&x>=Exit-60;
   if(district==0&&gear.items.Exists(a=>a.id==5||a.inner?.Find(5)!=null))missions|=1;

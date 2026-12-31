@@ -81,7 +81,7 @@ public partial class Floodline{
   r.gear.items.Clear();r.gear.Receive(20,false,Z.Weapon);
   r.active=new Raid.Cache(r.x,true,11,-1){opened=true};
   blade=WorldRect(0).center;TapAt(blade);TapAt(blade);
-  Check("double-loot-weapon",r.weapon==11&&r.gear.Count(20)==1&&r.gear.Valid());
+  Check("double-loot-weapon",r.weapon==20&&r.gear.Count(11)==1&&r.gear.Valid()&&r.active.Empty);
   ResetRun();home=true;OpenBag(true);
   r.gear.Add(0);r.gear.Add(0);
   Drag(ItemRect(r.gear.Find(0)).center,VaultGrid.center);TapAt(SplitButton(3).center);
@@ -205,6 +205,8 @@ public partial class Floodline{
   for(int i=0;i<105;i++)r.Tick(.02f,default);
   Check("tap-aid",!r.bleed&&r.gear.Count(15)==0);
   ResetRun();r.bleed=true;r.Tick(.02f,new Raid.Keys{aid=true});r.Tick(.02f,new Raid.Keys{dir=1});
+  Check("walk-aid",r.heal>0&&r.velocity>0&&r.velocity<=72);
+  r.Tick(.02f,new Raid.Keys{cancel=true});
   Check("interrupt-aid",r.bleed&&r.gear.Count(15)==1&&r.heal==0);
   for(int i=0;i<1020;i++)r.Tick(.02f,default);
   Check("bleed-cap",!r.bleed&&Mathf.Abs(r.hp-88)<.03f);

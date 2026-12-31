@@ -47,6 +47,59 @@ public partial class Floodline{
    Interact(pos,true,false,false,false);
    Interact(pos,false,false,true,false);
   }
+  {
+   ResetRun();OpenBag(true);r.gear.Add(7);
+   ShowInside(r.gear.items.FindLast(t=>t.id==7));
+   r.active=new Raid.Cache(0,true,15,-1){opened=true};
+   var pos=WorldRect(0).center;Click(pos);Click(pos);
+   Assert("corpse-inner",Inside?.Find(15)!=null&&r.active.Empty);
+   if(Inside?.Find(15)!=null){pos=ItemRect(Inside.Find(15)).center;Click(pos);Click(pos);}
+   Assert("corpse-back",!r.active.Empty&&Inside?.Find(15)==null);
+   OpenBag(false);
+   ResetRun();OpenBag(true);r.gear.items.Clear();r.gear.Add(7);ShowInside(r.gear.Find(7));
+   Inside.Add(63);r.gear.Receive(67,false,Loadout.Zone.Rifle);
+   var gun=r.gear.At(Loadout.Zone.Rifle);
+   Interact(ItemRect(Inside.Find(63)).center,true,false,false,false);
+   Interact(ShowWornDrop?WornPartDrop.center:ItemRect(gun).center,false,false,true,false);
+   Assert("pack-drag-optic",Arsenal.Mod(gun.id,1)==1&&Inside.Find(63)==null);
+   for(int n=1;n<=2;n++){
+    var mob=new Raid(n){state=Raid.State.Chase,x=400,foe=510};
+    mob.Tick(.016f,new Raid.Keys());
+    Assert("mob-style-"+n,mob.state==Raid.State.Wind&&(n==1?mob.slam&&mob.t>1&&mob.ContactPower==44:mob.lunge&&mob.t<.8f&&mob.ContactPower==26));
+   }
+   for(int n=0;n<2;n++){
+    var patient=new Raid(0);patient.gear.Add(15);
+    if(n==1){patient.EnterYard();patient.entry=0;patient.watchers=System.Array.Empty<Raid.Watch>();}
+    patient.bleed=true;var origin=patient.foot;
+    for(int f=0;f<125;f++)patient.Tick(1f/60,new Raid.Keys{dir=1,run=true,aid=f==0});
+    float walked=n==0?patient.x-140:Vector2.Distance(origin,patient.foot);
+    Assert("aid-walk-"+n,!patient.bleed&&patient.gear.Count(15)==0&&walked>5&&walked<186);
+   }
+   const string key="qa74.packs.";
+   r=new Raid(0);r.Load(true,key);r.ResetProgress();r=new Raid(0);r.Load(true,key);
+   OpenBag(true);r.stash[7]=2;r.stash[15]=2;LayoutVault();
+   Assert("storage-distinct",sparePacks.Count==1);
+   for(int n=0;n<2;n++){
+    LayoutVault();Interact(bankRects[7].center,false,true,false,false);LayoutVault();
+    pos=bankRects[15].center;Click(pos);Click(pos);
+   }
+   r.SaveHome();OpenBag(false);r=new Raid(0);r.Load(true,key);
+   Assert("storage-reload",r.stash[7]==0&&r.stash[15]==0&&r.packed.Count==2&&r.packed.TrueForAll(a=>a.inner.Find(15)?.qty==1));
+   r.ResetProgress();
+   foreach(int facility in new[]{8,21,34})PlayerPrefs.SetInt(key+"facility."+facility,-1);
+   r=new Raid(0);r.Load(true,key);r.energy=102;r.gear.Add(13);
+   Assert("energy-water",r.MaxEnergy==130&&r.Use(r.gear.Find(13))&&r.energy==130);
+   r.energy=119;r.SaveHome();r=new Raid(0);r.Load(true,key);
+   Assert("energy-save",r.energy==119&&r.MaxEnergy==130);r.ResetProgress();
+  }
+  foreach(int id in new[]{12,67}){
+   ResetRun();OpenBag(true);r.gear.Add(id);
+   var item=r.gear.items.FindLast(x=>x.id==id&&x.zone<Loadout.Zone.Weapon);var center=ItemRect(item).center;
+   Click(center);Interact(center,true,false,false,false);
+   Assert("equip-down-"+id,r.gear.At(item.Info.slot)==item&&pendingGun<0);
+   Interact(center,false,false,true,false);
+   Assert("equip-up-"+id,r.gear.At(item.Info.slot)==item&&pendingGun<0);
+  }
   ResetRun();OpenBag(true);r.hp=35;r.gear.Add(8);
   var bag=r.gear.Find(8);var pt=ItemRect(bag).center;
   Click(pt);Assert("single-bag-select",Inside==null&&selectedItem==bag);

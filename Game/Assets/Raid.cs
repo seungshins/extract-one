@@ -21,14 +21,15 @@ public sealed partial class Raid {
  public bool Cleave=>district>=3&&combo==2&&Great(weapon)&&!heavy;
  public int StrikeRange=>Reach+(Cleave?57:thrust?33:0);
  public bool Arena=>plant&&!outdoor&&!sideRoom&&Captain&&Live;
+ public bool Enraged=>Arena&&life<MaxLife*(CoreBoss?.68f:.55f);
  public int Fracture{get;private set;}
- public int SwingCost=>weapon<0?6:(Great(weapon)?21:weapon==12?8:12)-(training==1&&Skill>=3?2:0);
+ public int SwingCost=>weapon<0?6:(Great(weapon)?21:weapon==12?8:12)-((training is 1 or 3)&&Skill>=3?2:0);
  void Pressure(int amount){
   if(!Arena)return;
   Fracture=Min(4,Fracture+amount);
   if(Fracture<4)return;
   chain=0;follow=charging=slam=lunge=false;backstep=waveDir=y=0;Rebound=false;
-  To(State.Open,1.65f);Sound("mace_hit",.53f);FX("parry",foe,.09f);
+  To(State.Open,1.65f);Sound("mace_hit",.53f);Sound("WaveBreak",.58f);FX("fracture",foe,.115f);
  }
  public float SwingDuration=>Great(weapon)?.62f:weapon==12?.32f:weapon==20||weapon==28?.38f:.44f;
  public bool rising,linked;public float link;
@@ -80,6 +81,17 @@ public sealed partial class Raid {
     slam=false;lunge=true;backstep=.19f;wind=.81f;chain=1;Sound("air",.46f);
    }else if(sequence%2==0){
     chain=2;wind=.68f;slam=false;feint=false;
+   }
+  }
+  // Every second late-phase exchange has a district-specific tell.
+  if(Enraged&&!CoreBoss&&sequence%2==0){
+   charging=slam=lunge=feint=false;backstep=0;chain=0;
+   switch(district){
+    case 0:slam=true;wind=1.21f;break;
+    case 1:feint=lunge=true;wind=1.32f;backstep=.23f;break;
+    case 2:chain=3;wind=.83f;break;
+    case 3:slam=true;wind=1.42f;chain=1;break;
+    case 4:charging=true;break;
    }
   }
   if(CoreBoss&&life<MaxLife*.68f){
@@ -187,6 +199,11 @@ public sealed partial class Raid {
    Sound(pattern==1?"air":"twig",.74f);
   }
  }
+ // Stable for one encounter. Preserve the scripted first lesson and district specialists.
+ public int Style=>Captain||FirstDuel||Collaborator||Sentinel||outdoor?0:(roll+route+index+(sideRoom?1:0)+district)%3;
+ public bool Crusher=>Style==1;
+ public bool Skirmisher=>Style==2;
+ public int ContactPower=>Crusher?44:Skirmisher?26:slam?46:38;
  void Prepare(bool fast=false){
   enemyFace=x<foe?-1:1;turn++;lit=false;
   feint=!fast&&(turn+route+index)%3==0;
@@ -205,6 +222,12 @@ public sealed partial class Raid {
   }else if(!fast&&Sentinel){
    // A patrol previews the core's delayed heavy strike without its full combo.
    slam=turn%3==0;feint=false;follow=!slam;wind=slam?1.13f:.78f;
+  }
+  if(Crusher){
+   slam=true;lunge=feint=follow=false;wind=1.26f;Sound("air",.38f);
+  }else if(Skirmisher){
+   slam=feint=false;lunge=!fast;follow=!fast&&turn%2==0;
+   wind=district==0?.74f:.65f;
   }
   BossPlan(fast,ref wind);
   if(Captain&&fast&&chain==0&&life<MaxLife*.55f){
@@ -234,8 +257,8 @@ public sealed partial class Raid {
   if(guard>0&&exposed<=0){
    StopCall();parries++;chain=0;follow=false;delay=.72f;guard=0;lockout=0;
    Sound("sword_clash",.77f);Sound("parry_ting",.61f);
-   if(training==1&&Skill>=5)energy=Min(100,energy+8);
-   To(State.Open,1.18f);Pressure(2);FX("parry",mid,.092f);
+   if(training==1&&Skill>=5)energy=Min(MaxEnergy,energy+8);
+   To(State.Open,1.18f);FX("parry",mid,.092f);Pressure(2);
   }else if(blocking&&energy>=(slam?44:22)){
    CallRifleman();
    energy-=slam?44:22;delay=.64f;blocks++;x=Max(55,x+enemyFace*17);
@@ -243,8 +266,8 @@ public sealed partial class Raid {
   }else{
    CallRifleman();
    if(FirstDuel)follow=false;
-   if(!follow)To(State.Rest,FirstDuel?3.15f:2.15f);
-   Cancel();hp-=(slam?46:38)-protection;bleed=true;bleedLeft=BleedDuration;aidBuffer=heal=0;hit=.36f;buffer=swing=guard=0;
+   if(!follow)To(State.Rest,FirstDuel?3.15f:Crusher?2.48f:Skirmisher?1.65f:2.15f);
+   Cancel();hp-=Max(4,ContactPower-protection);bleed=true;bleedLeft=BleedDuration;aidBuffer=heal=0;hit=.36f;buffer=swing=guard=0;
    x=Max(55,x+enemyFace*23);Sound("mace_hit",.83f);Sound("cutBody",.48f);
    damaged?.Invoke();FX("hurt",x,.063f);if(hp<=0)Lose(slam?"내려찍기":"근접 공격");
   }
@@ -261,12 +284,15 @@ public sealed partial class Raid {
   bool vent=Captain&&Deep&&district==3&&slam&&state==State.Rest;
   float blow=(critical?counter:RoundToInt(damage*(Cleave?1.4f:thrust?1.25f:1f)))+(vent?24:0);
   StopCall();
+  if(training==3&&Skill>=5&&combo==2&&!critical&&weapon>=0){
+   blow*=1.35f;Sound("sword_clash",.44f);
+  }
   bool broken=Arena&&Fracture==4&&state==State.Open;
   if(broken){blow*=1.5f;Fracture=0;}
   life-=Captain?Min(blow,MaxLife*(broken?.50f:critical?.40f:.26f)):blow;
   if(!critical)normalHits++;
   flinch=.2f;Sound("cutBody",.77f);if(weapon>=0)Sound(critical?"mace_hit":"sword_clash",critical?.59f:.22f);
-  FX(weapon<0?"block":critical?"riposte":"cut",foe,critical?.092f:.041f);
+  FX(broken?"shatter":weapon<0?"block":critical?"riposte":"cut",foe,critical?.092f:.041f);
   if(life<=0){waveDir=0;Rebound=charging=false;y=0;To(State.Down,.56f);Sound("collapse",.54f);follow=false;}
   else if(Arena&&!broken&&!critical&&Fracture==3){Pressure(1);}
   else if(Captain&&state!=State.Wind&&state!=State.Ambush){
@@ -302,7 +328,7 @@ public sealed partial class Raid {
   if(!Gate||k.dir<0)returning=false;
   if(RepairActive&&Live&&state!=State.Open&&state!=State.Rest&&life>0&&life<MaxLife)life=Min(MaxLife,life+d*4);
   Search(d,k);
-  if(k.dir!=0||k.attack||k.block||k.evade||k.cancel||k.search||k.bag||!bleed){aidBuffer=heal=0;}
+  if(k.attack||k.block||k.evade||k.cancel||k.search||k.bag||!bleed){aidBuffer=heal=0;}
   if((aidBuffer>0||heal>0)&&gear.Find(15)!=null&&usingItem==null&&bleed&&hit<=0&&step<=0&&swing<=0){
    aidBuffer=0;
    heal+=d;if(heal>=Treatment){gear.TakeOne(gear.Find(15));heal=0;bleed=false;Sound("cloth",.6f);}
@@ -332,12 +358,12 @@ public sealed partial class Raid {
   bool sneak=active==null&&k.low&&free&&!blocking;
   bool sprint=burst&&!blocking&&swing<=0;sprinting=sprint;
   if(sprint){energy-=d*(Built(16)?10:15);delay=.36f;}
-  else if(delay<=0)energy=Min(100,energy+d*((blocking?3:13)+(Built(8)?2:0)+(Built(21)?2:0)+(Built(34)?3:0)));
+  else if(delay<=0)energy=Min(MaxEnergy,energy+d*((blocking?3:13)+RegenBonus));
   crouch=MoveTowards(crouch,sneak?1:0,d*6);
   brace=MoveTowards(brace,blocking||guard>0?1:0,d*14);
   run=MoveTowards(run,sprint?1:0,d*6);
   float oldX=x;
-  float target=k.dir*(hit>0?0:sneak?78:sprint?326:blocking?94:swing>0?76:182);
+  float target=k.dir*(hit>0?0:heal>0||usingItem!=null?72:sneak?78:sprint?326:blocking?94:swing>0?76:182);
   float accel=target*velocity<0||target==0?2650:sprint?1840:1570;
   velocity=MoveTowards(velocity,target,accel*d);
   if(hit>0||active!=null||step>0)velocity=0;
@@ -390,13 +416,13 @@ public sealed partial class Raid {
     if(t<=0){y=0;Sound("ground",.45f);if(Range<177)Prepare();else To(State.Chase,0);}break;
    case State.Chase:
     enemyFace=x<foe?-1:1;
-    if(Range>131)foe=MoveTowards(foe,x,(Sentinel?345:Collaborator?282:district==3?236:district==4?375:302)*d);else Prepare();break;
+    if(Range>131)foe=MoveTowards(foe,x,(Crusher?238:Skirmisher?368:Sentinel?345:Collaborator?282:district==3?236:district==4?375:302)*d);else Prepare();break;
    case State.Wind:
     if(backstep>0){
      foe=Clamp(foe-enemyFace*Min(d,backstep)*440,85,Exit-60);backstep-=d;
     }
     if(!lit&&t<=Timing){lit=true;Sound("chime",.68f);Sound("sword_swing",.27f);}
-    if(t>Timing)enemyFace=x<foe?-1:1;
+    if(t>(Crusher?.48f:Timing))enemyFace=x<foe?-1:1;
     if(lunge&&t<.21f&&Range>100)foe+=enemyFace*Min(Range-100,980*d);
     else if(!charging&&!slam&&t<.18f&&Range>100)foe+=enemyFace*d*188;
     if(t<=0)Strike();break;

@@ -4,6 +4,54 @@ using State=Raid.State;
 public partial class Floodline{
  bool inspectGrip;
  IEnumerator Test(){
+  if(show&&System.Array.IndexOf(System.Environment.GetCommandLineArgs(),"-review74")>=0){
+   home=true;r=new Raid(0);r.Load(false);Visit(1);OpenBag(true);benchOpen=true;
+   yield return new WaitForSecondsRealtime(.6f);
+   for(int i=0;i<7;i++){
+    OpenMod(Arsenal.Salvaged(i)+25,null);mouse=Vector2.zero;
+    yield return Shot(7400+i);
+   }
+   modGun=-1;benchOpen=false;OpenBag(false);OpenBag(true);
+   int axe=Arsenal.BladeStart+1;r.gear.Receive(axe,false,Loadout.Zone.Weapon);
+   selectedItem=r.gear.At(Loadout.Zone.Weapon);yield return Shot(7410);
+   var key="qa.skills."+System.Guid.NewGuid()+".";
+   PlayerPrefs.SetInt(key+"facility.14",-1);r=new Raid(0);r.Load(true,key);
+   planning=true;planId=14;planZone=2;r.xp=25;r.training=3;
+   yield return Shot(7411);Raid.EraseTest(key);
+   OpenBag(false);home=false;r=new Raid(0);r.EnterYard();r.entry=0;
+   r.gear.Receive(Arsenal.Gun(1,0,2),false,Loadout.Zone.Rifle);
+   r.foot=new Vector2(1220,490);reelAim=new Vector2(967,365);
+   for(int f=0;f<14;f++)r.Tick(1f/60,new Raid.Keys{block=true,cursor=r.YardWorld(reelAim.Value)});
+   yield return Shot(7412);reelAim=null;
+   home=true;r=new Raid(0);r.Load(false);OpenBag(true);
+   r.stash[7]=3;r.stash[15]=4;r.stash[11]=1;LayoutVault();
+   Interact(bankRects[7].center,false,true,false,false);BankInside(15);BankInside(11);
+   mouse=Vector2.zero;yield return Shot(7413);
+   r.gear.Receive(67,false,Loadout.Zone.Rifle);Inside.Add(63);
+   Interact(ItemRect(Inside.Find(63)).center,true,false,false,false);
+   Interact(WornPartDrop.center,false,false,false,false);yield return Shot(7414);
+   Unselect();OpenBag(false);home=false;
+   for(int n=0;n<3;n++){
+    r=new Raid(n){state=Raid.State.Chase,x=400,foe=510};
+    r.Tick(.016f,new Raid.Keys());r.t=.35f;
+    yield return Shot(7415+n);
+   }
+   inspectGrip=true;int shot=7420;
+   foreach(int id in new[]{11,20,12,30}){
+    r=new Raid(0);r.gear.Receive(id,false,Loadout.Zone.Weapon);r.gear.Receive(54,false,Loadout.Zone.Head);
+    foreach(int sign in new[]{-1,1}){
+     r.face=sign;r.swing=0;yield return Shot(shot++);
+     r.swing=.26f;yield return Shot(shot++);
+    }
+   }
+   inspectGrip=false;
+   foreach(int model in new[]{1,3}){
+    r=new Raid(0);r.EnterYard();r.entry=0;r.foot=new Vector2(900,505);
+    r.gear.Receive(Arsenal.Gun(model),false,Loadout.Zone.Rifle);reelAim=new Vector2(1090,360);
+    yield return Shot(7440+model);
+   }
+   Application.Quit(0);yield break;
+  }
   if(show&&System.Array.IndexOf(System.Environment.GetCommandLineArgs(),"-review72")>=0){
    home=false;r=new Raid(0);r.gear.Receive(12,false,Loadout.Zone.Weapon);
    r.gear.Receive(Arsenal.Gun(1),false,Loadout.Zone.Rifle);

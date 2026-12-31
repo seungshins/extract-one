@@ -13,6 +13,8 @@ public partial class Floodline{
   var s=B.Book[id];int n=index%PageSize;
   if(n%Cols+s.w>Cols||n/Cols+s.h>Rows)return false;
   var b=StockRect(id,index);
+  if(!layingOut&&filter==0)foreach(var entry in sparePacks)
+   if(entry.cell/PageSize==index/PageSize&&StockRect(entry.id,entry.cell).Overlaps(b))return false;
   for(int j=0;j<bankRects.Length;j++)
    if(j!=id&&j!=ignore&&(layingOut?bankPages[j]:(r.cells[j]-1)/PageSize)==index/PageSize){
     if(layingOut&&bankRects[j].width>0&&bankRects[j].Overlaps(b))return false;
@@ -75,6 +77,30 @@ public partial class Floodline{
   if(grab==null)Unselect();else dragging=true;
   lastExternal=-1;rowOffset=0;stashPage=i;LayoutVault();
  }
+ readonly System.Collections.Generic.List<(int id,int cell,B.Thing bag)> sparePacks=new();
+ void LayoutPacks(){
+  sparePacks.Clear();
+  var occupied=new System.Collections.Generic.HashSet<int>();
+  bool Free(int id,int n,bool mark){
+   var s=B.Book[id];
+   if(n%Cols+s.w>Cols||n%PageSize/Cols+s.h>Rows)return false;
+   for(int y=0;y<s.h;y++)for(int x=0;x<s.w;x++){
+    int k=n+x+y*Cols;if(mark)occupied.Add(k);else if(occupied.Contains(k))return false;
+   }
+   return true;
+  }
+  for(int j=0;j<bankRects.Length;j++)if(bankRects[j].width>0)
+   Free(j,bankPages[j]*PageSize+RoundToInt((bankRects[j].y-VaultGrid.y)/48)*Cols+RoundToInt((bankRects[j].x-VaultGrid.x)/48),true);
+  int next=0;
+  void Place(int id,B.Thing a){
+   if(filter!=0&&Category(id)!=filter)return;
+   while(!Free(id,next,false))next++;
+   Free(id,next,true);sparePacks.Add((id,next,a));pageCount=Max(pageCount,1+next/PageSize);
+  }
+  foreach(var a in r.packed)Place(a.id,a);
+  for(int j=0;j<r.stash.Length;j++)if(B.Book[j].slot==B.Zone.Back)
+   for(int n=1;n<r.stash[j];n++)Place(j,null);
+ }
  void LayoutVault(){
   layingOut=true;
   System.Array.Clear(bankRects,0,bankRects.Length);
@@ -94,7 +120,7 @@ public partial class Floodline{
     pageCount=Max(pageCount,bankPages[j]+1);
    }
   }
-  layingOut=false;stashPage=Min(stashPage,pageCount-1);
+  LayoutPacks();layingOut=false;stashPage=Min(stashPage,pageCount-1);
   if(stashPage==pageCount-1)rowOffset=0;
   for(int j=0;j<bankRects.Length;j++)if(bankRects[j].width>0){
    int index=bankPages[j]*PageSize+RoundToInt((bankRects[j].y-VaultGrid.y)/48)*Cols+RoundToInt((bankRects[j].x-VaultGrid.x)/48);

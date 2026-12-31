@@ -159,7 +159,7 @@ public partial class Floodline {
  Rect Dispatch=>new Rect(826,554,390,62);
  Rect Donate=>new Rect(826,578,178,48);
  Rect BuildButton=>new Rect(1016,578,196,48);
- Rect Circuit(int i)=>new Rect(826+i*130,480,123,48);
+ Rect Circuit(int i)=>i>=3?new Rect(826+(i-3)*195,529,189,44):new Rect(826+i*130,480,123,48);
  void PlanClick(){
   if(!routeMenu&&planId==3&&r.Built(3)){
    for(int i=0;i<3;i++)if(Circuit(i).Contains(mouse)){
@@ -168,8 +168,8 @@ public partial class Floodline {
    }
   }
   if(!routeMenu&&r.Built(planId)&&(planId==14||planId==15||planId==20)){
-   for(int i=0;i<(planId==15?2:3);i++)if(Circuit(i).Contains(mouse)){
-    if(!r.Configure(planId,i))Notice(planId==14?"숙련도 5 필요":planId==15&&i==1?"환금할 코인이 없습니다.":"채굴기나 이식실에서 전력을 확보하세요.");
+   for(int i=0;i<(planId==15?2:planId==14?5:3);i++)if(Circuit(i).Contains(mouse)){
+    if(!r.Configure(planId,i))Notice(planId==14?(i>=3?"숙련 5단계 필요":"숙련도 5 필요"):planId==15&&i==1?"환금할 코인이 없습니다.":"채굴기나 이식실에서 전력을 확보하세요.");
     return;
    }
   }
@@ -260,26 +260,42 @@ public partial class Floodline {
    if(blade>=0)Item(blade,827,391,59);
    Caption(892,395,316,blade<0?"근접 무기를 장착하세요":Loadout.Book[blade].name,16,ivory);
    Caption(827,444,390,"강화날  판스프링 "+r.stash[16]+"/1     손잡이  구리선 "+r.stash[0]+"/1",15,silver);
-   for(int i=0;i<3;i++)Control(Circuit(i),new[]{"분리","강화날","경량 손잡이"}[i],i==r.BladePart?2:0);
-   Caption(827,534,385,"강화날  공격 +7 / 회피 비용 +3     손잡이  −2 / −5",13,jade);
+   for(int i=0;i<3;i++){
+    var button=Circuit(i);
+    Control(button,"",i==r.BladePart?2:0);
+    Pic("ForgeParts",button.x+6,button.y+6,37,37,3,1,i);
+    Text(button.x+41,button.y+8,80,new[]{"분리","강화날","경량 손잡이"}[i],13,i==r.BladePart?night:ivory);
+   }
+   int preview=r.BladePart;
+   for(int i=0;i<3;i++)if(Circuit(i).Contains(mouse))preview=i;
+   if(blade>=0){
+    Caption(827,534,385,r.BladeStats(blade,preview),14,jade);
+    Caption(827,565,184,"시설·훈련 보너스  +"+r.ExtraDamage,13,silver);
+   }
    Plate(BuildButton,"건물 이동",home);return;
   }
   if(built&&(id==14||id==15||id==20)){
    bool mine=id==15,train=id==14;
    Emblem(mine?7:8,826,399,40);
    Caption(877,393,332,train?"숙련 "+r.Skill+"단계   "+r.xp+" / 25": "전력 사용   "+r.DrawPower+" / "+r.Capacity,18,ivory);
-   Caption(827,439,385,train?"5회당 한 단계   ·   근접 +2 또는 사격 +2%":mine?"채굴 전력 2   ·   "+r.coins+" 코인   ·   $"+r.coins*90:"전력 1   ·   패링 +0.025초 또는 원거리 +8%",14,jade);
+   if(!train)Caption(827,439,385,mine?"채굴 전력 2   ·   "+r.coins+" 코인   ·   $"+r.coins*90:"전력 1   ·   패링 +0.025초 또는 원거리 +8%",14,jade);
    string[] labels=mine?new[]{r.Mining?"채굴 중지":"채굴 시작","전량 환금"}:train?new[]{"해제","근접","사격"}:new[]{"탈착","반사 신경","탄도 보정"};
    if(train){
-    for(int path=1;path<=2;path++){
-     bool chosen=r.training==path;
-     float row=534+(path-1)*27;
-     Caption(827,row,70,path==1?"근접":"사격",14,chosen?gold:silver);
-     Caption(888,row,164,path==1?"3단 공격 기력 −2":"3단 조준 퍼짐 −20%",14,chosen&&r.Skill>=3?jade:silver);
-     Caption(1055,row,166,path==1?"5단 패링 기력 +8":"5단 장전 시간 −12%",14,chosen&&r.Skill>=5?jade:silver);
-    }
+    labels=new[]{"해제","근접 · 응수","사격 · 속장","근접 · 연격","사격 · 초탄"};
+    Control(Circuit(3),labels[3],r.training==3?2:0);
+    Control(Circuit(4),labels[4],r.training==4?2:0);
+    int view=r.training;
+    for(int j=0;j<5;j++)if(Circuit(j).Contains(mouse))view=j;
+    string detail=view switch{
+     1=>"3단 공격 기력 −2    5단 패링 기력 +8",
+     2=>"3단 조준 분산 −20%    5단 장전 시간 −12%",
+     3=>"5단   공격 기력 −2   ·   연속 3타 피해 +35%",
+     4=>"5단   조준 분산 −20%   ·   정조준 초탄 피해 +30%",
+     _=>"반출 처치·잠입 5회당 근접 +2 또는 사격 +2%"
+    };
+    Caption(827,439,385,detail,14,jade);
    }
-   for(int i=0;i<labels.Length;i++)Control(Circuit(i),labels[i],!mine&&i==(train?r.training:r.implant)?2:0);
+   for(int i=0;i<Mathf.Min(3,labels.Length);i++)Control(Circuit(i),labels[i],!mine&&i==(train?r.training:r.implant)?2:0);
    Plate(BuildButton,"건물 이동",home);return;
   }
   Item(p.part,827,402,69);

@@ -55,7 +55,7 @@ public partial class Floodline {
   float angle=Atan2(dir.y,Abs(dir.x))*Rad2Deg;
   V joint=p+new V(3*face,-Raid.SightHeight-(player?17:0)-bob*bodyScale+collapse*39)-dir*recoil*6;
   joint+=new V(face*(hold*5-rack*4),hold*4-seat*3);
-  V tip=joint+dir*(player&&(Arsenal.Model(r.GunId)==2||Arsenal.Model(r.GunId)==6)?20:45);
+  V tip=joint+dir*(Arsenal.Model(gunId)==3?58+ (Arsenal.Mod(gunId,0)==1?9:Arsenal.Mod(gunId,0)==2?4:0):player&&(Arsenal.Model(r.GunId)==2||Arsenal.Model(r.GunId)==6)?20:45);
 
   void Head()=>Piece(0,shoulder+new V(5,-21),44,47,angle*.32f,pain>0?.45f:1);
   if(dir.y>=0)Head();
@@ -65,7 +65,7 @@ public partial class Floodline {
   for(int i=0;i<2;i++){
    V a=shoulder+new V(i==0?8:-11,0);
    // Weapon-local contact points turn with the stock, including left-facing shots.
-   float along=i==0?(pistol?11:model==5?20:model<0?19:25):(pistol?7:model<0?-7:5);
+   float along=i==0?(pistol?11:model==3?30:model==5?20:model<0?19:25):(pistol?7:model<0?-7:5);
    float below=i==0?(pistol?9:5):(model<0?0:model==5?5:7);
    V hand=ToRig(joint-p+dir*along+under*below);
    if(i==0&&hold>0){
@@ -93,7 +93,7 @@ public partial class Floodline {
   if(gunId<0){
    Pic("FieldBow",-14,-40,75,80,1,1,0,false,new Color(1.3f,1.1f,.88f));
   }else if(Arsenal.Model(gunId)==5)GunArt("Gun"+gunId,new Rect(-9,-26,46,46),false,1,false);
-  else GunArt("Gun"+gunId,new Rect(-14,-10,61,20),false,1,false);
+  else GunArt("Gun"+gunId,model==3?new Rect(-23,-10,81,24):new Rect(-14,-10,61,20),false,1,false);
   // The receiver sits behind the knuckles. The support hand follows the reload IK.
   Grip(front,frontElbow,angle+Lerp(model<0?0:pistol?20:72,0,hold),true,.82f);
   Grip(rear,rearElbow,angle+(model<0?0:12),false,.86f);
@@ -111,7 +111,7 @@ public partial class Floodline {
  void YardView(Matrix4x4 basis){
   V cam=r.YardCam;
   V kick=r.shine>0?-r.aim*(r.shine*34*Clamp(r.ShotKick(r.GunId),.25f,2)):V.zero;
-  GUI.matrix=basis*Matrix4x4.TRS(kick-cam*Raid.YardZoom,Quaternion.identity,new Vector3(Raid.YardZoom,Raid.YardZoom,1));
+  GUI.matrix=basis*Matrix4x4.TRS(kick-cam*r.ViewZoom,Quaternion.identity,new Vector3(r.ViewZoom,r.ViewZoom,1));
   if(r.district==0){
   Pic("Canopy",-800,-560,Raid.extent+1600,2110,1,1,0,false,new Color(.65f,.7f,.7f));
   for(int strip=0;strip<3;strip++)Pic("Sluice",strip*1960,-10,1960,Raid.depth+35,1,1,0,strip==1);
@@ -123,7 +123,7 @@ public partial class Floodline {
   }else{
    YardFloor(new Rect(0,0,Raid.extent,Raid.depth));
   }
-  if(cam.x<2060&&cam.y+720/Raid.YardZoom>820){
+  if(cam.x<2060&&cam.y+720/r.ViewZoom>820){
    for(int j=-1;j<5;j++)Pic("CreekWater",j*512+r.time*26%512,982,513,360);
    for(int j=0;j<9;j++)Pic("CreekDeck",238+j*192,990,193,180);
    for(int ramp=0;ramp<2;ramp++){
@@ -191,6 +191,7 @@ public partial class Floodline {
     if(e.hp<=0)continue;
     if(e==r.command)FoeMeter(e.pos.x,e.pos.y-132,e.hp/Raid.CommandLife,true);
     else if(e.alert>0||e.hp<r.WatchLife)FoeMeter(e.pos.x,e.pos.y-132,e.hp/r.WatchLife,false);
+    if(e.refill>0)Pic("ReloadKit",e.pos.x-10,e.pos.y-167,20,30,3,1,0);
     if(e.warn>0){
      V delta=e.line-e.pos;
      float stop=r.RayStop(e.pos,delta.normalized,delta.magnitude);
@@ -263,6 +264,7 @@ public partial class Floodline {
   }
   GUI.matrix=basis;
   if(r.hit>0)Box(0,0,1280,720,new Color(.77f,.06f,.02f,r.hit));
+  if(r.ScopeBlend>.001f&&!inventory)ScopeMask(reelAim??CursorInField(Input.mousePosition,Screen.width,Screen.height));
   Vitals(16,0);AidPrompt();
   if(r.gear.Count(Arsenal.Smoke)>0||r.mist>0){
    Pic("MistCan",930,578,33,43);
@@ -330,9 +332,37 @@ public partial class Floodline {
   if(r.entry>0)Box(0,0,1280,720,new Color(0,0,0,r.entry*1.8f));
   GUI.matrix=basis*Matrix4x4.TRS(new V(640,360)*(1-uiScale),Quaternion.identity,Vector3.one*uiScale);
   if(inventory)DrawBag();
-  if(r.hp<=0)Hint(r.DefeatReport+"  ·  폐역으로 귀환 중",640,300,430);
+  if(r.hp<=0){
+   Frame(400,246,480,158);
+   Text(400,264,480,r.DefeatReport,19,gold);
+   Text(400,305,480,r.CombatRecord,16,ivory);
+   Text(400,345,480,"손실  $ "+r.lost+"    ·    폐역으로 귀환 중",16,mint);
+  }
   if(r.salvo>0)Hint("포격 경보   "+r.salvo.ToString("0.0"),640,91,207);
   if(paused)Controls();if(askLeave)ExitPrompt();
+ }
+ Texture2D scopeLens;
+ void ScopeMask(V center){
+  if(scopeLens==null){
+   const int size=512;
+   scopeLens=new Texture2D(size,size,TextureFormat.RGBA32,false){wrapMode=TextureWrapMode.Clamp};
+   var pixels=new Color32[size*size];
+   for(int y=0;y<size;y++)for(int x=0;x<size;x++){
+    float d=new V(x-255.5f,y-255.5f).magnitude/255.5f;
+    float edge=SmoothStep(0,1,InverseLerp(.72f,.98f,d));
+    float rim=Max(0,1-Abs(d-.89f)*160);
+    pixels[y*size+x]=new Color(.018f+rim*.32f,.022f+rim*.28f,.024f+rim*.2f,Max(edge,rim));
+   }
+   scopeLens.SetPixels32(pixels);scopeLens.Apply(false,true);
+  }
+  bool scope=Arsenal.Optic(r.GunId)==2;
+  float radius=scope?285:410;
+  var old=GUI.color;GUI.color=new Color(1,1,1,r.ScopeBlend*(scope?.92f:.63f));
+  GUI.DrawTextureWithTexCoords(new Rect(0,0,1280,720),scopeLens,
+   new Rect(.5f-center.x/(2*radius),.5f-(720-center.y)/(2*radius),640/radius,360/radius));
+  GUI.color=old;
+  LightPool(center,9,9,new Color(1,.12f,.04f,r.ScopeBlend));
+  Text(550,655,180,Arsenal.Magnification(r.GunId).ToString("0.0")+"×    "+r.ShotRange(r.GunId)+" m",15,ivory);
  }
  void YardFloor(Rect dst){
   if(r.district==0){Pic("Sluice",dst.x,dst.y,dst.width,dst.height);return;}

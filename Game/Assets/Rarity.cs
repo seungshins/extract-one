@@ -11,8 +11,10 @@ public partial class Floodline{
   GUI.DrawTextureWithTexCoords(dst,art["Grades"],new Rect(b.x/1536,1-b.yMax/1024,b.width/1536,b.height/1024));
   GUI.color=Color.white;
  }
+ int DisplayRank(int id)=>r!=null&&Arsenal.PartIndex(id)>=0?r.Tier(id):Loadout.Book[id].Rank;
+ string DisplayGrade(int id)=>r!=null&&Arsenal.PartIndex(id)>=0?QualityLabel(id):Loadout.Book[id].Grade;
  void QualityFrame(Rect b,int id,bool focus){
-  int grade=Loadout.Book[id].Rank;Color c=quality[grade];
+  int grade=DisplayRank(id);Color c=quality[grade];
   Fill(b,Color.Lerp(new Color(.045f,.056f,.06f),c,focus?.26f:.11f));
   Rim(b,c,grade>=2?2:1);
   // Keep the grade border visible even on a selected item.

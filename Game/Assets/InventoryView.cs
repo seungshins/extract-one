@@ -54,7 +54,14 @@ public partial class Floodline {
    QualityFrame(Inset(b,1),id,chosenBank==id);
    DrawArt(B.Book[id].picture,Inset(b,4));
    if(over)Rim(Inset(b,2),ivory);
-   if(r.stash[id]>1){Fill(new Rect(b.xMax-44,b.yMax-21,42,20),ink);Text(b.xMax-45,b.yMax-27,43,"×"+r.stash[id],13,paper);}
+   if(B.Book[id].slot==Z.Back)Text(b.x+3,b.yMax-26,b.width-6,"우클릭 열기",12,paper);else if(r.stash[id]>1){Fill(new Rect(b.xMax-44,b.yMax-21,42,20),ink);Text(b.xMax-45,b.yMax-27,43,"×"+r.stash[id],13,paper);}
+  }
+  foreach(var pack in sparePacks){
+   var tile=VisibleStock(pack.id,pack.cell);if(tile.width<=0)continue;
+   QualityFrame(Inset(tile,1),pack.id,pack.bag!=null&&pack.bag==innerBag);
+   DrawArt(B.Book[pack.id].picture,Inset(tile,4));
+   Fill(new Rect(tile.x,tile.yMax-21,tile.width,21),ink);
+   Text(tile.x+2,tile.yMax-26,tile.width-4,pack.bag==null?"우클릭 열기":"수납 "+pack.bag.inner.Used()+"/"+pack.bag.inner.Capacity,12,pack.bag==null?paper:jade);
   }
   if(Selling){DrawCounter(hover);return;}
   int fitting=Under(mouse)?.id??hover;
@@ -72,9 +79,11 @@ public partial class Floodline {
    return;
   }
   var data=B.Book[key];
-  Caption(646,544,354,data.Grade+"   "+data.name+"   × "+(a?.qty??r.stash[key]),17,quality[data.Rank]);
+  Caption(646,544,354,DisplayGrade(key)+"   "+data.name+"   × "+(a?.qty??r.stash[key]),17,quality[DisplayRank(key)]);
   Caption(1000,544,220,a?.issued==true?"지급품   $ "+Raid.Resale(a):"개당 $ "+data.price,16,gold,TextAnchor.MiddleRight);
-  Caption(646,574,230,a?.issued==true?"지급품  ·  소액 판매 가능":data.SaleOnly?"환금 전용  ·  시설 납품 없음":Arsenal.IsGun(key)?r.WeaponSummary(key):data.detail,13,silver);
+  if(data.slot==Z.Weapon)Caption(646,564,567,r.BladeStats(key),15,jade);
+  else if(Arsenal.IsGun(key))Caption(646,564,567,r.WeaponSummary(key)+Arsenal.Trait(key),14,jade);
+  else Caption(646,574,230,a?.issued==true?"지급품  ·  소액 판매 가능":data.SaleOnly?"환금 전용  ·  시설 납품 없음":Arsenal.IsGun(key)?r.WeaponSummary(key):data.detail,13,silver);
   if(selectedItem!=null){
    if(CanTurn(a))ButtonSkin(TurnButton,"회전 "+Key(18)+"/"+Key(19));
    if(a.zone<Z.Weapon&&a.Info.slot==Z.Back)ButtonSkin(InnerOpen,"가방 열기");
@@ -106,13 +115,18 @@ public partial class Floodline {
   splitMax=0;splitTarget=splitBag=null;splitCache=null;salePending=false;amount=1;selectedItem=grab=null;chosenBank=chosenLoot=-1;floating=dragging=false;
  }
  void OpenBag(bool on){
+  if(!on)r?.FlushKit();
   if(!on&&r.active!=null)r.Cancel();
   if(on&&r.hit>0&&!results)return;
   if(on&&!BaseMenu)System.Array.Clear(bankRects,0,bankRects.Length);
   modGun=pendingGun=-1;benchOpen=false;confirmUnarmed=false;quickGear=null;lastExternal=-1;routeMenu=trading=false;lastTap=null;innerBag=null;inventory=on;depot=planning=false;rowOffset=stashPage=filter=0;Unselect();alertUntil=0;
  }
- Thing innerBag;
- Loadout Inside=>innerBag!=null&&innerBag.zone<Z.Weapon&&r.gear.items.Contains(innerBag)?innerBag.inner:null;
+ Thing viewedBag;
+ Thing innerBag{
+  get=>viewedBag;
+  set{if(value!=viewedBag)r?.ReleaseEmpty(viewedBag);viewedBag=value;}
+ }
+ Loadout Inside=>innerBag!=null&&innerBag.zone<Z.Weapon&&(r.gear.items.Contains(innerBag)||Wide&&r.packed.Contains(innerBag))?innerBag.inner:null;
  Rect InnerGrid=>new Rect(60,227,Inside.Width(Z.Pack)*Unit,Inside.Height(Z.Pack)*Unit);
  Rect InnerPanel=>new Rect(37,157,InnerGrid.width+46,InnerGrid.height+95);
  Rect InnerClose=>new Rect(InnerPanel.xMax-54,171,38,38);
@@ -152,7 +166,7 @@ public partial class Floodline {
  }
  void DrawArt(string key,Rect box,bool turn=false,float alpha=1,bool reverse=false){
   if(key.StartsWith("Access")){float d=Min(box.width,box.height);Pic("VaultKeys",box.center.x-d/2,box.center.y-d/2,d,d,3,2,key[6]-48,false,new Color(1,1,1,alpha));return;}
-  if(key.StartsWith("Gun")||key.StartsWith("Mod")){GunArt(key,box,turn,alpha,reverse);return;}
+  if(key.StartsWith("Gun")||key.StartsWith("Mod")||key.StartsWith("Photon")){GunArt(key,box,turn,alpha,reverse);return;}
   if(key.StartsWith("Pawn")){
    int frame=int.Parse(key.Substring(4));
    float side=Min(box.width,box.height);var matrix=GUI.matrix;
@@ -245,7 +259,7 @@ public partial class Floodline {
   Caption(492-ShiftX,123,160,"주머니    "+r.gear.Used(Z.Pocket)+" / 8",16,ivory);
   Caption(664-ShiftX,123,163,"보호 파우치   "+r.gear.Used(Z.Pouch)+" / "+r.gear.pouchSize,16,gold);
   DrawGrid(Z.Pocket);DrawGrid(Z.Pouch);
-  Caption(492-ShiftX,248,160,"체력   "+CeilToInt(Max(0,r.hp))+" / 100",15,ivory);
+  Caption(492-ShiftX,248,170,"체력 "+CeilToInt(Max(0,r.hp))+"  ·  기력 "+CeilToInt(Max(0,r.energy))+"/"+r.MaxEnergy,12,ivory);
   Bar(492-ShiftX,282,156,4,Clamp01(r.hp/100),r.bleed?red:jade);
   Caption(492-ShiftX,285,170,"공격 "+r.damage+"    방어 "+r.protection,14,silver);
   if(home&&!Selling&&r.gear.pouchSize<8)ButtonSkin(ExpandRect,"+1칸   "+r.ExpandCost+" 토큰");
@@ -352,13 +366,14 @@ public partial class Floodline {
    return;
   }
   var data=B.Book[key];
-  var hue=quality[data.Rank];
-  Caption(881,420,48,data.Grade,16,hue);
+  var hue=quality[DisplayRank(key)];
+  Caption(881,420,48,DisplayGrade(key),16,hue);
   Caption(928,419,177,data.name,19,ivory);
   Caption(1107,420,112,(selection?.issued==true||local&&loot>=0&&(r.active.free[loot]||r.active.issued))?"지급품":"$ "+data.price,17,amber,TextAnchor.MiddleRight);
   Caption(881,463,223,data.type+"   ·   "+(selection?.W??data.w)+"×"+(selection?.H??data.h)+"   ·   "+data.Cells+"칸",15,jade);
   Caption(1105,463,114,"칸당 $"+data.price/data.Cells,14,gold,TextAnchor.MiddleRight);
-  Caption(881,505,350,Arsenal.IsGun(key)?r.WeaponSummary(key):data.detail,15,ivory);
+  Caption(881,505,350,data.slot==Z.Weapon?r.BladeStats(key):Arsenal.IsGun(key)?r.WeaponSummary(key):data.detail,15,ivory);
+  if(Arsenal.IsGun(key)&&Arsenal.Elite(key))Caption(881,540,340,Arsenal.Trait(key).Trim(' ','·'),15,jade);
   if(results)return;
   if(selection!=null&&selection.Info.slot==Z.Back&&selection.zone<Z.Weapon){if(pinned)ButtonSkin(InnerOpen,"가방 열기");}
   else if(selection!=null&&selection.issued)Caption(881,541,341,"기본 지급품은 창고에 쌓이지 않습니다.",14,silver);

@@ -94,6 +94,8 @@ public partial class Floodline{
   Assert("use-bandage",!meds.bleed&&meds.gear.Count(15)==4);
   meds.bleed=true;meds.Use(meds.gear.Find(15));
   meds.Tick(.016f,new Raid.Keys{dir=1});
+  Assert("walk-bandage",meds.usingItem!=null&&meds.velocity>0);
+  meds.Tick(.016f,new Raid.Keys{cancel=true});
   Assert("cancel-bandage",meds.bleed&&meds.gear.Count(15)==4);
   var water=new Raid(0);water.energy=10;water.gear.Receive(7,false,Z.Back);
   water.gear.Add(13);water.gear.Add(13);

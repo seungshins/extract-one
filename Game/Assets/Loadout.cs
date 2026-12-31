@@ -104,6 +104,8 @@ public sealed class Loadout {
   return null;
  }
  int bagId;
+ public static Loadout InteriorFor(int id)=>new Loadout(false){bagId=id};
+ public Loadout EmptyCopy()=>new Loadout(false){bagId=bagId,pouchSize=pouchSize};
  public int pouchSize=4;
  public Loadout Interior(Thing a){
   if(bagId!=0||!items.Contains(a)||a.zone>=Zone.Weapon||a.Info.slot!=Zone.Back)return null;

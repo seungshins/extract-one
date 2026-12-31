@@ -67,6 +67,7 @@ public partial class Floodline{
   dropX=x;dropY=y;
   if(!r.CanEdit||grab==null)return false;
   if(!equip&&ToVault){
+   foreach(var entry in sparePacks)if(VisibleStock(entry.id,entry.cell).Contains(mouse))return false;
    int dest=VaultDestination();
    if(chosenBank>=0)return MoveStock(chosenBank,dest,preview);
    int other=StockUnder();
@@ -102,12 +103,13 @@ public partial class Floodline{
     if(SwapExternal(target,old,chosenBank>=0?chosenBank:chosenLoot,chosenBank>=0,area,x,y,rot,preview,true))return true;
     if(area<Z.Weapon)return false;
    }
-   if(chosenBank>=0&&target!=r.gear)return false;
+   if(chosenBank>=0&&target!=r.gear)return BankInside(chosenBank,area,x,y,preview);
    if(preview)return target.Receive(grab.id,grab.issued,area,x,y,rot,true);
    bool ok=chosenLoot>=0?r.Pick(chosenLoot,area,x,y,rot,target):r.Withdraw(chosenBank,area,x,y,rot);
    if(ok&&area<Z.Weapon)target.At(area,x,y).reversed=inverted;
    return ok;
   }
+  if(r.packed.Contains(innerBag)&&target==Inside&&grab.issued)return false;
   bool shifted=(Nested(grab)?Inside:r.gear).Shift(grab,target,area,x,y,rot,preview);
   if(shifted&&!preview)grab.reversed=area<Z.Weapon&&inverted;
   return shifted;
@@ -115,16 +117,29 @@ public partial class Floodline{
  void FromSource(int id,bool issued){
   grab=new Thing(id,issued);inverted=rot=false;offset=Vector2.zero;downAt=mouse;
  }
+ bool PartDrag=>!results&&!trading&&!depot&&!planning&&!benchOpen&&grab!=null&&Arsenal.PartIndex(grab.id)>=0&&chosenLoot<0&&!grab.issued;
+ bool FitsPart(Thing gun)=>gun!=null&&Arsenal.IsGun(gun.id)&&(Arsenal.Model(gun.id)==4)==(grab.id>=Arsenal.Photon);
+ Rect WornPartDrop=>new Rect(46,InnerPanel.yMax+5,176,66);
+ bool ShowWornDrop=>PartDrag&&Inside!=null&&FitsPart(r.gear.At(Z.Rifle))&&InnerPanel.Overlaps(EquipRect(Z.Rifle));
  Thing PartTarget(){
-  if(!RefitAccess||grab==null||grab.id<61||grab.id>66||chosenLoot>=0||grab.issued)return null;
+  if(!PartDrag)return null;
+  if(ShowWornDrop&&WornPartDrop.Contains(mouse))return r.gear.At(Z.Rifle);
   var gun=Under(mouse);
-  return gun!=null&&Arsenal.IsGun(gun.id)?gun:null;
+  return FitsPart(gun)?gun:null;
  }
  void DrawDrag(){
+  if(ShowWornDrop){
+   var drop=WornPartDrop;Surface(drop,3,5);Rim(drop,jade,2);
+   DrawArt(r.gear.At(Z.Rifle).Info.picture,Inset(drop,6));
+  }
+  if(PartDrag){
+   foreach(var gun in r.gear.items)if(FitsPart(gun)&&(Inside==null||!InnerPanel.Overlaps(ItemRect(gun))))Rim(ItemRect(gun),jade,2);
+   if(Inside!=null)foreach(var gun in Inside.items)if(FitsPart(gun))Rim(ItemRect(gun),jade,2);
+  }
   if(PartTarget() is Thing target){
-   int i=grab.id-61;
+   int i=Arsenal.PartIndex(grab.id);
    bool same=Arsenal.Mod(target.id,i/2)==i%2+1;
-   Rim(ItemRect(target),same?gold:jade,2);
+   Rim(ShowWornDrop&&target.zone==Z.Rifle?WornPartDrop:ItemRect(target),same?gold:jade,2);
    Hint(same?"이미 장착 중":"파츠 장착",mouse.x,Clamp(mouse.y-104,100,610),161);
   }
   else if(Selling&&Counter.Contains(mouse))Rim(Counter,gold,3);
@@ -139,7 +154,9 @@ public partial class Floodline{
   }
   int size=ToWorld?LootCell:ToVault&&Wide?48:Unit;
   float w=(rot?grab.Info.h:grab.Info.w)*size,h=(rot?grab.Info.w:grab.Info.h)*size;
-  DrawArt(grab.Info.picture,new Rect(mouse.x-w/2,mouse.y-h/2,w,h),rot,.91f,inverted);
+  Rect ghost=new Rect(mouse.x-offset.x*size,mouse.y-offset.y*size,w,h);
+  if(DropTarget(out var zone,out _,out _,out var tile)&&zone<Z.Weapon&&tile.width>0)ghost=Inset(tile,3);
+  DrawArt(grab.Info.picture,ghost,rot,.91f,inverted);
  }
  void Act(int index){
   if(!r.CanEdit){Notice("현재 동작이 끝난 뒤 다시 시도하세요.");return;}
@@ -313,6 +330,12 @@ public partial class Floodline{
   Control(SplitButton(0),"−",0,splitCount>1);Control(SplitButton(1),"+",0,splitCount<splitMax);
   Control(SplitButton(2),"취소");Control(SplitButton(3),salePending?"판매":"이동",1);
  }
+ bool BankInside(int id,Z? area=null,int x=0,int y=0,bool preview=false){
+  if(!Wide||!r.CanEdit||Inside==null||r.stash[id]<1||Loadout.Book[id].slot==Z.Back||
+    !Inside.Receive(id,false,area,x,y,area.HasValue&&rot,preview))return false;
+  if(!preview){r.stash[id]--;r.total-=Loadout.Book[id].price;r.SaveHome();}
+  return true;
+ }
  void Interact(Vector2 p,bool leftDown,bool rightDown,bool release,bool rotate,bool leftTurn=false){
   mouse=p;
   if(splitMax>0){
@@ -339,6 +362,7 @@ public partial class Floodline{
    for(int i=0;i<categories.Length;i++)if(CategoryTab(i).Contains(mouse)){SetCategory(i);return;}
    if(VaultTrack.Contains(mouse)){SlideVault();return;}
   }
+  if(leftDown||rightDown||rotate)pendingGun=-1;
   if(leftDown&&quickGear!=null){
    var item=quickGear;quickGear=null;
    if(Time.unscaledTime-quickTime<=.38f&&(mouse-quickPoint).sqrMagnitude<144&&r.gear.items.Contains(item)){
@@ -391,7 +415,7 @@ public partial class Floodline{
    var a=selectedItem??Under(mouse);
    if(CanTurn(a)){
     Unselect();selectedItem=grab=a;rot=a.turned;inverted=a.reversed;
-    floating=dragging=true;offset=new Vector2((a.W-1)/2,(a.H-1)/2);
+    floating=dragging=true;offset=new Vector2(a.W*.5f,a.H*.5f);
    }
   }
   if(rotate){
@@ -411,33 +435,74 @@ public partial class Floodline{
     for(int i=0;i<r.active.items.Length;i++)if(WorldRect(i).Contains(mouse)&&r.active.items[i]>=0){chosenLoot=i;if(leftDown&&r.CanEdit){FromSource(r.active.items[i],r.active.issued||r.active.free[i]);rot=r.active.turned[i];inverted=r.active.reversed[i];offset=(mouse-WorldRect(i).position)/LootCell;}return;}
    }else if(Wide){
     ArrangeStash();
-    for(int id=0;id<r.stash.Length;id++)if(r.stash[id]>0&&bankRects[id].Contains(mouse)){chosenBank=id;if(leftDown&&r.CanEdit&&r.AtCamp){FromSource(id,false);offset=(mouse-bankRects[id].position)/(Wide?48:56);}return;}
+    if(!Selling&&r.CanEdit&&VaultGrid.Contains(mouse)){
+     foreach(var pack in sparePacks)if(VisibleStock(pack.id,pack.cell).Contains(mouse)){
+      innerBag=pack.bag??r.ReservePack(pack.id);lastExternal=pendingGun=-1;return;
+     }
+     int stock=StockUnder();
+     if(stock>=0&&rightDown&&Loadout.Book[stock].slot==Z.Back){
+      innerBag=r.ReservePack(stock);lastExternal=pendingGun=-1;return;
+     }
+     if(stock>=0&&leftDown&&Inside!=null&&Loadout.Book[stock].slot!=Z.Back&&
+       stock==lastExternal&&Time.unscaledTime-quickTime<=.38f&&(mouse-quickPoint).sqrMagnitude<144){
+      lastExternal=pendingGun=-1;if(!BankInside(stock))Notice("열린 배낭에 빈칸이 부족합니다.");return;
+     }
+    }
+    for(int id=0;id<r.stash.Length;id++)if(r.stash[id]>0&&bankRects[id].Contains(mouse)){chosenBank=id;if(leftDown&&r.CanEdit&&r.AtCamp){FromSource(id,false);
+     if(id==lastExternal&&grab.Info.Wearable&&Time.unscaledTime-quickTime<=.38f&&(mouse-quickPoint).sqrMagnitude<144){
+      ExternalTap(true);grab=null;return;
+     }offset=(mouse-bankRects[id].position)/(Wide?48:56);}return;}
    }
    selectedItem=Under(mouse);
+   if(leftDown&&selectedItem!=null&&selectedItem==lastTap&&r.CanEdit&&!Selling&&
+      Time.unscaledTime-tapTime<=.38f&&(mouse-tapPoint).sqrMagnitude<144){
+    var a=selectedItem;
+    if(IsLoot&&r.active.body){
+     lastTap=null;pendingGun=-1;bool moved=false;
+     for(int turn=0;turn<2&&!moved;turn++)for(int y=0;y<3&&!moved;y++)for(int x=0;x<5&&!moved;x++)
+      moved=r.Deposit(Nested(a)?Inside:r.gear,a,x,y,turn==0?a.turned:!a.turned,false);
+     if(moved){Unselect();Sound("Place47",.36f);}else Notice("시체에 보관할 수 없습니다.");
+     return;
+    }
+    if(Inside!=null&&a.zone<Z.Weapon&&a.Info.slot!=Z.Back&&(!Nested(a)||r.packed.Contains(innerBag))){
+     lastTap=null;pendingGun=-1;
+     bool moved=Nested(a)?r.ReturnToCamp(a,Inside):
+      (!a.issued||!r.packed.Contains(innerBag))&&Inside.Add(a.id,a.issued)&&r.gear.TakeOne(a);
+     if(moved){Unselect();r.SaveHome();Sound("Place47",.36f);}else Notice("배낭에 옮길 수 없습니다.");
+     return;
+    }
+   }
    if(rightDown&&selectedItem!=null&&selectedItem.zone<Z.Weapon&&selectedItem.Info.slot==Z.Back){ShowInside(selectedItem);return;}
+   if(leftDown&&selectedItem!=null&&selectedItem==lastTap&&r.CanEdit&&!Selling&&
+      selectedItem.Info.Wearable&&(selectedItem.Info.slot!=Z.Back||selectedItem.zone>=Z.Weapon)&&
+      Time.unscaledTime-tapTime<=.38f&&(mouse-tapPoint).sqrMagnitude<144){
+    lastTap=null;
+    Equipped(QuickEquip(selectedItem,Nested(selectedItem)?Inside:r.gear));return;
+   }
    if(leftDown&&selectedItem!=null&&selectedItem==lastTap&&selectedItem.zone<Z.Weapon&&
       selectedItem.Info.slot==Z.Back&&Time.unscaledTime-tapTime<=.55f){
     lastTap=null;ShowInside(selectedItem);return;
    }
    if(leftDown&&selectedItem!=null&&r.CanEdit){
     grab=selectedItem;rot=grab.turned;inverted=grab.reversed;downAt=mouse;
-    offset=grab.zone>=Z.Weapon?Vector2.zero:(mouse-ItemRect(grab).position)/Unit;
+    var bounds=ItemRect(grab);
+    offset=grab.zone>=Z.Weapon?new Vector2((mouse.x-bounds.x)*grab.W/bounds.width,(mouse.y-bounds.y)*grab.H/bounds.height):(mouse-bounds.position)/Unit;
    }
   }
   if(grab==null||floating)return;
   if((mouse-downAt).sqrMagnitude>(grab.Info.slot==Z.Back?144:25))dragging=true;
   if(release){
-   if(!dragging&&RefitAccess&&Arsenal.IsGun(grab.id)&&chosenLoot<0&&
+   if(!dragging&&Inside==null&&!(IsLoot&&r.active.body)&&RefitAccess&&Arsenal.IsGun(grab.id)&&chosenLoot<0&&
       (chosenBank>=0?bankRects[chosenBank].Contains(mouse):Under(mouse)==grab)&&pendingGun<0){
     pendingGun=grab.id;pendingItem=chosenBank>=0?null:grab;pendingUntil=Time.unscaledTime+.38f;
    }else pendingGun=-1;
    if(dragging){
     lastTap=null;
     if(PartTarget() is Thing target){
-     int i=grab.id-61;
+     int i=Arsenal.PartIndex(grab.id);
      bool same=Arsenal.Mod(target.id,i/2)==i%2+1;
      bool fitted=r.Refit(target.id,target,i/2,i%2+1,chosenBank<0?grab:null);
-     Unselect();Notice(fitted?Loadout.Book[61+i].name+" 장착 완료":same?"이미 장착한 부품입니다.":"지금은 장착할 수 없습니다.");return;
+     Unselect();Notice(fitted?Loadout.Book[Arsenal.SocketPart(target.id,i/2,i%2+1)].name+" 장착 완료":same?"이미 장착한 부품입니다.":"지금은 장착할 수 없습니다.");return;
     }
     if(chosenBank<0&&chosenLoot<0&&grab.qty>1&&!ToVault&&DropTarget(out var dz,out int dx,out int dy,out _)&&SplitCarried(dz,dx,dy))return;
     if(Wide&&(grab.Limit>1||chosenBank>=0&&Under(mouse)==null)&&
@@ -453,15 +518,17 @@ public partial class Floodline{
    }
    else if(chosenLoot>=0&&IsLoot&&WorldRect(chosenLoot).Contains(mouse)){
     int id=grab.id;var spec=grab.Info;
-    if(r.Pick(chosenLoot)){
-     if(spec.Wearable){
+    if(Inside!=null&&r.Pick(chosenLoot,to:Inside)){r.full=0;Unselect();}
+    else if(r.Pick(chosenLoot)){
+     r.full=0;
+     if(spec.Wearable&&r.active?.body!=true){
       quickGear=r.gear.items.FindLast(t=>t.id==id);quickPoint=mouse;quickTime=Time.unscaledTime;
      }
      Unselect();
     }else if(!spec.Wearable)Notice("연속된 빈칸이 부족합니다.");
     else ExternalTap(false);
    }
-   else if(chosenBank>=0&&(grab.Info.Wearable||Usable(grab))&&bankRects[chosenBank].Contains(mouse)){
+   else if(chosenBank>=0&&(Inside!=null||grab.Info.Wearable||Usable(grab))&&bankRects[chosenBank].Contains(mouse)){
     ExternalTap(true);
    }
    else if(grab==selectedItem&&grab!=null&&Under(mouse)==grab&&(!Selling||grab.Info.slot==Z.Back&&grab.zone<Z.Weapon))Tap(grab);
@@ -497,8 +564,14 @@ public partial class Floodline{
    if(VaultGrid.Contains(mouse)&&Input.mouseScrollDelta.y!=0)ScrollVault(TopRow+(Input.mouseScrollDelta.y<0?2:-2));
    if(Input.GetMouseButton(0)&&VaultTrack.Contains(mouse))SlideVault();
   }
-  Interact(mouse,Input.GetMouseButtonDown(0),Input.GetMouseButtonDown(1),Input.GetMouseButtonUp(0),Down(14)||Down(18)||Down(19),Down(18));
-  if(home&&(Input.GetMouseButtonUp(0)||Input.GetMouseButtonDown(0)))r.SaveHome();
+  bool down=Input.GetMouseButtonDown(0),up=Input.GetMouseButtonUp(0);
+  var owner=r;
+  owner.deferKit=home;
+  try{
+   Interact(mouse,down,Input.GetMouseButtonDown(1),up,Down(14)||Down(18)||Down(19),Down(18));
+   if(home&&(up||down))owner.SaveHome();
+  }finally{owner.deferKit=false;}
+  if(!inventory)owner.FlushKit();
   if(splitMax==0&&!floating&&!Input.GetMouseButton(0)){grab=null;dragging=false;}
  }
 }

@@ -26,16 +26,16 @@ public sealed partial class Raid {
  public void ResetProgress(){if(save)ClearSave(bankKey);}
  static void ClearSave(string prefix){
   for(int id=1;id<=36;id++)PlayerPrefs.DeleteKey(prefix+"site."+id);
-  PlayerPrefs.DeleteKey(prefix+"flipped");
+  PlayerPrefs.DeleteKey(prefix+"flipped");PlayerPrefs.DeleteKey(prefix+"refinement");
   for(int g=0;g<6;g++)PlayerPrefs.DeleteKey(prefix+"yard."+g);
-  PlayerPrefs.DeleteKey(prefix+"introductions");PlayerPrefs.DeleteKey(prefix+"kit");PlayerPrefs.DeleteKey(prefix+"lastDistrict");
+  PlayerPrefs.DeleteKey(prefix+"introductions");PlayerPrefs.DeleteKey(prefix+"packs");PlayerPrefs.DeleteKey(prefix+"kit");PlayerPrefs.DeleteKey(prefix+"lastDistrict");
   for(int i=0;i<Loadout.Book.Length;i++){PlayerPrefs.DeleteKey(prefix+i);PlayerPrefs.DeleteKey(prefix+"cell."+i);}
   PlayerPrefs.DeleteKey(prefix+"operations");PlayerPrefs.DeleteKey(prefix+"missions");for(int i=2;i<=36;i++)PlayerPrefs.DeleteKey(prefix+"facility."+i);
   foreach(string name in events)PlayerPrefs.DeleteKey(prefix+name);
   PlayerPrefs.Save();
  }
  void ReadBase(){
-  Facilities(false);
+  Facilities(false);refinement=PlayerPrefs.GetInt(bankKey+"refinement");
   int Read(string key)=>PlayerPrefs.GetInt(bankKey+key);
   dollars=Read(events[0]);tokens=Read(events[1]);copper=Read(events[2]);coil=Read(events[3]);
   gear.pouchSize=Mathf.Clamp(Read("pouch"),4,8);
@@ -47,7 +47,7 @@ public sealed partial class Raid {
   report=Read(events[4])==1;powered=Read(events[5])==1;ReadSites();
  }
  void SaveBase(){
-  Facilities(true);
+  Facilities(true);PlayerPrefs.SetInt(bankKey+"refinement",refinement);
   PlayerPrefs.SetInt(bankKey+"flipped",reversed);
   for(int g=0;g<6;g++)PlayerPrefs.SetInt(bankKey+"yard."+g,(int)yard[g].x*1000+(int)yard[g].y);
   int[] values={dollars,tokens,copper,coil,report?1:0,powered?1:0,gear.pouchSize,injured?1:0,rescued,lost,hasDeparted?1:0,coins,implant,training,xp,minerOff?1:0,jobs,freeCareUsed,retryGuide?1:0};
@@ -58,11 +58,13 @@ public sealed partial class Raid {
   if(!AtCamp||!CanEdit||source==null||a==null||a.Loaded||count<=0||a.qty<count||
     (source!=gear&&!gear.items.Exists(t=>t.inner==source))||!source.items.Contains(a))return false;
   if(count==a.qty){if(!source.Remove(a))return false;}else a.qty-=count;
+  tokens+=count*Arsenal.VaultTokens(a.id);
   dollars+=count*Resale(a);SaveBank();return true;
  }
  public bool Sell(int id,int count=1){
   if(!AtCamp||!CanEdit||!Stocked(id)||count<1||count>stash[id])return false;
   int amount=Loadout.Book[id].price*count;
+  tokens+=count*Arsenal.VaultTokens(id);
   stash[id]-=count;total-=amount;dollars+=amount;SaveBank();return true;
  }
  public bool Deliver(int id){

@@ -272,6 +272,7 @@ public partial class Floodline:MonoBehaviour {
   r.district==5?"CoreHum":r.district==4?"SkyWind":r.district==0&&!r.plant?"forest_dawn":"RailAir";
  void Update(){
   if(qa)return;
+  r?.FlushKit(false);
   if(r.victoryPending&&!paused&&!inventory&&!home)StartEnding();
   hush-=Time.unscaledDeltaTime;
   bool engaged=!home&&(r.outdoor?r.shine>0||r.salvo>0||r.shots.Count>0:r.Enemy);

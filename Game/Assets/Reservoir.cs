@@ -8,6 +8,9 @@ public sealed partial class Raid {
   public V pos,anchor,last,line,end;
   public float hp=92,cool=.6f,warn,flash,alert,hurt,walk;
   public bool moving,seeing,drone;
+  public int volley;
+  public float refill;
+  public V shelter;
   public float down;public V push;
   public float Fall=>down>0?SmoothStep(0,1,(.72f-down)/.29f)*(hp<=0?1:SmoothStep(0,1,down/.28f)):0;
   public float Tilt=>(push.x>=0?1:-1)*(Fall*83+Max(0,hurt)*45);
@@ -81,11 +84,19 @@ public sealed partial class Raid {
  public readonly Dictionary<Cache,V> sites=new();
  public static readonly V plantDoor=new(extent-110,510),boat=new(120,810),tower=new(1020,347);
  public const float YardZoom=.93f, SightHeight=60;
- public V YardCam=>new V(
-  Clamp(foot.x-640/YardZoom,8,extent-1280/YardZoom-8),
-  Clamp(foot.y-SightHeight-360/YardZoom,8,depth-720/YardZoom-8+Max(0,foot.y-810)*.95f));
- public V YardScreen(V world)=>(world-YardCam)*YardZoom;
- public V YardWorld(V screen)=>YardCam+screen/YardZoom;
+ V sightOffset;
+ public float ScopeBlend=>Arsenal.Optic(GunId)>0?SmoothStep(0,1,focusAmount):0;
+ public float ViewZoom=>YardZoom*Lerp(1,Arsenal.Magnification(GunId),ScopeBlend);
+ public V YardCam{
+  get{
+   float z=ViewZoom;
+   V p=foot+sightOffset*ScopeBlend;
+   return new V(Clamp(p.x-640/z,8,extent-1280/z-8),
+    Clamp(p.y-SightHeight-360/z,8,depth-720/z-8+Max(0,foot.y-810)*.95f));
+  }
+ }
+ public V YardScreen(V world)=>(world-YardCam)*ViewZoom;
+ public V YardWorld(V screen)=>YardCam+screen/ViewZoom;
  public void Scatter(V at,int a,int b,bool body=false){
   var c=new Cache(at.x,body,a,b);sites[c]=at;caches.Add(c);
  }
@@ -331,7 +342,7 @@ public sealed partial class Raid {
    int model=Arsenal.Model(GunId);
    // Keep the opening and closing motions, skip seats already occupied.
    float perRound=model==3?.85f:model==6?.18f:0;
-   return (reloadTimes[model]-perRound*Min(Ammo,CapacityFor(GunId)-1))*(training==2&&Skill>=5?.88f:1);
+   return (model==4&&Arsenal.Mod(GunId,2)==2?.8f:1)*(reloadTimes[model]-perRound*Min(Ammo,CapacityFor(GunId)-1))*(training==2&&Skill>=5?.88f:1);
   }
  }
  public int Ammo=>gear.At(Loadout.Zone.Rifle) is Loadout.Thing a&&a.loaded>=0?a.loaded:CapacityFor(GunId);
@@ -385,6 +396,7 @@ public sealed partial class Raid {
  void Shoot(float overrun){
   int id=GunId;if(cd>0||aim.sqrMagnitude<.1f)return;
   if(reload>0)return;
+  bool opening=training==4&&Skill>=5&&id>=0&&Ammo==CapacityFor(id)&&focusAmount>=.9f;
   if(id>=0){
    var a=gear.At(Loadout.Zone.Rifle);
    a.loaded=Ammo-1;
@@ -397,7 +409,7 @@ public sealed partial class Raid {
   float rad=Sin(rounds*74.21f+time*17)*spread*Deg2Rad;
   V dir=new V(aim.x*Cos(rad)-aim.y*Sin(rad),aim.x*Sin(rad)+aim.y*Cos(rad));
   bloom=Min(7,bloom+ShotKick(id)*1.7f);origin=trace=foot;
-  shots.Add(new Shot(foot-V.up*17,dir,Arsenal.Model(id),ShotDamage(id),ShotRange(id)));
+  shots.Add(new Shot(foot-V.up*17,dir,Arsenal.Model(id),opening?RoundToInt(ShotDamage(id)*1.3f):ShotDamage(id),ShotRange(id)));
   foreach(var e in watchers)if(V.Distance(e.pos,foot)<(id<0?135:Arsenal.Model(id)==5?190:630)){e.alert=5;e.last=foot;}
   Sound(Arsenal.Model(id) switch{-1=>"air",5=>"air",0=>"yardCrack",2 or 6=>"yardSide",3=>"yardHunt",4=>"yardPulse",_=>"yardBurst"},.8f);
  }
@@ -478,6 +490,7 @@ public sealed partial class Raid {
      s.pierced=target;shots.Add(s);
     }
     int dealt=s.damage*(head?2:1);
+    impacts++;if(head)headHits++;
     target.hp-=dealt;
     if(head){headFlash=.42f;SpatialCue("yardPing",s.p,.43f);}
     if(s.model==5)s.damage=Max(1,s.damage/2);
@@ -488,12 +501,25 @@ public sealed partial class Raid {
     if(target.hp<=0){
      kills++;marks++;
      int drop=marks==2?(district>0&&roll%3==0?Arsenal.Salvaged(district>=4?4:1):Arsenal.Gun(1)):1;
-     Scatter(target.pos,target.drone?Arsenal.Serum:61+(roll+marks)%6,drop,true);SpatialCue("collapse",target.pos,.4f);
+     Scatter(target.pos,target.drone?Arsenal.Serum:(district>=3&&marks%2==1?Arsenal.Photon:61)+(roll+marks)%6,drop,true);SpatialCue("collapse",target.pos,.4f);
     }
    }else if(wall){
     trace=s.p;blockedShot=true;impactTime=.1f;SpatialCue(surface==SurfaceKind.Stone?"StoneChip":surface==SurfaceKind.Timber?"TimberChip":"yardPing",s.p,.44f);
    }
   }
+ }
+ V FindShelter(Watch e,V fallback){
+  float nearest=225;V best=fallback;
+  foreach(var wall in walls){
+   V away=(wall.center-foot).normalized;
+   V spot=wall.center+away*(Abs(away.x)*wall.width*.5f+Abs(away.y)*wall.height*.5f+36);
+   float distance=V.Distance(spot,e.pos);
+   if(distance>=nearest||!ClearSpot(spot))continue;
+   V ray=spot-foot;
+   if(RayStop(foot,ray.normalized,ray.magnitude)>=ray.magnitude)continue;
+   best=spot;nearest=distance;
+  }
+  return best;
  }
  void PatrolYard(float dt,Watch e,int i){
   e.hurt-=dt;e.flash-=dt;e.alert-=dt;e.cool-=dt;
@@ -508,6 +534,16 @@ public sealed partial class Raid {
    if(!signalOff)foreach(var ally in watchers)if(ally!=e&&ally.alert<=0&&V.Distance(ally.pos,e.pos)<(district==0?480:735)){ally.alert=3;ally.last=foot;}
   }
   e.moving=false;
+  void Approach(V point,float speed){
+   V next=Slide(e.pos,V.ClampMagnitude(point-e.pos,speed*dt));
+   float travel=V.Distance(next,e.pos);
+   e.moving=travel>.15f;e.walk+=travel;e.pos=next;
+  }
+  if(e.refill>0){
+   e.refill=Max(0,e.refill-dt);
+   Approach(e.shelter,148);
+   return;
+  }
   if(e.warn>0){
    // Lead only while the shooter still has sight. Leave the final tell committed.
    if(see&&e.warn>.24f&&step<=0){
@@ -519,13 +555,19 @@ public sealed partial class Raid {
    var dir=(e.line-e.pos).normalized;
    SpatialCue("yardEnemy",e.pos,.49f);
    shots.Add(new Shot(e.pos,dir,district>=4?4:1,23+district*2,790,true));
+   if(e!=command&&!e.drone&&++e.volley>=(district<2?3:4)){
+    e.volley=0;e.refill=district<2?2.15f:1.76f;
+    e.shelter=FindShelter(e,e.pos-dir*92);
+   }
   }else if(see&&e.cool<=0&&entry<=0){
    e.warn=.68f-district*.04f;e.line=foot;SpatialCue("aimLatch",e.pos,.4f);
+  }else if(see&&e!=command&&!e.drone&&e.volley>0&&dist<470){
+   V side=new V(-rel.y,rel.x);
+   Approach(e.pos+side.normalized*((i+e.volley)%2==0?84:-84),district<2?62:92);
   }else if(e!=command&&(!see||dist>320)){
    V target=e.alert>0?e.last:e.anchor+new V(Sin(time*.63f+i)*84,Cos(time*.7f+i)*41);
    if(e.alert>0&&dist>300&&i%3!=0)target+=new V(0,i%3==1?105:-105);
-   V next=Slide(e.pos,V.ClampMagnitude(target-e.pos,(e.alert>0?117:41)*dt));
-   e.moving=V.Distance(next,e.pos)>.15f;e.walk+=V.Distance(next,e.pos);e.pos=next;
+   Approach(target,e.alert>0?117:41);
   }
  }
  // A live spotter must track a target before requesting a strike.
@@ -558,20 +600,26 @@ public sealed partial class Raid {
   // Carry only the fraction of this frame left after the shot timer expired.
   float overrun=cd>0&&reload<=0?Max(0,dt-cd):0;
   CycleGun(dt,k);
+  V screenTarget=YardScreen(k.cursor);
   bool steady=k.block&&!k.bag&&active==null&&reload<=0&&step<=0&&!k.evade&&hit<=0&&!Creek;
   focusAmount=MoveTowards(focusAmount,steady?1:0,dt/(steady?.18f:.09f));
   entry-=dt;cd-=dt;shine-=dt;bloom=Max(0,bloom-dt*4);headFlash-=dt;markHit-=dt;buffer=0;
-  V screenTarget=YardScreen(k.cursor);
+  if(steady&&k.cursor.sqrMagnitude>0&&Arsenal.Optic(GunId)>0){
+   V offset=screenTarget-new V(640,360);
+   float reach=Min(ShotRange(GunId),Arsenal.Optic(GunId)==2?1480:990);
+   sightOffset=V.ClampMagnitude(offset/530,1)*Max(0,reach-530/ViewZoom);
+  }
+  if(focusAmount<=0)sightOffset=V.zero;
   if(k.cursor.sqrMagnitude>0)aim=(k.cursor-foot+V.up*(SightHeight+17)).normalized;
   V input=V.ClampMagnitude(new V(k.dir,k.vertical),1);
-  if(input.sqrMagnitude>0){k.dir=1;Cancel();}
+  if(input.sqrMagnitude>0){k.dir=1;if(usingItem==null)Cancel();}
   if(usingItem!=null)Treat(dt,k);
   if(k.aid&&bleed&&gear.Find(15)!=null)Use(gear.Find(15));
   if(k.evade&&stepCD<=0&&energy>=20&&hit<=0){dash=input==V.zero?aim:input;step=.22f;stepCD=.8f;energy-=20;delay=.65f;Cancel();Sound("air",.45f);}
-  bool sprint=k.run&&input!=V.zero&&energy>1&&!k.attack&&!k.block;
+  bool sprint=usingItem==null&&k.run&&input!=V.zero&&energy>1&&!k.attack&&!k.block;
   if(sprint)delay=Max(delay,.55f);
-  energy=Clamp(energy+dt*(sprint?-19:delay>0?0:k.attack?3:10),0,100);
-  move=hit>0?V.zero:step>0?dash*495:input*(sprint?269:k.block?110:181)*Arsenal.Mobility(GunId);
+  energy=Clamp(energy+dt*(sprint?-19:delay>0?0:k.attack?3:10+RegenBonus),0,MaxEnergy);
+  move=hit>0?V.zero:step>0?dash*495:input*(usingItem!=null?72:sprint?269:k.block?110:181)*Arsenal.Mobility(GunId);
   if(step<=0)move*=Creek?.72f:(1-.52f*dragShot)*(reload>0?.79f:1);
   V old=foot;foot=WalkRoute(move*dt);travel+=V.Distance(old,foot);
   if(k.cursor.sqrMagnitude>0)aim=(YardWorld(screenTarget)-foot+V.up*(SightHeight+17)).normalized;

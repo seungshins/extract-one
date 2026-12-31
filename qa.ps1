@@ -36,6 +36,11 @@ foreach($hz in 30,60,120){0..6|ForEach-Object {$required+="cadence-$hz-$_"}}
 0..5|ForEach-Object {$required+=@("study-ledger-$_","study-boss-$_","study-mist-$_","study-drops-$_","study-creek-$_")}
 0..7|ForEach-Object {$required+="study-sight-$_"}
 $required+=@("yard-arena-limit","yard-boss-break","yard-boss-recover","yard-training-locked","yard-training-specialize")
+if(!$Release -and ($Background -or $CaptureQHD)){
+ $required+=@("yard-enemy-reload","yard-enemy-cover","yard-advanced-lock","yard-advanced-choose","yard-advanced-save","yard-blade-stats","yard-rare-sell","equip-down-12","equip-up-12","equip-down-67","equip-up-67","yard-scope","yard-scope-release","yard-refine","yard-refine-save","corpse-inner","corpse-back","storage-distinct","storage-reload","pack-drag-optic","mob-style-1","mob-style-2","walk-bandage","walk-aid","aid-walk-0","aid-walk-1","energy-water","energy-save")
+ 0..5|ForEach-Object {$required+="yard-rare-safe-$_"}
+ 0..6|ForEach-Object {$required+="yard-trait-$_"}
+}
 foreach($name in $required){if($lines -cnotcontains "CHECK $name PASS"){throw "Missing check: $name"}}
 $checks=$lines -match '^CHECK .+ PASS$'
 $minimum=if($CaptureQHD){376}else{373}

@@ -65,6 +65,19 @@ public partial class Floodline {
   string prefix="qa.grid."+System.Guid.NewGuid()+".";
   void Assert(string name,bool ok)=>Debug.Log("CHECK yard-"+name+(ok?" PASS":" FAIL"));
   {
+   var field=new Raid(0);field.EnterYard();field.entry=0;field.foot=new Vector2(190,450);
+   var shooter=new Raid.Watch(360,450){warn=.01f,line=field.foot,volley=2};
+   field.watchers=new[]{shooter};
+   field.Tick(1f/60,default);
+   Assert("enemy-reload",shooter.refill>1&&shooter.volley==0);
+   for(int f=0;f<65;f++)field.Tick(1f/60,default);
+   Assert("enemy-cover",shooter.refill>0&&shooter.warn<=0&&shooter.pos!=new Vector2(360,450));
+   for(int m=0;m<7;m++){
+    int id=Arsenal.Salvaged(m),plain=Arsenal.Gun(m);
+    Assert("trait-"+m,Arsenal.Trait(id)!=""&&Arsenal.Trait(plain)==""&&
+     (field.ShotKick(id)<field.ShotKick(plain)||field.ShotCycle(id)<field.ShotCycle(plain)||
+      field.ShotRange(id)>field.ShotRange(plain)||field.ShotSpread(id,false,true)<field.ShotSpread(plain,false,true)));
+   }
    var a=new Raid(0){xp=25,plant=true,index=2,state=Raid.State.Chase,x=1200,foe=1900,life=150};
    a.gear.Receive(12,false,Loadout.Zone.Weapon);
    a.gear.Receive(Arsenal.Gun(1),false,Loadout.Zone.Rifle);
@@ -94,7 +107,7 @@ public partial class Floodline {
    for(int model=0;model<6;model++)for(int slot=0;slot<3;slot++){
     var test=new Raid(2){deployed=true};
     var kit=test.gear;
-    int gun=Arsenal.Salvaged(model),part=Arsenal.Part(slot,1);
+    int gun=Arsenal.Salvaged(model),part=Arsenal.SocketPart(gun,slot,1);
     test.stash[part]=1;
     safeSwap&=kit.Receive(gun,false,Z.Rifle)&&!test.FitPart(slot,1)&&kit.Add(part)&&test.FitPart(slot,1)&&kit.Add(part+1);
     for(int i=0;i<64&&kit.Add(6);i++){}
@@ -241,6 +254,7 @@ public partial class Floodline {
    r.x=r.safeX;Steps(1,use);
    bool locked=r.guardDown&&!r.unsealed;
    r.gear.Receive(r.accessKey,false);Steps(1,use);
+   Assert("rare-safe-"+z,r.strongbox!=null&&System.Array.IndexOf(r.strongbox.items,Arsenal.VaultStart+z)>=0);
    bool spent=r.unsealed&&r.gear.Count(r.accessKey)==0&&r.active==r.strongbox;
    r.Cancel();r.x=145;Steps(1,use);bool back=!r.sideRoom&&r.AnnexNear;
    Steps(1,use);
@@ -388,6 +402,26 @@ public partial class Floodline {
   Reload();r.coins=3;r.xp=10;
   Assert("capacity",r.Mining&&r.Capacity==2&&!r.Configure(20,1));
   Assert("reroute",r.Configure(15,0)&&r.Configure(20,2)&&!r.Configure(15,0));
+  r.stash[63]=2;r.total+=Loadout.Book[63].price*2;
+  float scatter=r.ShotSpread(70,false,true);
+  Assert("refine",r.Refine(63)&&r.stash[63]==0&&r.Tier(63)==2&&!r.Refine(63));
+  Reload();Assert("refine-save",r.Tier(63)==2&&r.ShotSpread(70,false,true)<scatter);
+  var lens=new Raid(0);lens.EnterYard();lens.foot=new V(2600,550);
+  lens.gear.Receive(Arsenal.Gun(1,0,2),false,Z.Rifle);
+  var pointer=new V(1140,360);
+  for(int f=0;f<20;f++)lens.Tick(1f/60,new Raid.Keys{block=true,cursor=lens.YardWorld(pointer)});
+  Assert("scope",lens.ViewZoom>1.8f&&lens.YardWorld(pointer).x-lens.foot.x>900&&V.Distance(lens.YardScreen(lens.YardWorld(pointer)),pointer)<.1f);
+  for(int f=0;f<15;f++)lens.Tick(1f/60,default);
+  Assert("scope-release",lens.ViewZoom==Raid.YardZoom);
+  int trophy=Arsenal.VaultStart+1;
+  int balance=r.tokens;
+  r.stash[trophy]=1;r.total+=Loadout.Book[trophy].price;
+  Assert("rare-sell",r.Sell(trophy)&&r.tokens==balance+1&&!r.Sell(trophy));
+  Assert("advanced-lock",!r.Configure(14,3)&&!r.Configure(14,4));
+  r.xp=25;
+  Assert("advanced-choose",r.Configure(14,3)&&r.training==3&&r.Configure(14,4)&&r.training==4);
+  Reload();Assert("advanced-save",r.training==4&&r.Skill==5);
+  r.xp=10;
   Assert("specialize",r.Configure(14,2)&&r.RangedPower==12);
   r.minerOff=false;Assert("power-cap",!r.Mining&&r.DrawPower<=r.Capacity&&!r.Configure(15,0));r.minerOff=true;
   int money=r.dollars;
@@ -396,6 +430,7 @@ public partial class Floodline {
   r.gear.Receive(26,false,Z.Weapon);r.stash[16]=1;r.stash[0]=1;r.total+=120;
   int power=r.damage;Assert("edge",r.FitBlade(1)&&r.damage==power+7&&r.stash[16]==0);
   Reload();Assert("grip",r.weapon==26&&r.BladePart==1&&r.FitBlade(2)&&r.damage==power-2&&r.stash[16]==1);
+  Assert("blade-stats",r.BladeStats(r.gear.Worn(Z.Weapon))=="무기 공격 46 → 44    ·    회피 기력 24 → 19    ·    최종 공격 "+r.damage);
   Assert("remove",r.FitBlade(0)&&r.stash[0]==1&&r.damage==power);
   Assert("restore",r.Configure(20,0)&&r.Configure(15,0)&&r.Mining);
   Raid.EraseTest(prefix);

@@ -22,7 +22,20 @@ public partial class Floodline{
  Rect RefitButton=>new Rect(EquipRect(B.Zone.Rifle).xMax-83,EquipRect(B.Zone.Rifle).y-31,83,29);
  bool RefitAccess=>!results&&!trading&&!depot&&!planning&&!benchOpen&&Inside==null;
  void GunArt(string key,Rect box,bool turn,float opacity,bool reverse){
-  bool gun=key.StartsWith("Gun");int id=int.Parse(key.Substring(3));
+  bool gun=key.StartsWith("Gun"),laser=key.StartsWith("Photon");
+  int id=int.Parse(key.Substring(laser?6:3));
+  if(!gun){
+   Rect source=id switch{
+    0=>new Rect(.794f,.319f,.203f,.085f),1=>new Rect(.889f,.319f,.108f,.085f),
+    2 or 3=>new Rect(.291f,.042f,.19f,.246f),_=>new Rect(0,.28f,.214f,.36f)};
+   float ratioPart=id switch{0=>4.4f,1=>2.9f,2=>1.65f,3=>2.5f,_=>1.65f};
+   float span=Min(turn?box.height:box.width,(turn?box.width:box.height)*ratioPart);
+   var before=GUI.matrix;
+   GUI.matrix=before*Matrix4x4.TRS(box.center,Quaternion.Euler(0,0,(turn?90:0)+(reverse?180:0)),Vector3.one);
+   var tone=laser?new Color(.57f,1.85f,2.1f,opacity):id%2==0?new Color(1.16f,1.2f,1.24f,opacity):new Color(1.54f,1.29f,1.05f,opacity);
+   Slice("Carbine",source,new Rect(-span/2,-span/ratioPart/2,span,span/ratioPart),tone);
+   GUI.matrix=before;return;
+  }
   int model=gun?Arsenal.Model(id):-1;
   bool service=model==1||model==4;
   string asset=!gun?"Fittings":service?"ServiceRifle":"Carbine";
@@ -40,20 +53,28 @@ public partial class Floodline{
   Rect dst=new Rect(-w/2,-h/2,w,h);
   Slice(asset,uv,new Rect(dst.x+1,dst.y+2,w,h),new Color(0,0,0,.84f*opacity));
   Slice(asset,uv,dst,model==4?new Color(.68f,1.57f,1.85f,opacity):new Color(1.3f,1.15f,.97f,opacity));
-  if(model==4){
-   Slice("Carbine",new Rect(.31f,.32f,.34f,.18f),new Rect(-.22f*w,-.32f*h,.47f*w,.4f*h),new Color(.87f,1.75f,2,opacity));
-   Streak(new V(-w*.14f,-h*.15f),new V(w*.26f,-h*.15f),Max(1,w*.013f),new Color(.26f,1,1,opacity));
-  }
-  if(gun&&model!=5){
-   for(int i=0;i<3;i++){
-    int n=Arsenal.Mod(id,i);if(n==0)continue;
-    int j=i*2+n-1;
-    Rect part=i==0?new Rect(.29f*w,-.097f*h,w*(n==1?.25f:.18f),h*.115f):
-      i==1?new Rect(-.195f*w,-.53f*h,w*.18f,h*.24f):new Rect(-.5f*w,-.21f*h,.22f*w,.42f*h);
-    if(model==0&&i==1)part=new Rect(-.19f*w,-.715f*h,.16f*w,.23f*h);
-    if(model==2&&i==0)part=new Rect(.41f*w,-.43f*h,.18f*w,.11f*h);
-    if(model==2&&i==1)part=new Rect(-.37f*w,-.61f*h,.20f*w,.15f*h);
-    Slice("Fittings",Fitting(j),part,new Color(1.55f,1.3f,.91f,opacity));
+  if(gun){
+   // Sample the original material under the same transform as the receiver.
+   bool bow=model==5,shortGun=model==2||model==6;
+   if(bow)GUI.matrix=save*Matrix4x4.TRS(box.center,Quaternion.Euler(0,0,(turn?90:0)+(reverse?180:0)),Vector3.one);
+   var metal=model==4?new Color(.6f,1.48f,1.72f,opacity):new Color(1.18f,1.1f,1,opacity);
+   int optic=Arsenal.Mod(id,1),barrel=Arsenal.Mod(id,0),stock=Arsenal.Mod(id,2);
+   if(barrel!=0){
+    float axis=bow?-.015f*w:h*(model switch{0=>-.366f,1 or 4=>-.23f,2=>-.332f,3=>-.22f,_=>-.21f});
+    float len=w*(barrel==1?.17f:.106f);
+    float height=w*(shortGun?.077f:bow?.04f:.032f);
+    Slice("Carbine",new Rect(.807f,.32f,.19f,.081f),new Rect(w*(bow?.325f:shortGun?.396f:.444f),axis-height*.5f,len,height),metal);
+   }
+   if(optic!=0){
+    float rail=h*(model switch{0=>-.45f,1 or 4=>-.406f,2=>-.47f,3=>-.243f,5=>-.032f,_=>-.342f});
+    float width=w*(optic==2?.202f:.129f)*(shortGun?1.14f:1);
+    float height=width*(optic==2?.39f:.55f);
+    Slice("Carbine",new Rect(.291f,.042f,.19f,.246f),new Rect(w*(shortGun?-.21f:-.087f)-width*.5f,rail-height*.9f,width,height),metal);
+   }
+   if(stock!=0&&!bow){
+    // Keep the original silhouette. The stock finish follows its own UVs.
+    float end=shortGun?.23f:.205f;
+    Slice(asset,new Rect(uv.x,uv.y,uv.width*end,uv.height),new Rect(dst.x,dst.y,w*end,h),stock==1?new Color(.98f,1.07f,1.12f,opacity):metal);
    }
   }
   GUI.matrix=save;

@@ -60,8 +60,17 @@ public sealed partial class Raid {
  public int protection=>Max(0,gear.Worn(Zone.Head)-53)+(gear.Worn(Zone.Armor) switch{23=>5,9=>10,24=>14,25=>18,_=>0})+(Built(19)?3:0)+(Built(29)?4:0);
  public static bool Great(int id)=>id==11||id==21||id==22||id==27||id==30||id==32;
  public int Reach=>weapon switch{11=>205,12=>148,20=>166,21=>222,22=>237,26=>181,27=>215,28=>174,29=>191,30=>228,31=>202,32=>245,-1=>111,_=>188};
- public int DodgeCost=>(weapon==12?16:Great(weapon)?30:24)+(BladePart==1?3:BladePart==2?-5:0);
- public int damage=>(weapon switch{11=>54,12=>34,20=>40,21=>76,22=>94,26=>46,27=>65,28=>49,29=>58,30=>82,31=>75,32=>102,_=>23})+ExtraDamage+(BladePart==1?7:BladePart==2?-2:0);
+ public static int DodgeFor(int blade,int part)=>(blade==12?16:Great(blade)?30:24)+(part==1?3:part==2?-5:0);
+ public int DodgeCost=>DodgeFor(weapon,BladePart);
+ public static int AttackFor(int blade,int part)=>(blade switch{11=>54,12=>34,20=>40,21=>76,22=>94,26=>46,27=>65,28=>49,29=>58,30=>82,31=>75,32=>102,_=>23})+(part==1?7:part==2?-2:0);
+ public int damage=>AttackFor(weapon,BladePart)+ExtraDamage;
+ public string BladeStats(int id,int preview=-1){
+  int blade=Arsenal.Original(id),part=preview<0?Arsenal.Attachment(id):preview;
+  int raw=AttackFor(blade,0),after=AttackFor(blade,part);
+  string attack=part==0?raw.ToString():raw+" → "+after;
+  string cost=part==0?DodgeFor(blade,0).ToString():DodgeFor(blade,0)+" → "+DodgeFor(blade,part);
+  return "무기 공격 "+attack+"    ·    회피 기력 "+cost+"    ·    최종 공격 "+(after+ExtraDamage);
+ }
  public int counter=>(weapon switch{28=>123,29=>133,30=>148,31=>145,32=>162,12=>104,26=>116,27=>130,20=>112,11=>120,21=>136,22=>152,_=>FirstDuel?36:20})+(Built(14)?15:0)+(Built(33)?20:0);
  public bool AtCamp=>state==State.Waiting&&index==0&&x<218&&!deployed;
  public bool Busy=>inspection>0||usingItem!=null||left>0||swing>0||hit>0||step>0||heal>0;
@@ -76,11 +85,19 @@ public sealed partial class Raid {
   save=persist;bankKey=prefix;
   if(save)ReadBase();
   if(save)for(int i=0;i<stash.Length;i++){stash[i]=PlayerPrefs.GetInt(bankKey+i);total+=Loadout.Book[i].price*stash[i];}
-  if(save)ReadKit();
+  energy=MaxEnergy;if(save)ReadKit();
   FillCaches();
+ }
+ internal bool deferKit;
+ float kitDeadline=-1;
+ internal void FlushKit(bool force=true){
+  if(kitDeadline<0||deferKit||!force&&Time.unscaledTime<kitDeadline)return;
+  kitDeadline=-1;SaveHome();
  }
  void SaveBank(){
   if(!save)return;
+  if(deferKit&&AtCamp&&!inField&&hp>0&&!won){kitDeadline=Time.unscaledTime+.48f;return;}
+  kitDeadline=-1;
   for(int i=0;i<stash.Length;i++)PlayerPrefs.SetInt(bankKey+i,stash[i]);
   SaveKit();SaveBase();PlayerPrefs.Save();
  }
@@ -90,7 +107,7 @@ public sealed partial class Raid {
  }
  public bool ReturnToCamp(Loadout.Thing a,Loadout source=null){
   source??=gear;
-  if(!AtCamp||!CanEdit||a.issued||(source!=gear&&!gear.items.Exists(b=>b.inner==source))||!source.Remove(a))return false;
+  if(!AtCamp||!CanEdit||a.issued||(source!=gear&&!gear.items.Exists(b=>b.inner==source)&&!packed.Exists(b=>b.inner==source))||!source.Remove(a))return false;
   stash[a.id]+=a.qty;total+=a.Info.price*a.qty;SaveBank();return true;
  }
  public bool Leave(Loadout.Thing a){
@@ -167,7 +184,8 @@ public sealed partial class Raid {
  }
  public bool retryGuide;
  public string defeatCause="";
- public int parryAttempts;
+ public int parryAttempts,impacts,headHits;
+ public string CombatRecord=>"처치 "+kills+"   ·   방어 "+blocks+"   ·   발사 "+rounds+"   ·   명중 "+impacts+"   ·   헤드샷 "+headHits;
  public string DefeatReport=>defeatCause+(parryAttempts>0?"   ·   패링 성공 "+parries+"/"+parryAttempts:"");
  void Lose(string cause){
   if(settled)return;
@@ -201,7 +219,7 @@ public sealed partial class Raid {
   source??=gear;
   if(!CanEdit||!source.items.Contains(a)||(source!=gear&&!gear.items.Exists(t=>t.inner==source)))return false;
   if(a.id==Arsenal.Smoke)return DeploySmoke(a,source);
-  if(a.id==13&&energy<100){energy=Min(100,energy+45);source.TakeOne(a);return true;}
+  if(a.id==13&&energy<MaxEnergy){energy=Min(MaxEnergy,energy+45);source.TakeOne(a);return true;}
   if((a.id==Arsenal.Serum&&hp<100&&recovery<=0)||(a.id==14&&hp<100)||(a.id==15&&bleed)){
    Cancel();medicineBag=source;usingItem=a;useTime=a.id==Arsenal.Serum?1:a.id==14?Healing:Treatment;return true;
   }
@@ -209,7 +227,7 @@ public sealed partial class Raid {
  }
  void Treat(float d,Keys k){
   if(usingItem==null)return;
-  if(k.dir!=0||k.attack||k.block||k.low||k.evade||k.cancel||hit>0){Cancel();return;}
+  if(k.attack||k.block||k.low||k.evade||k.cancel||hit>0){Cancel();return;}
   useTime-=d;
   if(useTime>0)return;
   if(medicineBag.TakeOne(usingItem)){

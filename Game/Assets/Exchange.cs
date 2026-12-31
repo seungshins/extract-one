@@ -40,7 +40,7 @@ public partial class Floodline{
  }
  void FinishTransaction(int id,int price){
   tradeLock=Time.unscaledTime+.4f;
-  Notice(B.Book[id].name+" × "+amount+(price<0?"   창고에 보관    − $ ":"   판매 완료    + $ ")+Abs(price));
+  Notice(B.Book[id].name+" × "+amount+(price<0?"   창고에 보관    − $ ":"   판매 완료    + $ ")+Abs(price)+(price>=0&&Arsenal.VaultTokens(id)>0?"   +"+(amount*Arsenal.VaultTokens(id))+" 토큰":""));
   Unselect();Sound("cloth",.42f);
  }
  int SellId=>selectedItem?.id??chosenBank;

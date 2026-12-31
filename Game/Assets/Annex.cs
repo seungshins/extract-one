@@ -32,7 +32,14 @@ public sealed partial class Raid {
   var key=gear.Find(accessKey);
   if(key==null||!gear.TakeOne(key)){Sound("forgeClick",.2f);return true;}
   unsealed=true;
-  strongbox=new Cache(safeX,false,38+district*3,Finds[district,2]);
+  strongbox=new Cache(safeX,false,Arsenal.VaultStart+district,Finds[district,2]);
+  // Reserve a row for a pre-fitted field weapon before packing ordinary supplies.
+  if((roll*37+district*11)%100<25){
+   int model=district switch{0=>5,1=>6,2=>3,3=>1,4=>0,_=>4};
+   strongbox.Put(Arsenal.Salvaged(model)+1+3*(1+roll%2),0,0,false,false);
+  }
+  strongbox.Put(38+district*3,0,0,false,false);
+  if(district>=3)strongbox.Put(Arsenal.Photon+(roll+district)%6,0,0,false,false);
   strongbox.Put(61+(roll+district)%6,0,0,false,false);
   caches.Add(strongbox);active=strongbox;left=wait=SearchSeconds(active);
   Sound("itemClink",.52f);return true;
