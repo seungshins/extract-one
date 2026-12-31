@@ -641,7 +641,7 @@ public partial class Floodline {
    r.gear.Receive(Arsenal.Gun(m),false,Z.Rifle);
    int cap=new[]{18,30,12,2,10,1,6}[m];
    int seats=0,locks=0;
-   r.cue=(id,gain)=>{if(id=="MagSeat")seats++;if(id=="MagRack"||id=="chime"||id=="MagCatch"&&m==5)locks++;};
+   r.cue=(id,gain)=>{if(id==(m==3?"ShellInsert":m==6?"RoundInsert":"MagSeat"))seats++;if(id=="MagRack"||id=="chime"||id=="MagCatch"&&m==5)locks++;};
    Steps(1,new Raid.Keys{attack=true,cursor=r.foot+V.right*100});
    Steps(1,new Raid.Keys{reload=true});
    Assert("mag-"+m,r.Ammo==cap-1&&r.reload>0);
@@ -655,7 +655,17 @@ public partial class Floodline {
   Steps(1,new Raid.Keys{attack=true,cursor=r.foot+V.right*200});
   Steps(36,new Raid.Keys{attack=true,cursor=r.foot+V.right*200});
   Assert("dry-lock",r.reload>0&&r.Ammo==0&&r.rounds==2);
-  int clicks=0;r.cue=(id,gain)=>{if(id=="MagSeat")clicks++;};
+  Assert("round-clips",clips.ContainsKey("ShellInsert")&&clips.ContainsKey("RoundInsert"));
+  for(int z=0;z<6;z++){
+   bool valid=true;
+   for(int seed=0;seed<600;seed++){
+    int prizeId=new Raid(seed){district=z}.FieldTrophy;
+    valid&=Arsenal.Elite(prizeId)&&Arsenal.Mod(prizeId,0)>0&&(Arsenal.Mod(prizeId,1)>0)==(z>=2)&&(Arsenal.Mod(prizeId,2)>0)==(z>=4);
+    var cache=new Raid.Cache(0,true,61,prizeId);valid&=cache.items[1]==prizeId;
+   }
+   Assert("trophy-"+z,valid);
+  }
+  int clicks=0;r.cue=(id,gain)=>{if(id=="RoundInsert")clicks++;};
   // Start just before the second shell. The first round is already in the cylinder.
   int initial=r.DisplayAmmo;
   Steps(21);Assert("cylinder-count",initial==1&&r.DisplayAmmo==3&&r.Ammo==0);

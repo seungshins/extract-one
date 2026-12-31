@@ -93,6 +93,7 @@ public partial class Floodline:MonoBehaviour {
   bool positional=r.outdoor&&(step||id=="NearMiss"||id=="aimLatch"||id=="yardEnemy"||id=="yardHit"||id=="yardPing"||id=="StoneChip"||id=="TimberChip"||id=="collapse"||id=="SalvoBoom");
   v.panStereo=positional?r.enemyPan:threat?Direction(r.foe-r.x):0;
   if(id=="aimLatch"){id="forgeClick";v.pitch=1.18f;hush=Max(hush,.55f);}
+  if(id=="ShellInsert"||id=="RoundInsert")v.pitch=.97f+.015f*r.DisplayAmmo;
   if(id=="MagRack"||id=="MagCatch"||id=="MagSeat")
    v.pitch=Arsenal.Model(r.GunId) switch{2=>1.19f,3=>.83f,5=>.93f,6=>id=="MagSeat"?1.02f+.035f*r.DisplayAmmo:1.12f,_=>1};
   if(id=="salvoAlarm"||id=="SalvoBoom")v.pitch=1;

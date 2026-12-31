@@ -376,7 +376,10 @@ public sealed partial class Raid {
     int m=Arsenal.Model(GunId);
     if(Cross(.14f))Sound(m==5?"cloth":m==4?"air":"MagCatch",.38f);
     for(int j=0;j<ReloadSteps;j++)
-     if(Cross(SeatPoint(j)))Sound("MagSeat",m==6?.31f:.48f);
+     if(Cross(SeatPoint(j))){
+      if(m==3||m==6)Sound(m==3?"ShellInsert":"RoundInsert",m==3?.62f:.49f);
+      else Sound("MagSeat",.48f);
+     }
     if(Cross(.81f))Sound(m==5?"MagCatch":m==4?"chime":"MagRack",m==4?.17f:.47f);
     if(reload==0){loading.loaded=CapacityFor(GunId);heat=0;venting=false;}
    }
@@ -391,6 +394,22 @@ public sealed partial class Raid {
    float hip=ShotSpread(GunId,moving,false)*(moving?1.12f:1.7f)+bloom;
    float steady=ShotSpread(GunId,moving,true)+bloom*.38f;
    return Lerp(hip,steady,focusAmount);
+  }
+ }
+ // One field trophy per sortie. Later districts add an optic and then a stock.
+ public int FieldTrophy{
+  get{
+   int choice=(roll+route)%3;
+   int model=district switch{
+    0=>choice==0?0:choice==1?2:6,
+    1=>choice==0?6:choice==1?3:0,
+    2=>choice==0?5:choice==1?3:1,
+    3=>choice==0?1:choice==1?0:3,
+    4=>choice==0?4:choice==1?5:1,
+    _=>choice==0?1:4
+   };
+   int barrel=1+(roll+district)%2,optic=district>=2?1+route%2:0,stock=district>=4?1+(roll/2)%2:0;
+   return Arsenal.Salvaged(model)+barrel+3*optic+9*stock;
   }
  }
  void Shoot(float overrun){
@@ -500,7 +519,7 @@ public sealed partial class Raid {
     trace=s.p;impactTime=.12f;markHit=.16f;blockedShot=false;SpatialCue(machine?"yardPing":"yardHit",s.p,machine?.72f:.7f);
     if(target.hp<=0){
      kills++;marks++;
-     int drop=marks==2?(district>0&&roll%3==0?Arsenal.Salvaged(district>=4?4:1):Arsenal.Gun(1)):1;
+     int drop=marks==4?FieldTrophy:marks==2?(district>0&&roll%3==0?Arsenal.Salvaged(district>=4?4:1):Arsenal.Gun(1)):1;
      Scatter(target.pos,target.drone?Arsenal.Serum:(district>=3&&marks%2==1?Arsenal.Photon:61)+(roll+marks)%6,drop,true);SpatialCue("collapse",target.pos,.4f);
     }
    }else if(wall){
