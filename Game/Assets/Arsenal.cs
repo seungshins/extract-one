@@ -63,7 +63,7 @@ public sealed partial class Raid {
  public int ShotDamage(int id)=>id<0?18:RoundToInt(Arsenal.Damage(id)*(100+RangedPower)/100f);
  public float ShotCycle(int id)=>id<0?.82f:Arsenal.Cycle(id)*(Built(21)?.9f:1);
  public float ShotKick(int id)=>id<0?.2f:Arsenal.Kick(id)*(Built(3)?.88f:1);
- public float ShotSpread(int id,bool moving,bool focus)=>id<0?(focus?.8f:3):Arsenal.Spread(id,moving,focus)*(Built(13)?.8f:1);
+ public float ShotSpread(int id,bool moving,bool focus)=>id<0?(focus?.8f:3):Arsenal.Spread(id,moving,focus)*(Built(13)?.8f:1)*(training==2&&Skill>=3&&focus?.8f:1);
  public int ShotRange(int id)=>id<0?400:RoundToInt(Arsenal.Range(id)*(Built(25)?1.15f:1));
  public string WeaponSummary(int id)=>"위력 "+ShotDamage(id)+" · "+ShotCycle(id).ToString("0.00")+"초 · 사거리 "+ShotRange(id);
  public int GunId=>gear.Worn(Z.Rifle);

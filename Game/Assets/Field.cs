@@ -109,6 +109,13 @@ public partial class Floodline{
   if(r.sideRoom)Pic("VaultRooms",0,0,1280,720,2,3,r.district);
   else {
    DrawDock(15+r.cam*.27f,r.cam/span);
+   if(r.Arena){
+    Box(0,0,1280,720,new Color(.035f,.015f,.05f,.26f));
+    for(int i=0;i<2;i++){
+     float gate=(r.C+(i==0?-564:402)-r.cam)/span;
+     Pic("EvacGate",gate-92,Ground-205,184,211,1,1,0,i==0);
+    }
+   }
    if(r.district==0||r.district==2||r.district==4){
     for(int j=0;j<44;j++){
      float a=j*.68f+r.time*1.7f;
@@ -166,6 +173,7 @@ public partial class Floodline{
     if(r.state!=State.Open&&r.state!=State.Rest)Streak(new Vector2(tech-19,Ground-240),new Vector2(tech-103,Ground-126),2,jade);
    }
    if(r.state==State.Ambush&&r.pattern==2&&r.P<.38f)Cover(r.index,r.C-r.cam);
+   if(r.Arena)Text(r.foe-r.cam-115,Ground-(r.CoreBoss?353:287)-r.y,230,r.Fracture==4?"장갑 파괴   ·   반격":"균열   "+r.Fracture+" / 4",15,r.Fracture==4?gold:ivory);
    if(r.Live&&(r.Captain||r.life<r.MaxLife)){FoeMeter(r.foe-r.cam,Ground-(r.CoreBoss?286:220)-r.y,r.life/r.MaxLife,r.Captain);if(r.Captain)Text(r.foe-r.cam-100,Ground-(r.CoreBoss?328:262)-r.y,200,r.plant?Raid.Chiefs[r.district]:r.district==1?"광장 경비대장":Raid.Areas[r.district]+" 경비대장",15,gold);}
   }
   if(r.Live&&r.state==State.Wind&&(r.slam||r.lunge)){
@@ -228,6 +236,7 @@ public partial class Floodline{
   GUI.matrix=old;
  }
  void Cover(int i,float c){
+  if(i==2&&r.Arena&&r.state!=State.Ambush)return;
   if(r.district>0){
    int frame=r.district switch{
     1=>r.Hall?(i==1?4:5):i==1?0:4,2=>i==1?5:0,3=>i==1?5:1,4=>i==1?3:2,_=>i==1?5:3

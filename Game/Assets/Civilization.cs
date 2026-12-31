@@ -247,7 +247,7 @@ public sealed partial class Raid {
   SaveBank();return true;
  }
  public bool FirstDuel=>tutorialRun&&district==0&&!outdoor&&!sideRoom&&!plant&&index==0&&!hunter;
- public float Timing=>(FirstDuel?.55f:Captain&&district<2?.35f-district*.03f:Window)+(implant==1?.025f:0)+(Built(26)?.04f:0);
+ public float Timing=>(FirstDuel?.55f:Captain&&district<2?.35f-district*.03f:Window)+(Arena&&district>=2&&weapon==12?1f/60:0)+(implant==1?.025f:0)+(Built(26)?.04f:0);
  public int SearchBonus=>(Built(10)?15:0)+(Built(17)?10:0)+(Built(32)?15:0)+(Built(22)?20:0);
  public float SearchSeconds(Cache c)=>c.opened?0:(outdoor?1.1f:c.body?1.65f:2.1f)*(100-SearchBonus)/100f;
  public float BleedDuration=>Built(23)?10:20;

@@ -192,7 +192,9 @@ public partial class Floodline{
    Pic("Kit1",-23,-31,46,62);
   }
   // Left shoulder follows the opposite heel. Wrist lags the shoulder during weight transfer.
-  bool farLeft=!enemy&&sign>0&&r.weapon<0;
+  float swap=!enemy&&journey==1?SmoothStep(0,1,(passage-(RailRun?3.47f:.16f))/1.08f):0;
+  bool drawn=swap>=.5f;
+  bool farLeft=!enemy&&sign>0&&r.weapon<0&&swap==0;
   float gait=enemy?0:pace*(1-guard)*(1-hurt)*(1-dodge)*(1-extend);
   float cycle=phase+(farLeft?PI:0);
   float twist=Cos(cycle-.12f)*gait;
@@ -222,13 +224,14 @@ public partial class Floodline{
    }
    if(!enemy&&r.weapon<0)wrist=V.Lerp(wrist,right+new V(20,12),1-gait);
    wrist=V.Lerp(wrist,hip+new V(-29,-5),cut);
-   if(great)wrist=support;
+   if(great||drawn)wrist=support;
+   else if(swap>0)wrist=V.Lerp(wrist,hip+new V(5,1),SmoothStep(0,1,swap*2));
    if(dagger)wrist=V.Lerp(wrist,right+new V(23,11),guard);
    V joint=Joint(right,wrist,29,1);
    supportJoint=joint;
    float shade=farLeft?1:.68f;
    Bone(4,right,joint,21,shade);Bone(5,joint,wrist,17,shade);
-   if(!great)Piece(6,wrist,16,14,Atan2(wrist.y-joint.y,wrist.x-joint.x)*Rad2Deg,shade);
+   if(!great&&!drawn)Piece(6,wrist,16,14,Atan2(wrist.y-joint.y,wrist.x-joint.x)*Rad2Deg,shade);
    if(farLeft)Trim(right,lean,true);
   }
 
@@ -273,8 +276,18 @@ public partial class Floodline{
   if(!enemy&&swing<0&&r.state==State.Open&&r.P<.17f){angle=32;hand=shoulder+new V(24,20);}
   if(enemy&&r.bossBrace){hand=shoulder+new V(37,19);angle=15;}
   if(enemy&&r.backstep>0){hand=shoulder+new V(35,9);angle=41;}
+  if(swap>0){
+   float lower=SmoothStep(0,1,swap*2),raise=SmoothStep(0,1,swap*2-1);
+   hand=V.Lerp(hand,hip+new V(5,1),lower);
+   hand=V.Lerp(hand,shoulder+new V(19,10),raise);
+   angle=drawn?Lerp(157,87,raise):Lerp(angle,176,lower);
+  }
   V blade=new V(Sin(angle*Deg2Rad),-Cos(angle*Deg2Rad));
   support=hand-blade*16;
+  if(great&&!drawn)support=V.Lerp(support,hand,SmoothStep(0,1,swap*2));
+  int model=drawn&&r.GunId>=0?Arsenal.Model(r.GunId):-1;
+  bool sidearm=model==2||model==6;
+  if(drawn)support=hand+blade*Lerp(0,sidearm?8:model==5?20:30,SmoothStep(0,1,(swap-.5f)*2));
   if(!farLeft){FreeArm();Torso();}
   V elbow=Joint(left,hand,30,1);
   Bone(4,left,elbow,22,farLeft?.84f:1);Bone(5,elbow,V.LerpUnclamped(elbow,hand,1.07f),19,1);
@@ -288,7 +301,14 @@ public partial class Floodline{
    }
    DrawSteel(shoulder,hand,blade,reach,.42f-r.swing);
   }
-  if(enemy?r.district>0:r.weapon>=28){
+  if(drawn){
+   int id=r.GunId;
+   V mount=hand-blade*(id<0?-7:sidearm?9:7)-new V(-blade.y,blade.x)*(id<0?0:9);
+   GUI.matrix=root*Matrix4x4.TRS(mount,Quaternion.Euler(0,0,angle-90),Vector3.one*(sidearm?1.18f:1.46f));
+   if(id<0)Pic("FieldBow",-14,-40,75,80);
+   else GunArt("Gun"+id,Arsenal.Model(id)==5?new Rect(-9,-26,46,46):new Rect(-14,-10,61,20),false,1,false);
+  }
+  else if(enemy?r.district>0:r.weapon>=28){
    int zone=enemy?r.district:r.weapon-27;
    float grip=zone==3?.17f:.14f;
    float span=(enemy?115:BladeLength(r.weapon))/(1-grip);
@@ -318,10 +338,10 @@ public partial class Floodline{
    }else Pic("Rook12",-width*Max(.32f,Abs(roll))/2,-length*.81f,width*Max(.32f,Abs(roll)),length,1,1,0,roll<0);
   }
   float wristAngle=Atan2(hand.y-elbow.y,hand.x-elbow.x)*Rad2Deg;
-  if(enemy||r.weapon<0)Piece(6,hand,18,16,enemy?angle:wristAngle);
-  else Grip(hand,elbow,angle,false);
+  if(enemy||r.weapon<0&&!drawn)Piece(6,hand,18,16,enemy?angle:wristAngle);
+  else Grip(hand,elbow,drawn?angle-78:angle,false);
   if(farLeft){Torso();FreeArm();}
-  if(great)Grip(support,supportJoint,angle,true);
+  if(great||drawn)Grip(support,supportJoint,drawn?angle-18:angle,true);
   if(wind&&r.lit){
    V tip=hand+blade*115;
    float pulse=Clamp01(r.t/r.Timing);

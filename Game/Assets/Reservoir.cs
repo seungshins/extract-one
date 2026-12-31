@@ -331,7 +331,7 @@ public sealed partial class Raid {
    int model=Arsenal.Model(GunId);
    // Keep the opening and closing motions, skip seats already occupied.
    float perRound=model==3?.85f:model==6?.18f:0;
-   return reloadTimes[model]-perRound*Min(Ammo,CapacityFor(GunId)-1);
+   return (reloadTimes[model]-perRound*Min(Ammo,CapacityFor(GunId)-1))*(training==2&&Skill>=5?.88f:1);
   }
  }
  public int Ammo=>gear.At(Loadout.Zone.Rifle) is Loadout.Thing a&&a.loaded>=0?a.loaded:CapacityFor(GunId);

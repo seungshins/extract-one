@@ -20,7 +20,16 @@ public sealed partial class Raid {
  public bool thrust;
  public bool Cleave=>district>=3&&combo==2&&Great(weapon)&&!heavy;
  public int StrikeRange=>Reach+(Cleave?57:thrust?33:0);
- public int SwingCost=>weapon<0?6:Great(weapon)?21:weapon==12?8:12;
+ public bool Arena=>plant&&!outdoor&&!sideRoom&&Captain&&Live;
+ public int Fracture{get;private set;}
+ public int SwingCost=>weapon<0?6:(Great(weapon)?21:weapon==12?8:12)-(training==1&&Skill>=3?2:0);
+ void Pressure(int amount){
+  if(!Arena)return;
+  Fracture=Min(4,Fracture+amount);
+  if(Fracture<4)return;
+  chain=0;follow=charging=slam=lunge=false;backstep=waveDir=y=0;Rebound=false;
+  To(State.Open,1.65f);Sound("mace_hit",.53f);FX("parry",foe,.09f);
+ }
  public float SwingDuration=>Great(weapon)?.62f:weapon==12?.32f:weapon==20||weapon==28?.38f:.44f;
  public bool rising,linked;public float link;
  public float t,span,hit,flinch,swing,guard,lockout,freeze,step,stepCD;
@@ -164,6 +173,7 @@ public sealed partial class Raid {
  int NextPattern=>!Captain&&roll>0?Encounter%3:district>0?(index==2?2:(district+index+route)%3):
   plant?(index==0?1:index==1?0:2):index==0?0:1+(index-1+route)%2;
  void Trigger(){
+  Fracture=0;
   sequence=chain=0;charging=slam=lunge=false;waveDir=backstep=0;Rebound=false;pattern=NextPattern;
   foe=C+(pattern==0?335:pattern==1?185:15);enemyFace=-1;
   life=plant&&index==0&&signalOff?60:MaxLife;
@@ -224,7 +234,8 @@ public sealed partial class Raid {
   if(guard>0&&exposed<=0){
    StopCall();parries++;chain=0;follow=false;delay=.72f;guard=0;lockout=0;
    Sound("sword_clash",.77f);Sound("parry_ting",.61f);
-   To(State.Open,1.18f);FX("parry",mid,.092f);
+   if(training==1&&Skill>=5)energy=Min(100,energy+8);
+   To(State.Open,1.18f);Pressure(2);FX("parry",mid,.092f);
   }else if(blocking&&energy>=(slam?44:22)){
    CallRifleman();
    energy-=slam?44:22;delay=.64f;blocks++;x=Max(55,x+enemyFace*17);
@@ -250,17 +261,21 @@ public sealed partial class Raid {
   bool vent=Captain&&Deep&&district==3&&slam&&state==State.Rest;
   float blow=(critical?counter:RoundToInt(damage*(Cleave?1.4f:thrust?1.25f:1f)))+(vent?24:0);
   StopCall();
-  life-=Captain?Min(blow,MaxLife*(critical?.40f:.26f)):blow;
+  bool broken=Arena&&Fracture==4&&state==State.Open;
+  if(broken){blow*=1.5f;Fracture=0;}
+  life-=Captain?Min(blow,MaxLife*(broken?.50f:critical?.40f:.26f)):blow;
   if(!critical)normalHits++;
   flinch=.2f;Sound("cutBody",.77f);if(weapon>=0)Sound(critical?"mace_hit":"sword_clash",critical?.59f:.22f);
   FX(weapon<0?"block":critical?"riposte":"cut",foe,critical?.092f:.041f);
   if(life<=0){waveDir=0;Rebound=charging=false;y=0;To(State.Down,.56f);Sound("collapse",.54f);follow=false;}
+  else if(Arena&&!broken&&!critical&&Fracture==3){Pressure(1);}
   else if(Captain&&state!=State.Wind&&state!=State.Ambush){
    follow=false;guard=0;
    if(critical||state==State.Rest){Prepare();if(!charging){backstep=.24f;lunge=true;}}
    else To(State.Rest,.28f);
   }
   else if(state!=State.Wind&&state!=State.Ambush){foe+=face*11;To(State.Rest,.37f);}
+  if(Arena&&!critical&&!broken&&Fracture<3)Pressure(1);
  }
  public void Tick(float d,Keys k){
   if(hp<=0||won)return;
@@ -329,6 +344,11 @@ public sealed partial class Raid {
   float v=step>0?stepDir*535:velocity;
   x=Clamp(x+v*d,55,state==State.Clear?Exit+50:C+348);
   if(Live&&state!=State.Patrol&&state!=State.Ambush&&Range<99&&step<=0)x=foe+(oldX<foe?-99:99);
+  if(Arena){
+   x=Clamp(x,C-510,C+348);
+   foe=Clamp(foe,C-510,C+348);
+   if(Fracture==4&&state!=State.Open)Fracture=0;
+  }
   x=Clamp(x,55,sideRoom?viewWidth-55:Exit+50);if(x>=218)deployed=true;
   if(Live&&Range<360&&state!=State.Patrol&&!sprint)face=x<foe?1:-1;
   else if(Abs(v)>18&&step<=0)face=v>0?1:-1;

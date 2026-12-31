@@ -64,6 +64,26 @@ public partial class Floodline {
   }
   string prefix="qa.grid."+System.Guid.NewGuid()+".";
   void Assert(string name,bool ok)=>Debug.Log("CHECK yard-"+name+(ok?" PASS":" FAIL"));
+  {
+   var a=new Raid(0){xp=25,plant=true,index=2,state=Raid.State.Chase,x=1200,foe=1900,life=150};
+   a.gear.Receive(12,false,Loadout.Zone.Weapon);
+   a.gear.Receive(Arsenal.Gun(1),false,Loadout.Zone.Rifle);
+   float baseReload=a.ReloadTime,cone=a.ShotSpread(a.GunId,true,true);
+   int cost=a.SwingCost;a.training=1;a.Tick(1f/60,default);
+   Assert("arena-limit",a.Arena&&a.x>=a.C-510&&a.SwingCost==cost-2);
+   a.training=2;
+   Assert("training-specialize",a.SwingCost==cost&&a.ReloadTime<baseReload&&a.ShotSpread(a.GunId,true,true)<cone);
+   a.training=1;a.energy=50;
+   for(int n=0;n<2;n++){
+    a.state=Raid.State.Wind;a.t=.001f;a.guard=.2f;a.foe=a.x+90;a.enemyFace=-1;a.freeze=0;
+    a.Tick(1f/60,default);
+   }
+   Assert("boss-break",a.Fracture==4&&a.state==Raid.State.Open&&a.energy>=66&&a.t>1.5f);
+   a.t=.001f;a.freeze=0;a.Tick(1f/60,default);a.Tick(1f/60,default);
+   Assert("boss-recover",a.Fracture==0);
+   a.training=2;a.xp=5;
+   Assert("training-locked",a.ReloadTime==baseReload&&a.ShotSpread(a.GunId,true,true)==cone);
+  }
   void Steps(int n,Raid.Keys k=default){for(int i=0;i<n;i++)r.Tick(1f/60,k);}
   void Reload(){r=new Raid(2);r.Load(true,prefix);}
   {

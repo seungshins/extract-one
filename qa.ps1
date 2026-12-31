@@ -35,6 +35,7 @@ $required+=@("yard-operation-strike","yard-operation-escort","yard-operation-mis
 foreach($hz in 30,60,120){0..6|ForEach-Object {$required+="cadence-$hz-$_"}}
 0..5|ForEach-Object {$required+=@("study-ledger-$_","study-boss-$_","study-mist-$_","study-drops-$_","study-creek-$_")}
 0..7|ForEach-Object {$required+="study-sight-$_"}
+if(!$Release -and ($Background -or $CaptureQHD)){$required+=@("yard-arena-limit","yard-boss-break","yard-boss-recover","yard-training-locked","yard-training-specialize")}
 foreach($name in $required){if($lines -cnotcontains "CHECK $name PASS"){throw "Missing check: $name"}}
 $checks=$lines -match '^CHECK .+ PASS$'
 $minimum=if($CaptureQHD){376}else{373}

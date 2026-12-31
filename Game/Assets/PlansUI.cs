@@ -268,8 +268,17 @@ public partial class Floodline {
    bool mine=id==15,train=id==14;
    Emblem(mine?7:8,826,399,40);
    Caption(877,393,332,train?"숙련 "+r.Skill+"단계   "+r.xp+" / 25": "전력 사용   "+r.DrawPower+" / "+r.Capacity,18,ivory);
-   Caption(827,439,385,train?"반출한 처치·잠입 5회당 위력 +2% 또는 근접 +2":mine?"채굴 전력 2   ·   "+r.coins+" 코인   ·   $"+r.coins*90:"전력 1   ·   패링 +0.025초 또는 원거리 +8%",14,jade);
+   Caption(827,439,385,train?"5회당 한 단계   ·   근접 +2 또는 사격 +2%":mine?"채굴 전력 2   ·   "+r.coins+" 코인   ·   $"+r.coins*90:"전력 1   ·   패링 +0.025초 또는 원거리 +8%",14,jade);
    string[] labels=mine?new[]{r.Mining?"채굴 중지":"채굴 시작","전량 환금"}:train?new[]{"해제","근접","사격"}:new[]{"탈착","반사 신경","탄도 보정"};
+   if(train){
+    for(int path=1;path<=2;path++){
+     bool chosen=r.training==path;
+     float row=534+(path-1)*27;
+     Caption(827,row,70,path==1?"근접":"사격",14,chosen?gold:silver);
+     Caption(888,row,164,path==1?"3단 공격 기력 −2":"3단 조준 퍼짐 −20%",14,chosen&&r.Skill>=3?jade:silver);
+     Caption(1055,row,166,path==1?"5단 패링 기력 +8":"5단 장전 시간 −12%",14,chosen&&r.Skill>=5?jade:silver);
+    }
+   }
    for(int i=0;i<labels.Length;i++)Control(Circuit(i),labels[i],!mine&&i==(train?r.training:r.implant)?2:0);
    Plate(BuildButton,"건물 이동",home);return;
   }

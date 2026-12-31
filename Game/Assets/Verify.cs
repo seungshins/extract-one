@@ -4,6 +4,14 @@ using State=Raid.State;
 public partial class Floodline{
  bool inspectGrip;
  IEnumerator Test(){
+  if(show&&System.Array.IndexOf(System.Environment.GetCommandLineArgs(),"-review72")>=0){
+   home=false;r=new Raid(0);r.gear.Receive(12,false,Loadout.Zone.Weapon);
+   r.gear.Receive(Arsenal.Gun(1),false,Loadout.Zone.Rifle);
+   journey=1;yield return new WaitForSecondsRealtime(.55f);
+   for(int i=0;i<16;i++){passage=.1f*i+.04f;yield return Shot(7200+i);}
+   journey=0;r.plant=true;r.index=2;r.x=1780;r.cam=1320;r.foe=1940;r.life=r.MaxLife;r.state=Raid.State.Chase;
+   yield return Shot(7216);Application.Quit(0);yield break;
+  }
   if(show&&System.Array.IndexOf(System.Environment.GetCommandLineArgs(),"-resize70")>=0){
    home=true;r=new Raid(0);r.Load(false);Visit(0);lot=4;
    yield return new WaitForSecondsRealtime(1.5f);
