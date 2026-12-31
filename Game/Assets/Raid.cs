@@ -195,6 +195,17 @@ public sealed partial class Raid {
   }else To(State.Wind,fast?(Deep&&district==2?.40f:.48f):wind);
   Sound("sword_draw",fast?.23f:.39f);
  }
+ // The old-town captain can call one extra rifleman. Resolve the call once per raid.
+ public float radioLeft,radioNotice,radioSentAt=-1;
+ public bool radioStopped;
+ void CallRifleman(){
+  if(!Captain||plant||sideRoom||district!=1||bell||radioStopped||radioLeft>0)return;
+  radioLeft=1.8f;Sound("aimLatch",.56f);
+ }
+ void StopCall(){
+  if(radioLeft<=0)return;
+  radioLeft=0;radioStopped=true;radioNotice=2.2f;Sound("chime",.48f);
+ }
  void Strike(){
   if(charging){
    charging=false;waveDir=enemyFace;waveX=foe+enemyFace*45;
@@ -204,16 +215,18 @@ public sealed partial class Raid {
   if(Range>(slam?196:district==3?177:158)||step>.055f||(x-foe)*enemyFace<0){Sound("sword_swing",.42f);return;}
   float mid=(x+foe)/2;
   if(guard>0&&exposed<=0){
-   parries++;chain=0;follow=false;delay=.72f;guard=0;lockout=0;
+   StopCall();parries++;chain=0;follow=false;delay=.72f;guard=0;lockout=0;
    Sound("sword_clash",.77f);Sound("parry_ting",.61f);
    To(State.Open,1.18f);FX("parry",mid,.092f);
   }else if(blocking&&energy>=(slam?44:22)){
-   if(Captain&&!plant&&district==1)bell=true;
+   CallRifleman();
    energy-=slam?44:22;delay=.64f;blocks++;x=Max(55,x+enemyFace*17);
    Sound("guardWood",.61f);FX("block",mid,.041f);
   }else{
-   if(Captain&&!plant&&district==1)bell=true;
-   if(!follow)To(State.Rest,2.15f);Cancel();hp-=(slam?46:38)-protection;bleed=true;bleedLeft=BleedDuration;aidBuffer=heal=0;hit=.36f;buffer=swing=guard=0;
+   CallRifleman();
+   if(FirstDuel)follow=false;
+   if(!follow)To(State.Rest,FirstDuel?3.15f:2.15f);
+   Cancel();hp-=(slam?46:38)-protection;bleed=true;bleedLeft=BleedDuration;aidBuffer=heal=0;hit=.36f;buffer=swing=guard=0;
    x=Max(55,x+enemyFace*23);Sound("mace_hit",.83f);Sound("cutBody",.48f);
    damaged?.Invoke();FX("hurt",x,.063f);if(hp<=0)Lose(slam?"내려찍기":"근접 공격");
   }
@@ -229,6 +242,7 @@ public sealed partial class Raid {
   if(Captain&&backstep>0)return;
   bool vent=Captain&&Deep&&district==3&&slam&&state==State.Rest;
   float blow=(critical?counter:damage)+(vent?24:0);
+  StopCall();
   life-=Captain?Min(blow,MaxLife*(critical?.40f:.26f)):blow;
   if(!critical)normalHits++;
   flinch=.2f;Sound("cutBody",.77f);if(weapon>=0)Sound(critical?"mace_hit":"sword_clash",critical?.59f:.22f);
@@ -254,7 +268,12 @@ public sealed partial class Raid {
    if(hp<=0){Lose("출혈");return;}
    if(bleedLeft<=0){bleed=false;heal=aidBuffer=0;if(usingItem?.id==15)Cancel();}
   }
+  radioNotice=Max(0,radioNotice-d);
   if(outdoor){YardTick(d,k);return;}
+  if(radioLeft>0){
+   radioLeft=Max(0,radioLeft-d);
+   if(radioLeft<=0){bell=true;radioSentAt=time;radioNotice=2.2f;Sound("salvoAlarm",.34f);}
+  }
   if(AnnexInput(k))return;
   if(BackDoor&&k.search&&k.target==null&&!k.bag){BackOutside();return;}
   if(!Gate||k.dir<0)returning=false;
@@ -327,6 +346,7 @@ public sealed partial class Raid {
      hunter=hunted=true;life=MaxLife;pattern=2;foe=Clamp(x+(Encounter%2==0&&x>555?-505:500),60,Exit);enemyFace=1;Announce();
      Sound("twig",.44f);To(State.Chase,0);break;
     }
+    if(FirstDuel&&x<395)break;
     if(x>=C-(NextPattern==0?170:88)-(roll==0||Captain?0:Encounter%131-35)||active!=null&&!active.ground&&Abs(active.pos-C)<225&&Encounter<57&&searchAge>.65f+Encounter*.018f)Trigger();break;
    case State.Patrol:
     foe-=155*d;

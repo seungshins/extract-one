@@ -20,7 +20,7 @@ foreach($scene in "forest","TollHall","EastStrip","DeepStrip","HighStrip","Sluic
 foreach($mode in 0..2){$required+="yard-threshold-$mode"}
 foreach($wing in 0..5){$required+="yard-room-$wing";$required+="yard-traverse-$wing"}
 foreach($zone in 1..5){$required+="yard-route-$zone";$required+="yard-next-$zone";$required+="yard-extract-$zone"}
-$required+=@("yard-projectile-wall","yard-bow","yard-fall","yard-field-grade","yard-in-flight","video-default","video-restore","yard-field-bag","yard-field-refit-open","yard-field-refit-fit","yard-field-direct","yard-kit-start","yard-kit-once","yard-kit-bandage","yard-kit-heal","yard-kit-spent","yard-kit-reset","yard-field-refit-clock","yard-loss-cause","yard-field-full-swap","yard-field-refit-return","yard-upgrades","yard-upgrade-hit","yard-center","yard-zoom-pick","yard-building","yard-wrong-slot","yard-drop","yard-detach")
+$required+=@("yard-projectile-wall","yard-bow","yard-fall","yard-field-grade","yard-in-flight","video-default","video-restore","yard-field-bag","yard-field-refit-open","yard-field-refit-fit","yard-field-direct","yard-first-aid-0","yard-first-aid-1","yard-first-aid-2","yard-lesson-end-2","yard-call-start-0","yard-call-end-0","yard-call-start-1","yard-call-end-1","yard-novice-12","yard-novice-21","yard-novice-30","yard-kit-start","yard-kit-once","yard-kit-bandage","yard-kit-heal","yard-kit-spent","yard-kit-reset","yard-field-refit-clock","yard-loss-cause","yard-field-full-swap","yard-field-refit-return","yard-upgrades","yard-upgrade-hit","yard-center","yard-zoom-pick","yard-building","yard-wrong-slot","yard-drop","yard-detach")
 foreach($model in 0..5){$required+="yard-fire-$model"}
 foreach($district in 2..5){$required+="deep-route-$district"}
 if($CaptureQHD){

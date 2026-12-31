@@ -224,6 +224,7 @@ public partial class Floodline {
   if(r.assignment>0&&r.missionResult==0)header=(r.assignment==1?"표적 제압":"수송 엄호")+"   "+CeilToInt(r.missionClock)+"초";
   else if(r.missionToast>0)header=r.missionResult<0?"작전 실패":r.assignment==1?"포격 차단":"화물 도착";
   Text(516,22,248,header,18,ivory);
+  if(r.radioNotice>0&&r.salvo<=0)Hint(r.bell?"전령의 무전   ·   입구 사수 1명 증원":"무전 차단   ·   증원 없음",640,91,340);
   void Guide(V goal,string label,Color tone){
    if(V.Distance(goal,r.foot)<82)return;
    V d=r.YardScreen(goal)-new V(640,360);

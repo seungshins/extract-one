@@ -76,10 +76,18 @@ public partial class Floodline{
   if(inventory){DrawBag();if(paused)Controls();return;}
   Vitals(16,0);
   if(r.hidden)Hint("은폐 중",(r.x-r.cam)/WorldSpan,Ground-206/WorldSpan,115);
-  if(!AidPrompt()&&r.tutorialRun&&r.district==0&&r.index==0&&r.parries==0&&r.Approaching&&!r.hidden&&!results&&!paused){
-   string parryKey=r.weapon==12?Key(6):Key(20);
-   bool now=r.state==Raid.State.Wind&&r.lit;
-   Hint(now?parryKey+"   지금 패링":(r.weapon<0?"맨손 패링":"패링")+"   ·   검끝이 빛날 때 "+parryKey+" 한 번   /   "+Key(8)+" 회피",640,111,now?210:455);
+  if(!results&&!paused&&!r.hidden){
+   if(r.FirstDuel&&r.state==Raid.State.Open&&r.swing<=0)Hint(Key(4)+"   지금 반격",640,111,235);
+   else if(r.FirstDuel&&r.Approaching){
+    string parryKey=r.weapon==12?Key(6):Key(20);
+    bool now=r.state==Raid.State.Wind&&r.lit;
+    Hint(now?parryKey+"   지금 패링":(r.weapon<0?"맨손 패링":"패링")+"   ·   검끝이 빛날 때 "+parryKey+" 한 번   /   "+Key(8)+" 회피",640,111,now?210:455);
+   }
+   else if(r.FirstDuel&&!r.Enemy&&r.active==null&&r.cash==0&&r.x<235)Hint("오른쪽 가방에 다가가 "+Key(10)+" 수색",640,111,340);
+   else if(r.FirstDuel&&r.cash>0&&!r.Live&&r.x>=235&&r.x<395&&r.active==null)Hint("왼쪽 입구로 반출   ·   오른쪽으로 전진",640,111,370);
+   if(r.active==null&&(!r.FirstDuel||!r.Live||r.state==Raid.State.Rest)&&r.heal<=0)AidPrompt();
+   if(r.radioLeft>0)Hint("증원 요청 중   "+r.radioLeft.ToString("0.0")+"초   ·   전령을 공격해 차단",640,109,398);
+   else if(r.radioNotice>0&&!r.plant)Hint(r.radioStopped?"무전 차단   ·   시장 뒷골목 증원 없음":"시장 뒷골목에 사수 1명 증원",640,109,361);
   }
   if(r.blocking)Icon(3,25,151,38);
   Signal(4,new Rect(1085,29,115,42));Icon(1,1055,16,67);Text(1113,33,73,r.slots+" / "+r.gear.Capacity,16,paper);

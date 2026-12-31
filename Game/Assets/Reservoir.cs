@@ -191,6 +191,7 @@ public sealed partial class Raid {
    if(district>=2)list.Add(new Watch(1340,695));
    if(district>=3)list.Add(new Watch(965,486){drone=true});
    if(bell)list.Add(new Watch(538,510){alert=5,last=foot,cool=2});
+   if(district==1&&(bell||radioStopped))radioNotice=3;
    list.AddRange(new[]{new Watch(2380,429),new Watch(3170,481),new Watch(4050,385),
     new Watch(4650,535){drone=district>=3},new Watch(5330,478)});
    watchers=list.ToArray();

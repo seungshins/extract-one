@@ -45,6 +45,62 @@ public partial class Floodline {
    Assert("kit-reset",fresh.IssueTutorialKit()&&fresh.weapon==12&&fresh.gear.Count(15)==2);
    Raid.EraseTest(trainingKey);
   }
+  // React to the visible glint, never to the attack countdown. Start from an empty save.
+  foreach(int latency in new[]{12,21,30}){
+   int escaped=0,parried=0,looted=0,alive=0,hurt=0;
+   for(int seed=0;seed<18;seed++){
+    string key=prefix+"novice.";
+    Raid.EraseTest(key);
+    var trial=new Raid(seed*31);trial.Load(true,key);
+    if(!trial.IssueTutorialKit()||!trial.Choose(0))throw new System.Exception("First run setup");
+    trial.BeginRaid();
+    int reaction=0,open=0;
+    for(int frame=0;frame<1500&&!trial.won&&trial.hp>0;frame++){
+     var input=new Raid.Keys();
+     if(trial.cash==0&&!trial.Live&&trial.x>355)input.dir=-1;
+     else if(trial.cash==0&&trial.x<308&&!trial.Live)input.dir=1;
+     else if(trial.index>0&&trial.cash>0)input.dir=-1;
+     else if(trial.Live){
+      if(trial.Range>140)input.dir=1;
+      if(trial.state==Raid.State.Wind&&trial.lit){if(++reaction==latency)input.press=true;}
+      else reaction=0;
+      if(trial.state==Raid.State.Open){if(++open==latency)input.attack=true;}
+      else open=0;
+     }else if(trial.active==null&&trial.cash==0)input.search=true;
+     else if(trial.active!=null&&trial.cash==0){if(trial.active.opened)input.pick=1;}
+     else if(trial.active!=null)input.cancel=true;
+     else if(trial.index==0)input.dir=1;
+     trial.Tick(1f/60,input);
+    }
+
+    if(trial.hp>0)alive++;if(trial.hp<100)hurt++;if(trial.parries>0)parried++;
+    if(trial.cash>0)looted++;if(trial.won&&trial.total>0)escaped++;
+    Raid.EraseTest(key);
+   }
+   Assert("novice-"+latency,parried==18&&escaped==18&&hurt==0);
+   Debug.Log($"NOVICE reaction={latency} loot={looted} parry={parried} hurt={hurt} alive={alive} extract={escaped}/18");
+  }
+  // Miss the first attack, read the prompt, then press aid once, 0.8 seconds after impact.
+  for(int variant=0;variant<3;variant++){
+   var hurtRun=new Raid(0){tutorialRun=true,deployed=true,pattern=variant,state=Raid.State.Chase,x=470,foe=593};
+   hurtRun.gear.Receive(12,true,Z.Weapon);hurtRun.gear.Add(15,true);
+   for(int f=0;f<120&&!hurtRun.bleed;f++)hurtRun.Tick(1f/60,default);
+   bool advised=hurtRun.TutorialAid==15;
+   for(int f=0;f<182;f++)hurtRun.Tick(1f/60,new Raid.Keys{aid=f==48});
+   Assert("first-aid-"+variant,advised&&!hurtRun.bleed&&hurtRun.hp>58&&hurtRun.gear.Count(15)==0);
+   hurtRun.index=1;
+   Assert("lesson-end-"+variant,!hurtRun.FirstDuel&&hurtRun.Timing==Raid.Window);
+  }
+  for(int mode=0;mode<2;mode++){
+   var call=new Raid(0,true){district=1,index=2,x=1800,foe=1910,state=Raid.State.Wind,t=.01f,span=.8f};
+   call.Tick(.016f,default);
+   Assert("call-start-"+mode,call.radioLeft>0&&!call.bell);
+   for(int f=0;f<121;f++)call.Tick(1f/60,new Raid.Keys{attack=mode==1&&f==32});
+   bool received=mode==0;
+   bool timing=received?call.radioSentAt>=1.8f&&call.radioSentAt<1.86f:call.radioSentAt<0;
+   call.EnterYard();
+   Assert("call-end-"+mode,timing&&call.radioStopped!=received&&call.bell==received&&call.watchers.Length==(received?9:8)&&call.radioNotice>0);
+  }
   void ReviewPatrol(){
    ResetRun();r.EnterYard();r.watchers=System.Array.Empty<Raid.Watch>();r.energy=100;
    Steps(1,new Raid.Keys{evade=true,dir=1});Steps(36);

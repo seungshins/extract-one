@@ -246,7 +246,8 @@ public sealed partial class Raid {
   else return false;
   SaveBank();return true;
  }
- public float Timing=>Window+(implant==1?.025f:0)+(Built(26)?.04f:0);
+ public bool FirstDuel=>tutorialRun&&district==0&&!outdoor&&!sideRoom&&!plant&&index==0&&!hunter;
+ public float Timing=>(FirstDuel?.55f:Window)+(implant==1?.025f:0)+(Built(26)?.04f:0);
  public int SearchBonus=>(Built(10)?15:0)+(Built(17)?10:0)+(Built(32)?15:0)+(Built(22)?20:0);
  public float SearchSeconds(Cache c)=>c.opened?0:(outdoor?1.1f:c.body?1.65f:2.1f)*(100-SearchBonus)/100f;
  public float BleedDuration=>Built(23)?10:20;
