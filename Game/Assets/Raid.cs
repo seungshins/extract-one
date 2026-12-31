@@ -264,7 +264,8 @@ public sealed partial class Raid {
  public void Tick(float d,Keys k){
   if(hp<=0||won)return;
   if(k.aid&&bleed)aidBuffer=.55f;
-  if(k.attack)buffer=.17f;
+  // A second click near the end of a slow swing should survive hit stop.
+  if(k.attack)buffer=swing>0&&Great(weapon)?.24f:.17f;
   if(freeze>0){freeze-=d;return;}
   link-=d;if(hit>0||step>0||swing<=0&&(k.block||k.low||k.evade||k.bag||k.search))link=0;
   time+=d;hit-=d;flinch-=d;guard-=d;lockout-=d;step-=d;stepCD-=d;delay-=d;buffer-=d;

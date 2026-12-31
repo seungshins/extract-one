@@ -77,7 +77,9 @@ public partial class Floodline{
   Vitals(16,0);
   if(r.hidden)Hint("은폐 중",(r.x-r.cam)/WorldSpan,Ground-206/WorldSpan,115);
   if(!results&&!paused&&!r.hidden){
-   if(r.FirstDuel&&r.state==Raid.State.Open&&r.swing<=0)Hint(Key(4)+"   지금 반격",640,111,235);
+   if(r.tutorialRun&&r.district==0&&!r.plant&&!r.sideRoom&&!r.Live&&r.index>0&&r.x<220&&!r.WestOpen&&r.active==null)
+    Hint("반출할 물품이 없습니다   ·   오른쪽 가방에서 "+Key(10)+" 수색",640,111,465);
+   else if(r.FirstDuel&&r.state==Raid.State.Open&&r.swing<=0)Hint(Key(4)+"   지금 반격",640,111,235);
    else if(r.FirstDuel&&r.Approaching){
     string parryKey=r.weapon==12?Key(6):Key(20);
     bool now=r.state==Raid.State.Wind&&r.lit;

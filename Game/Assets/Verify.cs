@@ -4,6 +4,9 @@ using State=Raid.State;
 public partial class Floodline{
  IEnumerator Test(){
   if(show)yield return new WaitForSecondsRealtime(.46f);
+  if(show&&System.Array.IndexOf(System.Environment.GetCommandLineArgs(),"-retry69")>=0){
+   yield return Retry69(true);Application.Quit(0);yield break;
+  }
   if(show&&System.Array.IndexOf(System.Environment.GetCommandLineArgs(),"-trailer67")>=0){
    yield return RecordTrailer();Application.Quit(0);yield break;
   }

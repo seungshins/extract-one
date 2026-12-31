@@ -3,7 +3,64 @@ using System.Collections;
 using V=UnityEngine.Vector2;
 using Z=Loadout.Zone;
 public partial class Floodline {
+ IEnumerator Retry69(bool capture){
+  string key="qa.grid.retry."+System.Guid.NewGuid()+".";
+  var prior=r;bool priorHome=home;
+  Raid Fresh(){var a=new Raid(0);a.Load(true,key);return a;}
+  r=Fresh();home=false;
+  bool ok=r.IssueTutorialKit()&&r.Choose(0);r.BeginRaid();
+  for(int i=0;i<2400&&r.hp>0;i++){
+   r.Tick(1f/60,new Raid.Keys{dir=r.Live?0:1});
+   if(capture&&i==60)yield return Shot(6900);
+  }
+  ok&=r.hp<=0;
+  r=Fresh();home=true;
+  if(capture)yield return Shot(6901);
+  ok&=r.retryGuide&&r.injured&&r.Recover(true);
+  r=Fresh();home=false;
+  ok&=!r.IssueTutorialKit()&&r.weapon<0&&r.Choose(0)&&r.FirstDuel;
+  r.BeginRaid();
+  int reaction=0,opening=0;
+  for(int i=0;i<1800&&!r.won&&r.hp>0;i++){
+   var k=new Raid.Keys();
+   if(r.index>0&&r.cash==0&&!r.Live){
+    if(r.x>355)k.dir=-1;
+    else if(r.x<308)k.dir=1;
+    else if(r.active==null)k.search=true;
+    else if(r.active.opened)k.pick=1;
+   }else if(r.active!=null)k.cancel=true;
+   else if(r.index>0)k.dir=-1;
+   else if(!r.Live||r.Range>140)k.dir=1;
+   if(r.state==Raid.State.Wind&&r.lit){
+    if(++reaction==15){if(capture)yield return Shot(6902); k.press=true;}
+   }else reaction=0;
+   if(r.state==Raid.State.Open){if(++opening==15)k.attack=true;}else opening=0;
+   r.Tick(1f/60,k);
+  }
+  Debug.Log($"RETRY69 setup={ok} parries={r.parries} hp={r.hp} victory={r.won} x={r.x} state={r.state}");
+  ok&=r.parries==3&&r.won&&!Fresh().retryGuide;
+  Debug.Log("CHECK retry-learning "+(ok?"PASS":"FAIL"));
+  Raid.EraseTest(key);r=prior;home=priorHome;
+ }
  IEnumerator YardChecks(){
+  yield return Retry69(false);
+  foreach(int hz in new[]{30,60,120}){
+   for(int m=0;m<7;m++){
+    var run=new Raid(1);run.EnterYard();run.entry=0;run.watchers=System.Array.Empty<Raid.Watch>();
+    int id=Arsenal.Gun(m),cap=Raid.CapacityFor(id);
+    run.gear.Receive(id,false,Z.Rifle);
+    int first=-1,empty=-1,back=-1;
+    for(int f=0;f<hz*12;f++){
+     run.Tick(1f/hz,new Raid.Keys{attack=true,cursor=run.foot+V.right*200});
+     if(first<0&&run.rounds==1)first=f;
+     if(empty<0&&run.rounds==cap)empty=f;
+     if(run.rounds>cap){back=f;break;}
+    }
+    float burst=(empty-first)/(float)hz,wait=(back-empty)/(float)hz;
+    Debug.Log($"BURST69 hz={hz} gun={m} burst={burst:F3} wait={wait:F3}");
+    Debug.Log($"CHECK cadence-{hz}-{m} "+(first>=0&&empty>=first&&back>empty&&Mathf.Abs(burst-(cap-1)*run.ShotCycle(id))<1.1f/hz&&Mathf.Abs(wait-new[]{1.45f,2.05f,1.12f,2.65f,1.74f,.64f,1.92f}[m])<1.1f/hz?"PASS":"FAIL"));
+   }
+  }
   string prefix="qa.grid."+System.Guid.NewGuid()+".";
   void Assert(string name,bool ok)=>Debug.Log("CHECK yard-"+name+(ok?" PASS":" FAIL"));
   void Steps(int n,Raid.Keys k=default){for(int i=0;i<n;i++)r.Tick(1f/60,k);}

@@ -7,7 +7,7 @@ public sealed partial class Raid {
  public bool CanPower=>AtCamp&&CanEdit&&!powered&&report&&tokens>=3&&copper==2&&coil==1;
  public bool Need(int id)=>id==0?copper<2:id==2&&coil<1;
  public bool Stocked(int id)=>id>=0&&id<stash.Length&&stash[id]>0;
- static readonly string[] events={"dollars","tokens","copper","coil","report","generator","pouch","injured","rescued","loss","departed","coins","implant","training","xp","minerOff","jobs","freeCareUsed"};
+ static readonly string[] events={"dollars","tokens","copper","coil","report","generator","pouch","injured","rescued","loss","departed","coins","implant","training","xp","minerOff","jobs","freeCareUsed","retryGuide"};
  public static void EraseTest(string prefix){
   if(!prefix.StartsWith("qa.grid."))return;
   ClearSave(prefix);
@@ -39,6 +39,7 @@ public sealed partial class Raid {
   int Read(string key)=>PlayerPrefs.GetInt(bankKey+key);
   dollars=Read(events[0]);tokens=Read(events[1]);copper=Read(events[2]);coil=Read(events[3]);
   gear.pouchSize=Mathf.Clamp(Read("pouch"),4,8);
+  retryGuide=Read("retryGuide")==1; tutorialRun=retryGuide;
   freeCareUsed=Mathf.Clamp(Read("freeCareUsed"),0,3);injured=Read("injured")==1;rescued=Read("rescued");lost=Read("loss");
   coins=Read("coins");implant=Read("implant");training=Read("training");xp=Read("xp");minerOff=Read("minerOff")==1;jobs=Read("jobs");
   introductions=Read("introductions");operationLog=Read("operations");lastDistrict=Read("lastDistrict");
@@ -49,7 +50,7 @@ public sealed partial class Raid {
   Facilities(true);
   PlayerPrefs.SetInt(bankKey+"flipped",reversed);
   for(int g=0;g<6;g++)PlayerPrefs.SetInt(bankKey+"yard."+g,(int)yard[g].x*1000+(int)yard[g].y);
-  int[] values={dollars,tokens,copper,coil,report?1:0,powered?1:0,gear.pouchSize,injured?1:0,rescued,lost,hasDeparted?1:0,coins,implant,training,xp,minerOff?1:0,jobs,freeCareUsed};
+  int[] values={dollars,tokens,copper,coil,report?1:0,powered?1:0,gear.pouchSize,injured?1:0,rescued,lost,hasDeparted?1:0,coins,implant,training,xp,minerOff?1:0,jobs,freeCareUsed,retryGuide?1:0};
   for(int i=0;i<events.Length;i++)PlayerPrefs.SetInt(bankKey+events[i],values[i]);
  }
  public static int Resale(Loadout.Thing a)=>a.issued?Mathf.Max(1,a.Info.price/20):a.Info.price;

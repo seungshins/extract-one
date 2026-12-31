@@ -62,7 +62,7 @@ public sealed partial class Raid {
  public int Reach=>weapon switch{11=>205,12=>148,20=>166,21=>222,22=>237,26=>181,27=>215,28=>174,29=>191,30=>228,31=>202,32=>245,-1=>111,_=>188};
  public int DodgeCost=>(weapon==12?16:Great(weapon)?30:24)+(BladePart==1?3:BladePart==2?-5:0);
  public int damage=>(weapon switch{11=>54,12=>34,20=>40,21=>76,22=>94,26=>46,27=>65,28=>49,29=>58,30=>82,31=>75,32=>102,_=>23})+ExtraDamage+(BladePart==1?7:BladePart==2?-2:0);
- public int counter=>(weapon switch{28=>123,29=>133,30=>148,31=>145,32=>162,12=>104,26=>116,27=>130,20=>112,11=>120,21=>136,22=>152,_=>20})+(Built(14)?15:0)+(Built(33)?20:0);
+ public int counter=>(weapon switch{28=>123,29=>133,30=>148,31=>145,32=>162,12=>104,26=>116,27=>130,20=>112,11=>120,21=>136,22=>152,_=>FirstDuel?36:20})+(Built(14)?15:0)+(Built(33)?20:0);
  public bool AtCamp=>state==State.Waiting&&index==0&&x<218&&!deployed;
  public bool Busy=>inspection>0||usingItem!=null||left>0||swing>0||hit>0||step>0||heal>0;
  public bool CanEdit=>!injured&&!Busy&&!won&&hp>0;
@@ -164,12 +164,14 @@ public sealed partial class Raid {
   if(paid){dollars-=Fee;if(FreeCare>0)freeCareUsed++;}
   hp=paid?100:30;injured=false;rescued=lost=0;SaveHome();return true;
  }
+ public bool retryGuide;
  public string defeatCause="";
  public int parryAttempts;
  public string DefeatReport=>defeatCause+(parryAttempts>0?"   ·   패링 성공 "+parries+"/"+parryAttempts:"");
  void Lose(string cause){
   if(settled)return;
   defeatCause=cause;
+  retryGuide=tutorialRun&&district==0;
   ResolveOperation(false);settled=true;inField=deployed=true;lost=cash;rescued=0;
   foreach(var a in gear.items)if(a.zone==Zone.Pouch){
    stash[a.id]+=a.qty;rescued+=a.qty;
@@ -180,6 +182,7 @@ public sealed partial class Raid {
  public int tokenGain,dollarGain;
  void Bank(){
   if(settled||hp<=0)return;
+  retryGuide=false;
   settled=true;int priorTokens=tokens,priorDollars=dollars;Rewards();
   if(district==0&&inspected&&!report){report=true;tokens+=3;}
   tokenGain=tokens-priorTokens;dollarGain=dollars-priorDollars;

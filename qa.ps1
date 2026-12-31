@@ -14,7 +14,7 @@ function Invoke-RaidCheck([string]$logName,[string]$options){
 $lines=if($CaptureQHD){
  Invoke-RaidCheck "raid-qhd" "-monitor 1 -testDisplay -capture -screen-fullscreen 1 -window-mode borderless -screen-width 2560 -screen-height 1440"
 }else{Invoke-RaidCheck "raid" "-screen-fullscreen 0"}
-$required=@("yard-intro-0","yard-intro-5","yard-intro-reset","yard-search-bonus-4","yard-care-duration","yard-edge-clear","yard-projectile-through","yard-projectile-wall","yard-limb-0","yard-limb-1","yard-limb-2","yard-limb-3","yard-camera-left","yard-center","yard-camera-right","mix-defaults","mix-size","mix-preview","mix-cancel","mix-restore","yard-ambience","economy-0","economy-5","yard-machine-hit","yard-surface-audio","chief-return","chief-reflect","yard-flyby-4","yard-placements-5","yard-dash-recovery-delay","yard-interiors","yard-direction--1","yard-direction-1","yard-salvo-audio-2","yard-moving-target-0","yard-moving-target-1","campaign","campaign-paid-recovery","tree-36","vault-sorted-save","sale-only-separated","build-states","auto-yard-confirm","yard-strafe","yard-extract","yard-save","yard-loss","yard-redeploy","yard-variants","yard-craft","yard-quiet-entry","vault-wheel-row")
+$required=@("lesson-counter","retry-learning","queued-great-30","queued-great-60","queued-great-120","yard-intro-0","yard-intro-5","yard-intro-reset","yard-search-bonus-4","yard-care-duration","yard-edge-clear","yard-projectile-through","yard-projectile-wall","yard-limb-0","yard-limb-1","yard-limb-2","yard-limb-3","yard-camera-left","yard-center","yard-camera-right","mix-defaults","mix-size","mix-preview","mix-cancel","mix-restore","yard-ambience","economy-0","economy-5","yard-machine-hit","yard-surface-audio","chief-return","chief-reflect","yard-flyby-4","yard-placements-5","yard-dash-recovery-delay","yard-interiors","yard-direction--1","yard-direction-1","yard-salvo-audio-2","yard-moving-target-0","yard-moving-target-1","campaign","campaign-paid-recovery","tree-36","vault-sorted-save","sale-only-separated","build-states","auto-yard-confirm","yard-strafe","yard-extract","yard-save","yard-loss","yard-redeploy","yard-variants","yard-craft","yard-quiet-entry","vault-wheel-row")
 $required+=@("yard-cylinder-count","yard-dry-lock","yard-dry-full","yard-return-ramp-5","plaza-space","yard-mist","yard-bypass","yard-rejoin","yard-limb-4","great-windup","combo-2","dodge-thrust")
 foreach($model in 0..6){$required+="yard-reload-audio-$model";$required+="yard-mag-$model";$required+="yard-refill-$model"}
 if($Background){$required+="silent-batch"}elseif(!$CaptureQHD){$required+="video-window"}
@@ -32,6 +32,7 @@ if($CaptureQHD){
 $required+=@("yard-operation-strike","yard-operation-escort","yard-operation-miss","yard-power-cap","yard-suit-24-58","yard-no-hold","yard-serum-total","yard-restore","yard-back-5","yard-train-1","yard-train-device","yard-quiet-trigger","yard-reenter-5","yard-rescue-exit","yard-piercing","yard-repair","yard-edge","yard-grip","yard-remove","reselect")
 0..6|ForEach-Object {$required+="yard-topup-$_"}
 30,60,120|ForEach-Object {$required+="contact-combo-$_"}
+foreach($hz in 30,60,120){0..6|ForEach-Object {$required+="cadence-$hz-$_"}}
 foreach($name in $required){if($lines -cnotcontains "CHECK $name PASS"){throw "Missing check: $name"}}
 $checks=$lines -match '^CHECK .+ PASS$'
 $minimum=if($CaptureQHD){376}else{373}

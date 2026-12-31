@@ -373,7 +373,7 @@ public sealed partial class Raid {
   if(GunId>=0&&(Ammo==0||k.reload&&!k.bag&&CanEdit))ReloadGun();
   if(k.smoke&&!k.bag)DeploySmoke(gear.Find(Arsenal.Smoke),gear);
  }
- void Shoot(bool focus){
+ void Shoot(bool focus,float overrun){
   int id=GunId;if(cd>0||aim.sqrMagnitude<.1f)return;
   if(reload>0)return;
   if(id>=0){
@@ -383,7 +383,7 @@ public sealed partial class Raid {
    dragShot=Clamp(.26f+ShotKick(id)*.25f,.15f,1);
    if(a.loaded==0)ReloadGun();
   }
-  rounds++;cd=ShotCycle(id);shine=.105f;
+  rounds++;cd=ShotCycle(id)-overrun;shine=.105f;
   float spread=ShotSpread(id,move.sqrMagnitude>0,focus)+bloom*(focus?.52f:1);
   float rad=Sin(rounds*74.21f+time*17)*spread*Deg2Rad;
   V dir=new V(aim.x*Cos(rad)-aim.y*Sin(rad),aim.x*Sin(rad)+aim.y*Cos(rad));
@@ -546,6 +546,8 @@ public sealed partial class Raid {
   if(lockTime>=2.4f){strike=foot;salvo=Notice;Sound("salvoAlarm",.31f);}
  }
  void YardTick(float dt,Keys k){
+  // Carry only the fraction of this frame left after the shot timer expired.
+  float overrun=cd>0&&reload<=0?Max(0,dt-cd):0;
   CycleGun(dt,k);
   entry-=dt;cd-=dt;shine-=dt;bloom=Max(0,bloom-dt*4);headFlash-=dt;markHit-=dt;buffer=0;
   if(k.cursor.sqrMagnitude>0)aim=(k.cursor-foot+V.up*(SightHeight+17)).normalized;
@@ -580,7 +582,7 @@ public sealed partial class Raid {
    }
    else if((k.search||input.x>0&&!k.attack&&V.Distance(foot,plantDoor)<56)&&k.target==null&&V.Distance(foot,plantDoor)<82&&active==null&&CanEdit){FromOutside();return;}
    else if(k.search){active=k.target??YardCache(foot);if(active!=null){left=wait=SearchSeconds(active);Sound(active.opened?"itemTurn":"pocketOpen",active.opened?.16f:.34f);}}
-   else if(k.attack&&!Creek&&active==null)Shoot(k.block);
+   else if(k.attack&&!Creek&&active==null)Shoot(k.block,overrun);
   }
   if(active!=null&&left>0){left=Max(0,left-dt);if(left==0){active.opened=true;Sound("itemClink",.19f);}}
   Fly(dt);if(hp<=0)return;
