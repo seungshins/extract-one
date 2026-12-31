@@ -8,7 +8,7 @@ public partial class Floodline{
    r=new Raid(2);combatSheet=true;yield return new WaitForSecondsRealtime(.4f);yield return Shot(6400);combatSheet=false;
    r.EnterYard();r.entry=0;r.foot=new Vector2(324,885);r.gear.Receive(Arsenal.Gun(6),false,Loadout.Zone.Rifle);
    yield return new WaitForSecondsRealtime(.4f);yield return Shot(6401);
-   r.foot=new Vector2(1152,1070);r.mistAt=r.foot;r.mist=4;r.reload=1;
+   r.foot=new Vector2(1152,1070);r.mistAt=r.foot;r.mist=4;r.gear.At(Loadout.Zone.Rifle).loaded=0;r.reload=1;
    yield return Shot(6402);
    r=new Raid(2){district=3,combo=2,swing=.26f,link=.6f,linked=true};
    r.gear.Receive(30,false,Loadout.Zone.Weapon);r.x=470;

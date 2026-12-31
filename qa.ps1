@@ -15,8 +15,8 @@ $lines=if($CaptureQHD){
  Invoke-RaidCheck "raid-qhd" "-monitor 1 -testDisplay -capture -screen-fullscreen 1 -window-mode borderless -screen-width 2560 -screen-height 1440"
 }else{Invoke-RaidCheck "raid" "-screen-fullscreen 0"}
 $required=@("yard-intro-0","yard-intro-5","yard-intro-reset","yard-search-bonus-4","yard-care-duration","yard-edge-clear","yard-projectile-through","yard-projectile-wall","yard-limb-0","yard-limb-1","yard-limb-2","yard-limb-3","yard-camera-left","yard-center","yard-camera-right","mix-defaults","mix-size","mix-preview","mix-cancel","mix-restore","yard-ambience","economy-0","economy-5","yard-machine-hit","yard-surface-audio","chief-return","chief-reflect","yard-flyby-4","yard-placements-5","yard-dash-recovery-delay","yard-interiors","yard-direction--1","yard-direction-1","yard-salvo-audio-2","yard-moving-target-0","yard-moving-target-1","campaign","campaign-paid-recovery","tree-36","vault-sorted-save","sale-only-separated","build-states","auto-yard-confirm","yard-strafe","yard-extract","yard-save","yard-loss","yard-redeploy","yard-variants","yard-craft","yard-quiet-entry","vault-wheel-row")
-$required+=@("yard-dry-lock","yard-dry-full","yard-return-ramp-5","plaza-space","yard-mist","yard-bypass","yard-rejoin","yard-limb-4","great-windup","combo-2","dodge-thrust")
-foreach($model in 0..6){$required+="yard-mag-$model";$required+="yard-refill-$model"}
+$required+=@("yard-cylinder-count","yard-dry-lock","yard-dry-full","yard-return-ramp-5","plaza-space","yard-mist","yard-bypass","yard-rejoin","yard-limb-4","great-windup","combo-2","dodge-thrust")
+foreach($model in 0..6){$required+="yard-reload-audio-$model";$required+="yard-mag-$model";$required+="yard-refill-$model"}
 if($Background){$required+="silent-batch"}elseif(!$CaptureQHD){$required+="video-window"}
 foreach($scene in "forest","TollHall","EastStrip","DeepStrip","HighStrip","Sluice","Platform"){$required+="detail-$scene"}
 foreach($mode in 0..2){$required+="yard-threshold-$mode"}

@@ -108,3 +108,5 @@ Original six equipment icons rendered from project vector paths (tools/fittings5
 Original synthesized ambience and effects, tools/space57.py (NumPy PCG64 seed 5701) — SkyWind, Dynamo, Clinic, Relay, Lathe, Hoist, SalvoBoom.
 
 NearMiss, WaveThrow, WaveBreak, StoneChip and TimberChip — original effects synthesized with tools/space57.py, seed 5701.
+
+MagCatch, MagSeat, MagRack — original mechanical Foley generated with OpenAI Sound, seed 6501. Three isolated transients edited for in-game use, mono 48 kHz.

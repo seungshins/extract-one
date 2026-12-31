@@ -327,18 +327,39 @@ public sealed partial class Raid {
  public static int CapacityFor(int gun)=>gun<0?0:magazines[Arsenal.Model(gun)];
  public float ReloadTime=>GunId<0?0:reloadTimes[Arsenal.Model(GunId)];
  public int Ammo=>gear.At(Loadout.Zone.Rifle) is Loadout.Thing a&&a.loaded>=0?a.loaded:CapacityFor(GunId);
+ public float ReloadProgress=>reload>0&&GunId>=0?Clamp01(1-reload/ReloadTime):0;
+ public int ReloadSteps=>Arsenal.Model(GunId) switch{3=>2-Ammo,6=>6-Ammo,_=>1};
+ public float SeatPoint(int index)=>ReloadSteps<=1?.61f:.28f+.42f*index/(ReloadSteps-1);
+ // Preview seated rounds without committing ammunition before the action locks.
+ public int DisplayAmmo{
+  get{
+   int count=Ammo;
+   if(reload<=0||GunId<0)return count;
+   for(int i=0;i<ReloadSteps;i++)if(ReloadProgress>=SeatPoint(i))
+    count=ReloadSteps==1?CapacityFor(GunId):count+1;
+   return count;
+  }
+ }
  void ReloadGun(){
   if(GunId<0||reload>0||Ammo>=CapacityFor(GunId))return;
   loading=gear.At(Loadout.Zone.Rifle);reload=ReloadTime;
-  venting=Arsenal.Model(GunId)==4;Sound("itemTurn",.38f);
+  venting=Arsenal.Model(GunId)==4;
  }
  void CycleGun(float dt,Keys k){
   mist=Max(0,mist-dt);dragShot=Max(0,dragShot-dt*4.4f);
   if(reload>0){
    if(loading!=gear.At(Loadout.Zone.Rifle)){reload=0;venting=false;heat=0;}
    else{
+    float before=ReloadProgress;
     reload=Max(0,reload-dt);
-    if(reload==0){loading.loaded=CapacityFor(GunId);heat=0;venting=false;Sound("itemClink",.42f);}
+    float after=reload==0?1:ReloadProgress;
+    bool Cross(float t)=>before<t&&after>=t;
+    int m=Arsenal.Model(GunId);
+    if(Cross(.14f))Sound(m==5?"cloth":m==4?"air":"MagCatch",.38f);
+    for(int j=0;j<ReloadSteps;j++)
+     if(Cross(SeatPoint(j)))Sound("MagSeat",m==6?.31f:.48f);
+    if(Cross(.81f))Sound(m==5?"MagCatch":m==4?"chime":"MagRack",m==4?.17f:.47f);
+    if(reload==0){loading.loaded=CapacityFor(GunId);heat=0;venting=false;}
    }
   }
   if(GunId>=0&&(Ammo==0||k.reload&&!k.bag&&CanEdit))ReloadGun();

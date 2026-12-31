@@ -527,16 +527,25 @@ public partial class Floodline {
    r=new Raid(1);r.EnterYard();r.entry=0;r.watchers=System.Array.Empty<Raid.Watch>();
    r.gear.Receive(Arsenal.Gun(m),false,Z.Rifle);
    int cap=new[]{18,30,12,2,10,1,6}[m];
+   int seats=0,locks=0;
+   r.cue=(id,gain)=>{if(id=="MagSeat")seats++;if(id=="MagRack"||id=="chime"||id=="MagCatch"&&m==5)locks++;};
    Steps(1,new Raid.Keys{attack=true,cursor=r.foot+V.right*100});
    Steps(1,new Raid.Keys{reload=true});
    Assert("mag-"+m,r.Ammo==cap-1&&r.reload>0);
    Steps(180);Assert("refill-"+m,r.Ammo==cap&&r.reload==0);
+   Assert("reload-audio-"+m,seats==1&&locks==1&&clips.ContainsKey("MagSeat")&&clips.ContainsKey("MagRack")&&clips.ContainsKey("MagCatch"));
+   r.cue=null;
   }
   var gun64=r.gear.At(Z.Rifle);gun64.loaded=1;
   Steps(1,new Raid.Keys{attack=true,cursor=r.foot+V.right*200});
   Steps(36,new Raid.Keys{attack=true,cursor=r.foot+V.right*200});
   Assert("dry-lock",r.reload>0&&r.Ammo==0&&r.rounds==2);
-  Steps(120);Assert("dry-full",r.Ammo==6);
+  int clicks=0;r.cue=(id,gain)=>{if(id=="MagSeat")clicks++;};
+  // Start just before the second shell. The first round is already in the cylinder.
+  int initial=r.DisplayAmmo;
+  Steps(21);Assert("cylinder-count",initial==1&&r.DisplayAmmo==3&&r.Ammo==0);
+  Steps(99);Assert("dry-full",r.Ammo==6&&initial+clicks==6);
+  r.cue=null;
   r.gear.Add(Arsenal.Smoke);Steps(1,new Raid.Keys{smoke=true});Steps(25);
   Assert("mist",r.Obscured(r.foot-V.right*200,r.foot+V.right*200)&&r.gear.Count(Arsenal.Smoke)==0);
   r.foot=new V(324,830);Steps(120,new Raid.Keys{vertical=1});Steps(900,new Raid.Keys{dir=1});

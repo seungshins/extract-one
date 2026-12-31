@@ -48,3 +48,5 @@ art("Ram64",34,54,rect(11,1,12,39)+rect(4,31,26,15,"g")+rect(1,43,32,10))
 art("Freight64",82,84,rect(1,1,80,82)+rect(6,6,70,75)+
     '<path fill="#171717" d="M8 8H74V81H8Z"/>'+rect(15,57,25,24,"w")+rect(41,62,29,19,"w")+rect(43,41,21,21,"g"))
 art("Shutter64",66,8,rect(0,0,66,8))
+
+art("ReloadKit",90,56,rect(4,3,22,49,"s",3)+rect(4,2,22,6,"g")+rect(8,11,4,35)+rect(17,11,4,35)+rect(2,49,26,6)+rect(39,8,12,34,"g")+rect(37,39,16,4,"g")+'<path fill="url(#w)" d="M39 8L45 1L51 8Z"/>'+rect(64,4,22,49)+rect(67,1,16,8,"g")+'<rect x="70" y="12" width="10" height="29" fill="#62e7fa"/>',False)

@@ -15,7 +15,19 @@ public partial class Floodline {
   float face=dir.x<0?-1:1;
   int gunId=player?r.GunId:r.district>=4?Arsenal.Gun(4):94;
   float recoil=Clamp01(flash/(player?.105f:.14f))*Min(1.8f,r.ShotKick(gunId));
-  dir=Quaternion.Euler(0,0,face*((player&&r.reload>0?28*Sin(PI*r.reload/r.ReloadTime):0)-recoil*7))*dir;
+  int model=Arsenal.Model(gunId);
+  float progress=player?r.ReloadProgress:0;
+  float Motion(float start,float end)=>SmoothStep(0,1,(progress-start)/(end-start));
+  float hold=Motion(0,.2f)*(1-Motion(.81f,1));
+  float seat=0;
+  if(hold>0)for(int j=0;j<r.ReloadSteps;j++){
+   float contact=r.SeatPoint(j),width=Min(.22f,.225f/r.ReloadSteps);
+   seat=Max(seat,Motion(contact-width,contact)*(1-Motion(contact,contact+width)));
+  }
+  float rack=Motion(.70f,.81f)*(1-Motion(.81f,.93f));
+  float tilt=model switch{3=>35,5=>8,6=>-19,2=>-23,_=>-11};
+  float aimAngle=Lerp(Atan2(dir.y,Abs(dir.x))*Rad2Deg,tilt,hold)-recoil*7-rack*7;
+  dir=new V(face*Cos(aimAngle*Deg2Rad),Sin(aimAngle*Deg2Rad));
   float bodyScale=player?.88f:.68f;
   float phase=distance*.056f;
   float bob=moving?Abs(Sin(phase))*4:0;
@@ -33,7 +45,7 @@ public partial class Floodline {
    V knee=Joint(hip,shoe,36.5f,-1);
    Bone(8,hip,knee,29,1);Bone(9,knee,shoe,23,1);Piece(10,shoe,28,19);
   }
-  V shoulder=hip+new V(3-recoil*8,-45);
+  V shoulder=hip+new V(3-recoil*8+hold*4,-45+hold*3);
   if(!player||r.gear.Worn(Loadout.Zone.Back)>=0)Piece(13,hip+new V(-21,-30),38,57,-8);
   Piece(2,hip,42,29);Piece(1,hip+new V(1-recoil*4,-26),47,60,5-recoil*9);
   if(player){FittedVest(hip+new V(1-recoil*4,-26),5-recoil*9);Trim(shoulder,5-recoil*9,false);}
@@ -42,6 +54,7 @@ public partial class Floodline {
   else if(!player)Piece(3,shoulder,52,35);
   float angle=Atan2(dir.y,Abs(dir.x))*Rad2Deg;
   V joint=p+new V(3*face,-Raid.SightHeight-(player?17:0)-bob*bodyScale+collapse*39)-dir*recoil*6;
+  joint+=new V(face*(hold*5-rack*4),hold*4-seat*3);
   V tip=joint+dir*(player&&(Arsenal.Model(r.GunId)==2||Arsenal.Model(r.GunId)==6)?20:45);
 
   void Head()=>Piece(0,shoulder+new V(5,-21),44,47,angle*.32f,pain>0?.45f:1);
@@ -49,8 +62,24 @@ public partial class Floodline {
   for(int i=0;i<2;i++){
    V a=shoulder+new V(i==0?8:-11,0);
    V hand=ToRig(joint-p+dir*(i==0?22:6)+new V(0,3));
+   if(i==0&&hold>0){
+    V socket=ToRig(joint-p+dir*(model==2||model==6?11:17));
+    V belt=hip+new V(9,4);
+    V grip=socket+new V(0,model==3||model==6?-2:7);
+    V service=V.Lerp(belt,grip,seat);
+    if(model==6)service=grip+new V(10,15)*(1-seat);
+    if(model==5)service=socket+new V(17-25*Motion(.19f,.61f),-3);
+    service=V.Lerp(service,socket+new V(-8*rack,-6),Motion(.69f,.78f));
+    hand=V.Lerp(hand,service,hold);
+   }
    V elbow=Joint(a,hand,31,1);
-   Bone(4,a,elbow,22,1);Bone(5,elbow,hand,19,1);Piece(6,hand,18,16);
+   Bone(4,a,elbow,22,1);Bone(5,elbow,hand,19,1);
+   if(i==0&&progress>.21f&&progress<.71f&&model!=5){
+    GUI.matrix=root*Matrix4x4.TRS(hand,Quaternion.Euler(0,0,angle*.45f),Vector3.one);
+    int frame=model switch{3=>1,6=>1,4=>2,_=>0};
+    Pic("ReloadKit",-6,-18,12,23,3,1,frame,false,new Color(1,1,1,hold));
+   }
+   Piece(6,hand,18,16);
   }
   if(player)Trim(shoulder+new V(-8,2),angle*.18f,true);
   GUI.matrix=old*Matrix4x4.TRS(joint,Quaternion.Euler(0,0,angle*face),new Vector3(face,1,1));
@@ -242,8 +271,11 @@ public partial class Floodline {
    DrawArt(Loadout.Book[r.GunId].picture,new Rect(930,632,122,56));
    Caption(1057,634,156,r.venting&&Arsenal.Model(r.GunId)==4?"과열 · 냉각 중":(Arsenal.Elite(r.GunId)?"정예 ":"")+Arsenal.names[6+Arsenal.Model(r.GunId)],15,Arsenal.Elite(r.GunId)?gold:ivory);
    int capacity=Raid.CapacityFor(r.GunId);
-   Caption(1057,652,156,r.reload>0?"장전 "+r.reload.ToString("0.0")+"초":r.Ammo+" / "+capacity+"   "+Key(16)+" 장전",13,r.reload>0?gold:ivory);
-   Bar(1058,681,135,4,r.reload>0?1-r.reload/r.ReloadTime:(float)r.Ammo/capacity,r.reload>0?gold:jade);
+   bool busy=r.reload>0;
+   int shown=r.DisplayAmmo;
+   Caption(1057,652,78,shown+" / "+capacity,18,shown==0?amber:ivory);
+   Caption(1133,652,68,busy?(r.venting?"냉각 ":"장전 ")+(Ceil(r.reload*10)/10).ToString("0.0")+"초":Key(16)+" 장전",13,busy?gold:silver,TextAnchor.MiddleRight);
+   Bar(1058,681,135,4,r.reload>0?r.ReloadProgress:(float)r.Ammo/capacity,r.reload>0?gold:jade);
   }else{
    Pic("FieldBow",955,630,65,60);
    Caption(1030,634,180,"기본 활",17,ivory);
