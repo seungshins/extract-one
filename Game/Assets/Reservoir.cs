@@ -325,7 +325,15 @@ public sealed partial class Raid {
  static readonly int[] magazines={18,30,12,2,10,1,6};
  static readonly float[] reloadTimes={1.45f,2.05f,1.12f,2.65f,1.74f,.64f,1.92f};
  public static int CapacityFor(int gun)=>gun<0?0:magazines[Arsenal.Model(gun)];
- public float ReloadTime=>GunId<0?0:reloadTimes[Arsenal.Model(GunId)];
+ public float ReloadTime{
+  get{
+   if(GunId<0)return 0;
+   int model=Arsenal.Model(GunId);
+   // Keep the opening and closing motions, skip seats already occupied.
+   float perRound=model==3?.85f:model==6?.18f:0;
+   return reloadTimes[model]-perRound*Min(Ammo,CapacityFor(GunId)-1);
+  }
+ }
  public int Ammo=>gear.At(Loadout.Zone.Rifle) is Loadout.Thing a&&a.loaded>=0?a.loaded:CapacityFor(GunId);
  public float ReloadProgress=>reload>0&&GunId>=0?Clamp01(1-reload/ReloadTime):0;
  public int ReloadSteps=>Arsenal.Model(GunId) switch{3=>2-Ammo,6=>6-Ammo,_=>1};

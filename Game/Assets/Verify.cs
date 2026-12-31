@@ -4,6 +4,9 @@ using State=Raid.State;
 public partial class Floodline{
  IEnumerator Test(){
   if(show)yield return new WaitForSecondsRealtime(.46f);
+  if(show&&System.Array.IndexOf(System.Environment.GetCommandLineArgs(),"-trailer67")>=0){
+   yield return RecordTrailer();Application.Quit(0);yield break;
+  }
   if(show&&System.Array.IndexOf(System.Environment.GetCommandLineArgs(),"-review64")>=0){
    r=new Raid(2);combatSheet=true;yield return new WaitForSecondsRealtime(.4f);yield return Shot(6400);combatSheet=false;
    r.EnterYard();r.entry=0;r.foot=new Vector2(324,885);r.gear.Receive(Arsenal.Gun(6),false,Loadout.Zone.Rifle);

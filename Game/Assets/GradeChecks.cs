@@ -59,6 +59,17 @@ public partial class Floodline{
    Assert("combo-"+beat,duel64.combo==beat&&duel64.Cleave==(beat==2)&&duel64.StrikeRange==228+(beat==2?57:0));
    for(int j=0;j<39;j++)duel64.Tick(.016f,default);
   }
+  foreach(int hz in new[]{30,60,120}){
+   var target=new Raid(0){district=3,x=140,foe=295,state=Raid.State.Rest,t=2,span=2,life=1000};
+   target.gear.Receive(30,false,Loadout.Zone.Weapon);
+   bool finisher=false;
+   for(int f=0;f<hz*2;f++){
+    target.Tick(1f/hz,new Raid.Keys{attack=f%Mathf.RoundToInt(hz*.65f)==0});
+    if(target.Cleave&&target.normalHits>=3)finisher=true;
+   }
+   Debug.Log($"MELEE68 hz={hz} hits={target.normalHits} combo={target.combo} energy={target.energy} life={target.life}");
+   Assert("contact-combo-"+hz,finisher);
+  }
   var stab=new Raid(1);stab.gear.Receive(12,false,Loadout.Zone.Weapon);
   stab.Tick(.016f,new Raid.Keys{evade=true});
   for(int j=0;j<17;j++)stab.Tick(.016f,default);

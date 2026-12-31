@@ -309,7 +309,7 @@ public partial class Floodline {
   if(tip!="")Hint(tip.EndsWith("진입")?tip+" →":tip.StartsWith("구조 조건")?tip:Key(10)+(tip.Contains("반출")?" 길게   ":"   ")+tip,640,601,232);
   if(r.confirm>0)Bar(552,645,176,6,r.confirm/(r.rescueCall?1.5f:2),gold);
   if(r.usingItem!=null)Hint(r.usingItem.Info.name+" "+r.useTime.ToString("0.0"),640,142,216);
-  V m=CursorInField(Input.mousePosition,Screen.width,Screen.height);
+  V m=reelAim??CursorInField(Input.mousePosition,Screen.width,Screen.height);
   float gap=6+r.bloom*2+(Held(20)?0:4);
   for(int i=0;i<4;i++){
    float a=i*PI/2+(r.markHit>0?.785f:0);V d=new V(Cos(a),Sin(a));

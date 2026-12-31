@@ -532,6 +532,8 @@ public partial class Floodline {
    Steps(1,new Raid.Keys{attack=true,cursor=r.foot+V.right*100});
    Steps(1,new Raid.Keys{reload=true});
    Assert("mag-"+m,r.Ammo==cap-1&&r.reload>0);
+   float expected=new[]{1.45f,2.05f,1.12f,1.80f,1.74f,.64f,1.02f}[m];
+   Assert("topup-"+m,Mathf.Abs(r.ReloadTime-expected)<.001f);
    Steps(180);Assert("refill-"+m,r.Ammo==cap&&r.reload==0);
    Assert("reload-audio-"+m,seats==1&&locks==1&&clips.ContainsKey("MagSeat")&&clips.ContainsKey("MagRack")&&clips.ContainsKey("MagCatch"));
    r.cue=null;
