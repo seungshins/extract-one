@@ -193,7 +193,7 @@ public partial class Floodline{
 
  float tapTime;
  Vector2 tapPoint;
- bool Usable(Thing a)=>a.id>=13&&a.id<=15||a.id==Arsenal.Serum;
+ bool Usable(Thing a)=>a.id>=13&&a.id<=15||a.id==Arsenal.Serum||a.id==Arsenal.Smoke&&r.outdoor;
  void Consume(Thing a){
   if(r.Use(a,Nested(a)?Inside:r.gear))OpenBag(false);
   else Notice("지금은 이 물품을 사용할 필요가 없습니다.");

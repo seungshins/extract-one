@@ -197,7 +197,7 @@ public partial class Floodline {
   Reload();r.district=1;r.plant=true;r.index=0;
   Assert("collector",r.Collaborator&&!r.Sentinel);
   r.district=5;Assert("sentinel",r.Sentinel&&!r.Collaborator);
-  r.index=2;Assert("core-form",!r.Sentinel&&r.CoreBoss&&r.MaxLife==510);
+  r.index=2;Assert("core-form",!r.Sentinel&&r.CoreBoss&&r.MaxLife==660);
   r.district=1;r.plant=true;r.index=2;r.state=Raid.State.Down;r.t=0;Steps(1);
   Reload();Assert("traitor-memory",r.TraitorDown&&clips["Bypass49"].length==40);
   for(int z=4;z<=5;z++){
@@ -239,12 +239,12 @@ public partial class Floodline {
    Assert("traverse-"+zone,clear&&r.plant);
    if(!r.plant)Debug.Log("Stopped at "+r.foot);
   }
-  for(int level=0;level<4;level++){
+  for(int level=0;level<5;level++){
    ResetRun();r.EnterYard();r.entry=0;
    var man=r.watchers[0];man.pos=man.anchor=new V(294,477);man.cool=10;man.hp=80;
-   float height=level==0?94:level==1?23:level==2?4:-15;
+   float height=level==0?94:level==1?23:level==2?4:level==3?-15:69;
    r.shots.Add(new Raid.Shot(man.pos+V.up*(Raid.SightHeight-height)-V.right*105,V.right,1,22,260));
-   Steps(9);Assert("limb-"+level,man.hp==(level==3?80:58));
+   Steps(9);Assert("limb-"+level,man.hp==(level==3?80:level==0?36:58)&&(r.headFlash>0)==(level==0));
   }
   for(int test=0;test<2;test++){
    ResetRun();r.EnterYard();r.entry=0;
@@ -482,9 +482,9 @@ public partial class Floodline {
     Assert("operation-strike",r.missionResult==1&&r.signalOff);
    }else if(task==2){
     for(int j=0;j<425;j++){r.foot=r.convoy;Steps(1);}
-    Assert("operation-escort",r.missionResult==1&&r.caches.Count==6);
+    Assert("operation-escort",r.missionResult==1&&r.caches.Count==8);
    }else{
-    r.foot=Raid.boat;Steps(970);Assert("operation-miss",r.missionResult==-1&&r.caches.Count==5);
+    r.foot=Raid.boat;Steps(970);Assert("operation-miss",r.missionResult==-1&&r.caches.Count==7);
    }
    int record=r.operationLog;Reload();Assert("operation-save-"+task,record!=0&&r.operationLog==record);
   }
@@ -496,7 +496,7 @@ public partial class Floodline {
    passage=2.85f;TrainInput(2.83f,false,attempt==1);passage=3.12f;
    if(show)yield return Shot(1830+attempt);
    passage=4.85f;TrainInput(4.83f,false,false);
-   Assert("train-"+attempt,r.outdoor&&r.caches.Count==5+attempt&&r.ClearSpot(r.foot)&&(r.operationLog>>8)==1+attempt*2);
+   Assert("train-"+attempt,r.outdoor&&r.caches.Count==7+attempt&&r.ClearSpot(r.foot)&&(r.operationLog>>8)==1+attempt*2);
   }
   ResetRun();r=new Raid(1);r.hp=50;r.gear.Add(Arsenal.Serum);
   r.Use(r.gear.Find(Arsenal.Serum));Steps(20);Steps(1,new Raid.Keys{dir=1});
@@ -522,6 +522,32 @@ public partial class Floodline {
    bool stable=true;
    for(int j=1;j<27;j++)stable&=Loadout.Book[body+j].Rank==Loadout.Book[body].Rank;
    Assert("stable-grade-"+body,stable);
+  }
+  for(int m=0;m<7;m++){
+   r=new Raid(1);r.EnterYard();r.entry=0;r.watchers=System.Array.Empty<Raid.Watch>();
+   r.gear.Receive(Arsenal.Gun(m),false,Z.Rifle);
+   int cap=new[]{18,30,12,2,10,1,6}[m];
+   Steps(1,new Raid.Keys{attack=true,cursor=r.foot+V.right*100});
+   Steps(1,new Raid.Keys{reload=true});
+   Assert("mag-"+m,r.Ammo==cap-1&&r.reload>0);
+   Steps(180);Assert("refill-"+m,r.Ammo==cap&&r.reload==0);
+  }
+  var gun64=r.gear.At(Z.Rifle);gun64.loaded=1;
+  Steps(1,new Raid.Keys{attack=true,cursor=r.foot+V.right*200});
+  Steps(36,new Raid.Keys{attack=true,cursor=r.foot+V.right*200});
+  Assert("dry-lock",r.reload>0&&r.Ammo==0&&r.rounds==2);
+  Steps(120);Assert("dry-full",r.Ammo==6);
+  r.gear.Add(Arsenal.Smoke);Steps(1,new Raid.Keys{smoke=true});Steps(25);
+  Assert("mist",r.Obscured(r.foot-V.right*200,r.foot+V.right*200)&&r.gear.Count(Arsenal.Smoke)==0);
+  r.foot=new V(324,830);Steps(120,new Raid.Keys{vertical=1});Steps(900,new Raid.Keys{dir=1});
+  Assert("bypass",r.Creek&&r.foot.x>=1890&&r.mist==0);
+  Steps(115,new Raid.Keys{vertical=-1});Assert("rejoin",!r.Creek);
+  for(int z64=0;z64<6;z64++){
+   r=new Raid(3){district=z64};r.EnterYard();r.entry=0;r.watchers=System.Array.Empty<Raid.Watch>();
+   r.foot=new V(1900,830);Steps(110,new Raid.Keys{vertical=1});
+   Steps(810,new Raid.Keys{dir=-1});bool crossed=r.Creek&&r.foot.x<386;
+   Steps(124,new Raid.Keys{vertical=-1});
+   Assert("return-ramp-"+z64,crossed&&r.foot.y<=865&&r.ClearSpot(r.foot));
   }
   ResetRun();r=new Raid(1);r.EnterYard();r.gear.Receive(Arsenal.Gun(4),false,Z.Rifle);
   foreach(var guard in r.watchers){guard.cool=30;guard.warn=0;}

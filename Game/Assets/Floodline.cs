@@ -331,7 +331,7 @@ public partial class Floodline:MonoBehaviour {
    var near=r.YardCache(cursor,46);
    bool interact=near!=null&&Vector2.Distance(r.foot,r.sites[near])<94&&Input.GetMouseButtonDown(0);
    r.Tick(d,new Raid.Keys{target=interact?near:null,dir=(Held(1)?1:0)-(Held(0)?1:0),vertical=(Held(3)?1:0)-(Held(21)?1:0),
-    cursor=cursor,attack=!interact&&(Held(4)||Held(5)),block=Held(20),run=Held(2),evade=Down(8),aid=Down(9),
+    cursor=cursor,reload=Down(16),smoke=Down(14),attack=!interact&&(Held(4)||Held(5)),block=Held(20),run=Held(2),evade=Down(8),aid=Down(9),
     enter=Held(10),search=interact||Down(10)});
    if(r.active!=null)OpenBag(true);
    return;

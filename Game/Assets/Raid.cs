@@ -7,7 +7,7 @@ public sealed partial class Raid {
  public struct Keys {
   public Cache target;
   public float dir,vertical;public Vector2 cursor;
-  public bool bag,enter,low,run,attack,block,press,aid,evade,search,cancel; public int pick;
+  public bool reload,smoke,bag,enter,low,run,attack,block,press,aid,evade,search,cancel; public int pick;
  }
  public State state;
  public float bleedLeft=20,viewWidth=1280;
@@ -16,6 +16,12 @@ public sealed partial class Raid {
  public const float Window=.27f;
  public float velocity,exposed; public bool sprinting;
  public float stride,enemyStride,pace,enemyPace,crouch,brace,run;
+ public int combo;
+ public bool thrust;
+ public bool Cleave=>district>=3&&combo==2&&Great(weapon)&&!heavy;
+ public int StrikeRange=>Reach+(Cleave?57:thrust?33:0);
+ public int SwingCost=>weapon<0?6:Great(weapon)?21:weapon==12?8:12;
+ public float SwingDuration=>Great(weapon)?.62f:weapon==12?.32f:weapon==20||weapon==28?.38f:.44f;
  public bool rising,linked;public float link;
  public float t,span,hit,flinch,swing,guard,lockout,freeze,step,stepCD;
  public bool hunter,hunted; public bool hidden,bleed,won,blocking,heavy,lit,feint;
@@ -232,7 +238,7 @@ public sealed partial class Raid {
   }
  }
  void Land(){
-  if(!Live||y>88||Range>Reach||(foe-x)*face<0)return;
+  if(!Live||y>88||Range>StrikeRange||(foe-x)*face<0)return;
   // Freeze on the exact blade contact pose even when a slow frame crossed it.
   swing=.26f;
   bool critical=heavy&&state==State.Open;
@@ -241,7 +247,7 @@ public sealed partial class Raid {
   }
   if(Captain&&backstep>0)return;
   bool vent=Captain&&Deep&&district==3&&slam&&state==State.Rest;
-  float blow=(critical?counter:damage)+(vent?24:0);
+  float blow=(critical?counter:RoundToInt(damage*(Cleave?1.4f:thrust?1.25f:1f)))+(vent?24:0);
   StopCall();
   life-=Captain?Min(blow,MaxLife*(critical?.40f:.26f)):blow;
   if(!critical)normalHits++;
@@ -293,16 +299,18 @@ public sealed partial class Raid {
   if(burst)guard=0;
   if(k.press&&free&&exposed<=0&&lockout<=0&&energy>=10){parryAttempts++;energy-=10;delay=.65f;guard=Timing;lockout=.43f;Sound("cloth",.33f);}
   blocking=k.block&&weapon>=0&&free&&exposed<=0;
-  int cost=weapon<0?6:Great(weapon)?16:weapon==12?8:12;
+  int cost=SwingCost;
   if(buffer>0&&free&&guard<=0&&energy>=cost){
    energy-=cost;delay=.68f;
    heavy=state==State.Open&&Range<=Reach;
    linked=!heavy&&weapon>=0&&link>0;
-   rising=linked&&!rising;
-   link=.66f;swing=.42f;buffer=0;blocking=false;
+   thrust=weapon==12&&stepCD>0&&!heavy;
+   combo=linked&&!thrust?(combo+1)%4:0;
+   rising=combo==1;
+   link=SwingDuration+.33f;swing=.42f;buffer=0;blocking=false;
    if(weapon<0)Sound("air",.32f);else Sound(heavy?"cutHeavy":"sword_swing",heavy?.78f:.48f);
   }
-  if(swing>0){var old=swing;swing-=d;if(old>.26f&&swing<=.26f)Land();}
+  if(swing>0){var old=swing;swing-=d*.42f/SwingDuration;if(old>.26f&&swing<=.26f)Land();}
   MoveWave(d);if(hp<=0)return;
   bool sneak=active==null&&k.low&&free&&!blocking;
   bool sprint=burst&&!blocking&&swing<=0;sprinting=sprint;

@@ -377,7 +377,7 @@ public partial class Floodline {
   if(loot>=0){ButtonSkin(ActionRect(0),"챙기기");if(data.Wearable)ButtonSkin(ActionRect(1),"바로 장착");}
   else if(selection!=null){
    if(data.Wearable)ButtonSkin(ActionRect(0),selection.zone>=Z.Weapon?"해제":"장착");
-   else if(key>=13&&key<=15||key==Arsenal.Serum)ButtonSkin(ActionRect(0),"사용");
+   else if(key>=13&&key<=15||key==Arsenal.Serum||key==Arsenal.Smoke&&r.outdoor)ButtonSkin(ActionRect(0),"사용");
    if(!selection.issued&&r.AtCamp)ButtonSkin(ActionRect(1),"창고 복귀");
    if(!home)ButtonSkin(ActionRect(2),selection.qty>1?"1개 놓기":"내려놓기");
   }
@@ -406,7 +406,8 @@ public partial class Floodline {
   if(splitMax>0){DrawSplit();return;}
   if(dragging&&grab!=null)DrawDrag();
   if(!depot&&!results&&r.Live&&alertUntil<=Time.unscaledTime){
-   Caption(48,667,420,"Esc  닫기      "+(r.weapon==12?Key(20)+"  회피      ":Key(20)+"  패링      ")+Key(8)+"  회피",16,ivory);
+   Caption(48,667,420,r.outdoor?Key(16)+" 장전    "+Key(14)+" 연막    "+Key(8)+" 회피":
+    (r.weapon==12?"회피 직후 공격  ·  찌르기":Raid.Great(r.weapon)&&r.district>=3?"대검 3타  ·  검기":Key(20)+" 패링    "+Key(8)+" 회피")+"    기력 "+r.SwingCost+"   "+r.SwingDuration.ToString("0.00")+"초",15,ivory);
   }
   if(alertUntil>Time.unscaledTime)Caption(48,667,1180,alert,16,gold,TextAnchor.MiddleCenter);
   else if(r.left>0||r.usingItem!=null)Caption(48,667,1180,"진행 중   "+Max(r.useTime,r.left).ToString("0.0")+"초",17,gold,TextAnchor.MiddleCenter);

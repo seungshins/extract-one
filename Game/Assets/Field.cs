@@ -21,6 +21,16 @@ public partial class Floodline{
   float split=Min(seam,558);
   float floorUV=(top+height-seam)/height;
   GUI.DrawTextureWithTexCoords(new Rect(left,top,width,split-top),SceneArt(panorama),new Rect(0,floorUV,1,1-floorUV));
+  if(r.district==3&&!r.plant){
+   var prior=GUI.matrix;
+   for(int j=0;j<2;j++){
+    float fan=left+207+j*72;
+    GUIUtility.RotateAroundPivot(r.time*(j==0?139:-127),new Vector2(fan,204));
+    Pic("TurbineFan",fan-24,180,48,48,1,1,0,false,new Color(.67f,.64f,.77f,.96f));
+    GUI.matrix=prior;
+   }
+   LightPool(new Vector2(left+705,437),219,192,new Color(1,.52f,.09f,.18f+.065f*Sin(r.time*8)));
+  }
   float section=width*.86f;
   for(int i=0;i<3;i++){
    float x=i*section-floorScroll-23;
@@ -61,6 +71,7 @@ public partial class Floodline{
      r.face=1;r.brace=i==1?1:0;r.swing=i<2?0:i==2?.35f:i==3?.26f:.15f;r.link=i<2?0:.4f;
      GUI.matrix=basis*Matrix4x4.Translate(new Vector3(62+i*256-(r.x-r.cam)*.82f,231+j*240-Ground*.82f))*Matrix4x4.Scale(Vector3.one*.82f);
      Actor(false);
+
     }
    }
    GUI.matrix=Matrix4x4.identity;return;
@@ -96,7 +107,21 @@ public partial class Floodline{
    return;
   }
   if(r.sideRoom)Pic("VaultRooms",0,0,1280,720,2,3,r.district);
-  else DrawDock(15+r.cam*.27f,r.cam/span);
+  else {
+   DrawDock(15+r.cam*.27f,r.cam/span);
+   if(r.district==0||r.district==2||r.district==4){
+    for(int j=0;j<44;j++){
+     float a=j*.68f+r.time*1.7f;
+     float y=(r.district==2?495:533)+Sin(j*74)*18;
+     LightPool(new Vector2((j*317+1280+r.time*22-r.cam*.27f)%1280,y),34+12*Sin(a),3,new Color(.82f,.94f,1,.19f*Max(0,Sin(a))));
+    }
+   }else{
+    for(int j=0;j<26;j++){
+     float a=(j*.618f+r.time*.17f)%1;
+     LightPool(new Vector2((j*217+1280-r.cam*.27f+18*Sin(a*7))%1280,Ground-80-a*345),6,10,new Color(1,.57f,.24f,.52f*Sin(PI*a)));
+    }
+   }
+  }
   GUI.matrix=GUI.matrix*Matrix4x4.TRS(new Vector3(0,Ground*(1-1/span)),Quaternion.identity,Vector3.one/span);
 
   if(!r.sideRoom){
@@ -126,6 +151,12 @@ public partial class Floodline{
    if(c.Accessible&&!c.body&&c!=r.strongbox)Pic("Ruins2",p-23,Ground-29,48,32);
   }
   Actor(false);
+  if(r.Cleave&&r.swing>0){
+   float phase=(.42f-r.swing)/.42f;
+   float alpha=Clamp01((phase-.19f)*6)*Clamp01((.85f-phase)*3);
+   float edge=r.x-r.cam+r.face*(r.StrikeRange-55+115*(phase-.38f));
+   Pic("SolarCrescent",edge-62,Ground-219,124,219,1,1,0,r.face<0,new Color(.55f,1.45f,2,alpha));
+  }
   for(int i=0;!r.sideRoom&&i<3;i++)if(Abs(r.x-r.cover[i])<78&&r.crouch>.23f)Cover(i,r.cover[i]-r.cam);
   if(r.Enemy){
    Actor(true);

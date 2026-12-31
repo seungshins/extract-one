@@ -3,7 +3,7 @@ using static UnityEngine.Mathf;
 using K=UnityEngine.KeyCode;
 public partial class Floodline {
  readonly K[] defaults={K.A,K.D,K.LeftShift,K.S,K.Mouse0,K.J,K.K,K.LeftControl,K.Space,K.H,K.F,K.Alpha1,K.Alpha2,K.I,K.G,K.M,K.R,K.P,K.Q,K.E,K.Mouse1,K.W};
- readonly string[] actions={"왼쪽 이동","오른쪽 이동","달리기","웅크리기 · 은폐","공격","공격 보조","방어 · 패링","방어 보조","회피","지혈","조사 · 닫기","첫 물품 획득","둘째 물품 획득","가방 · 창고","가방 물품 회전","음소거","출격 재시작","일시 정지","왼쪽으로 회전","오른쪽으로 회전","무기별 패링 / 회피","야외 위로 이동"};
+ readonly string[] actions={"왼쪽 이동","오른쪽 이동","달리기","웅크리기 · 은폐","공격","공격 보조","방어 · 패링","방어 보조","회피","지혈","조사 · 닫기","첫 물품 획득","둘째 물품 획득","가방 · 창고","가방 회전 / 야외 연막","음소거","재시작 / 야외 장전","일시 정지","왼쪽으로 회전","오른쪽으로 회전","무기별 패링 / 회피","야외 위로 이동"};
  readonly K[] allowed=(K[])System.Enum.GetValues(typeof(K));
  K[] keys;int edit=-1;Vector2 mouse;
  static void WeaponDefense(ref Raid.Keys input,int weapon,bool held,bool pressed){
@@ -124,7 +124,7 @@ public partial class Floodline {
    return true;
   }
   if(!r.outdoor&&!inventory&&click&&Gear.Contains(home?CursorInField(Input.mousePosition,Screen.width,Screen.height):mouse)){paused=true;return true;}
-  if(!inventory&&Down(16)){RequestExit(false);return true;}
+  if(!inventory&&!r.outdoor&&Down(16)){RequestExit(false);return true;}
   if(Down(15)){muted=!muted;ApplyMaster();}
   if(Down(13)||!home&&!r.outdoor&&!inventory&&click&&Bag.Contains(mouse)){OpenBag(!inventory);return true;}
   // Mouse gestures belong to the grid. Keyboard combat cancels a search in the same tick.

@@ -3,6 +3,11 @@ using static UnityEngine.Mathf;
 using V=UnityEngine.Vector2;
 using State=Raid.State;
 public partial class Floodline{
+ void Scarf(V collar,float gait,float twist){
+  float angle=-8+gait*12+Sin(r.time*6)*4+twist*8;
+  V tail=new V(Cos(angle*Deg2Rad),Sin(angle*Deg2Rad));
+  Piece(15,collar-tail*26+new V(0,-3),63,21,angle);
+ }
  static readonly Rect[,] kitRects={
   {new(0,23,255,255),new(280,0,224,278),new(510,96,378,108),new(895,25,226,253)},
   {new(0,295,256,264),new(280,283,224,274),new(507,358,389,131),new(899,286,221,265)},
@@ -145,6 +150,7 @@ public partial class Floodline{
   }
   float lean=7-7*walk+pace*(5+13*run)+low*29+extend*17-33*hurt+16*dodge-hold*11;
   hip+=new V(7*cut,cut*(r.rising?-2:6));
+  lean+=pace*4*Sin(phase)+cut*(great?11:6);
   lean-=r.rising&&!dagger?cut*11:0;
   if(dagger){hip.x+=11*cut;lean+=7*cut;}
   if(great){hip.y+=4*guard;lean-=5*guard;}
@@ -198,7 +204,7 @@ public partial class Floodline{
    else if(r.district==0)Piece(14,hip+up*33+new V(6,0),38,50,lean);
    if(enemy&&r.district==0)Piece(3,shoulder,51,33,lean);
    if(!enemy)Trim(shoulder,lean,false);
-   if(enemy?r.district==0:HelmStyle<3&&SuitStyle<4)Piece(15,shoulder+new V(-32,2+Sin(r.time*6)*3),63,21,pace*15-10);
+   if(enemy?r.district==0:HelmStyle<3&&SuitStyle<4)Scarf(shoulder,pace,cut);
    Piece(0,shoulder-new V(0,gait*bob*1.5f)+up*21+new V(4,0),enemy?39:34,41,lean*.42f-5);
   }
   V support=V.zero;
@@ -251,7 +257,13 @@ public partial class Floodline{
   }
   else if(swing>=0||r.link>0){
    float weight=(r.linked?1:SmoothStep(0,1,elapsed/.065f))*SmoothStep(0,1,r.link/.19f);
-   var pose=StrikePose(r.weapon,shoulder,elapsed,r.rising);
+   var pose=ComboPose(shoulder,elapsed);
+   if(r.linked&&elapsed<.072f){
+    float blend=SmoothStep(0,1,elapsed/.072f);
+    var prev=r.combo==1||r.combo==2?CutPose(shoulder,.42f,r.combo==2)
+     :(shoulder+new V(12,r.combo==3?13:-10),r.combo==3?112f:68f);
+    pose=(V.Lerp(prev.Item1,pose.grip,blend),Lerp(prev.Item2,pose.angle,blend));
+   }
    hand=V.Lerp(hand,pose.grip,weight);angle=Lerp(angle,pose.angle,weight);
   }
   hand=V.Lerp(hand,hip+new V(14,0),hurt);angle=Lerp(angle,151,hurt);
@@ -263,7 +275,8 @@ public partial class Floodline{
   support=hand-blade*20;
   if(!farLeft){FreeArm();Torso();}
   V elbow=Joint(left,hand,30,1);
-  Bone(4,left,elbow,22,farLeft?.84f:1);Bone(5,elbow,hand,18,1);
+  Bone(4,left,elbow,22,farLeft?.84f:1);Bone(5,elbow,V.LerpUnclamped(elbow,hand,1.07f),19,1);
+  if(!enemy&&r.weapon>=0)Bone(5,V.Lerp(hand,elbow,.38f),hand,16,1);
   if(!enemy)Trim(left,lean,true);else if(r.district==0)Piece(7,left,30,30,lean);
   if(!enemy&&r.weapon>=0&&swing>=0){
    float reach=BladeLength(r.weapon);

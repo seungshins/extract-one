@@ -4,6 +4,17 @@ using State=Raid.State;
 public partial class Floodline{
  IEnumerator Test(){
   if(show)yield return new WaitForSecondsRealtime(.46f);
+  if(show&&System.Array.IndexOf(System.Environment.GetCommandLineArgs(),"-review64")>=0){
+   r=new Raid(2);combatSheet=true;yield return new WaitForSecondsRealtime(.4f);yield return Shot(6400);combatSheet=false;
+   r.EnterYard();r.entry=0;r.foot=new Vector2(324,885);r.gear.Receive(Arsenal.Gun(6),false,Loadout.Zone.Rifle);
+   yield return new WaitForSecondsRealtime(.4f);yield return Shot(6401);
+   r.foot=new Vector2(1152,1070);r.mistAt=r.foot;r.mist=4;r.reload=1;
+   yield return Shot(6402);
+   r=new Raid(2){district=3,combo=2,swing=.26f,link=.6f,linked=true};
+   r.gear.Receive(30,false,Loadout.Zone.Weapon);r.x=470;
+   yield return Shot(6403);
+   Application.Quit(0);yield break;
+  }
   if(System.Array.IndexOf(System.Environment.GetCommandLineArgs(),"-chapterReel")>=0){
    Screen.SetResolution(960,540,FullScreenMode.FullScreenWindow);
    yield return new WaitForSecondsRealtime(1);
@@ -194,7 +205,8 @@ public partial class Floodline{
    if(weapon==11)r.gear.Receive(11,false,Loadout.Zone.Weapon);
    k=new Raid.Keys{attack=true};Step();k.attack=false;Step(6);
    if(show)yield return Shot(weapon==12?601:603);
-   Step(4);
+   if(weapon==11)Check("great-windup",r.normalHits==0);
+   Step(weapon==11?9:4);
    if(show)yield return Shot(weapon==12?602:604);
    var pose=StrikePose(weapon,Vector2.zero,.16f,false);float rad=pose.angle*Mathf.Deg2Rad;
    Vector2 axis=new Vector2(Mathf.Sin(rad),-Mathf.Cos(rad));

@@ -6,7 +6,7 @@ public partial class Floodline{
  bool benchOpen;
  int recipe=6;
  Rect ArsenalTab=>new Rect(638,39,206,43);
- Rect RecipeCard(int i)=>new Rect(51+i%2*209,152+i/2*65,201,62);
+ Rect RecipeCard(int i)=>new Rect(51+i%2*209,150+i/2*55,201,52);
  Rect Fabricate=>new Rect(53,590,403,48);
  void Slice(string name,Rect uv,Rect box,Color tint){
   GUI.color=tint;
@@ -28,6 +28,7 @@ public partial class Floodline{
   string asset=!gun?"Fittings":service?"ServiceRifle":"Carbine";
   Rect uv=gun?(service?new Rect(.022f,.18f,.967f,.69f):new Rect(0,.046f,1,.89f)):Fitting(id);
   if(model==2){asset="Sidearm";uv=new Rect(.973f,.05f,-.94f,.95f);}
+  if(model==6){asset="BrassSix";uv=new Rect(0,0,1,1);}
   if(model==3){asset="Hunting";uv=new Rect(.02f,.038f,.96f,.385f);}
   if(model==5){asset="IvoryBow";uv=new Rect(0,0,1,1);}
   if(model==0)uv=new Rect(0,.276f,1,.66f);
@@ -72,7 +73,7 @@ public partial class Floodline{
   Caption(54,115,405,"제작   /   보급형",21,paper);Caption(508,115,641,"개조   /   장착 중인 원거리 무기",21,paper);
   for(int i=0;i<Arsenal.names.Length;i++){
    var b=RecipeCard(i);Surface(b,3,10);int output=Arsenal.Output(i);
-   DrawArt(B.Book[output].picture,new Rect(b.x+8,b.y+7,76,48));
+   DrawArt(B.Book[output].picture,new Rect(b.x+8,b.y+3,76,45));
    Text(b.x+78,b.y+13,121,Arsenal.names[i]+" ×"+r.stash[output],14,r.Built(Arsenal.facilities[i])?paper:silver);
    if(recipe==i||b.Contains(mouse))Rim(Inset(b,1),recipe==i?gold:ivory);
   }
@@ -89,7 +90,7 @@ public partial class Floodline{
   }
   Caption(508,335,660,"폐역 창고    /    개조할 총기 선택",19,paper);
   shelf.Clear();
-  for(int j=Arsenal.Base;j<Arsenal.BladeStart;j++)if(r.Stocked(j))shelf.Add(j);
+  for(int j=Arsenal.Base;j<B.Book.Length;j++)if(Arsenal.IsGun(j)&&r.Stocked(j))shelf.Add(j);
   shelfRow=Clamp(shelfRow,0,Max(0,(shelf.Count+2)/3-2));
   for(int j=shelfRow*3;j<Min(shelf.Count,shelfRow*3+6);j++){
    Rect tile=ShelfTile(j);int gun=shelf[j];

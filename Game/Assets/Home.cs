@@ -80,6 +80,28 @@ public partial class Floodline{
   for(int n=1;n<=36;n++)if(Raid.Wing(n)==room&&r.Built(n)){
    V p=Machine(n);
    Structure(n,p-new V(0,74),hot==n?160:151,1);
+   if(room==0&&n==1){
+    var matrix=GUI.matrix;
+    GUIUtility.RotateAroundPivot(r.time*108,p-new V(0,76));
+    Pic("TurbineFan",p.x-21,p.y-97,42,42);GUI.matrix=matrix;
+   }
+   if(n==3){
+    float u=r.time%1.8f;
+    float lift=1-Mathf.SmoothStep(0,1,u/.29f)+Mathf.SmoothStep(0,1,(u-.48f)/.86f);
+    Pic("Press64",p.x+15,p.y-88,75,88);
+    Pic("Ram64",p.x+45,p.y-80-20*lift,27,42);
+    if(u>=.29f&&u<.56f)Pic("hit-spark",p.x-22,p.y-85,154,87,4,4,(int)((u-.29f)*56));
+   }
+   if(n==12){
+    Pic("Freight64",p.x-41,p.y-84,82,84);
+    float closed=Mathf.SmoothStep(0,1,Mathf.Clamp01(.55f+1.4f*Mathf.Cos(r.time*.81f)));
+    for(int slat=0;slat<9;slat++){
+     float height=Mathf.Clamp(72*closed-8*slat,0,8);
+     if(height>0)Pic("Shutter64",p.x-33,p.y-76+8*slat,66,height);
+    }
+   }
+   float pulse=Mathf.Pow(.5f+.5f*Mathf.Sin(r.time*(room==2?6:3)+n),4);
+   LightPool(p-new V(0,62),88,67,new Color(1,.64f,.21f,.08f+pulse*.36f));
   }
   Resident(roomFeet,false);
   if(inventory)return;
@@ -258,6 +280,7 @@ public partial class Floodline{
     Structure(id,pos-new V(0,w*.12f),w*.28f,fade);
    }
   }
+  if(!ghost&&count>0)LightPool(foot-new V(0,w*.29f),w*.38f,w*.32f,new Color(1,.69f,.26f,fade*(.19f+.09f*Mathf.Sin(r.time*4+foot.x))));
   if(count>=3)LightPool(foot+new V(0,-8),w*.55f,w*.15f,new Color(1,.62f,.18f,(count==6?.21f:.13f)*fade));
  }
  readonly int[] depthOrder=new int[6];

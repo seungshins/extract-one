@@ -31,7 +31,7 @@ public sealed class Loadout {
   new Spec("원정 배낭","Kit1",2,2,560,"배낭","가방 5 × 4   ·   수납 20칸",Zone.Back),
   new Spec("위임대 방호복","Kit2",2,2,420,"몸통","검격 피해를 38에서 28로 줄인다.",Zone.Armor),
   new Spec("가죽 장구","Kit3",2,2,60,"몸통","가벼운 기본 장구. 방어 보정 없음.",Zone.Armor),
-  new Spec("폐철도 벌목도","Kit4",3,1,375,"대검","공격 46 · 리치 188 · 회피 기력 30",Zone.Weapon),
+  new Spec("폐철도 벌목도","Kit4",3,1,375,"대검","공격 54 · 리치 205 · 회피 기력 30",Zone.Weapon),
   new Spec("정찰 단검","Blade0",2,1,80,"단검","공격 34 · 리치 148 · 회피 기력 16",Zone.Weapon),
   new Spec("야전 수통","Kit6",1,2,65,"소모품","한 번 사용하면 기력 45 회복."),
   new Spec("응급 처치 키트","Kit7",2,1,125,"의약품","정지 상태로 5초 치료. 체력 50 회복."),
@@ -41,18 +41,18 @@ public sealed class Loadout {
   new Spec("정밀 렌즈","Tech0",2,1,720,"광학 부품","광학병기대와 망막공방에 납품한다."),
   new Spec("위상핵","Tech1",3,1,950,"도시 동력","중심부 송전망의 전원이다."),
   new Spec("경비용 군도","Grade0",2,1,210,"군도","공격 40 · 리치 166 · 회피 기력 24",Zone.Weapon),
-  new Spec("자광 절단검","Grade1",3,1,810,"대검","공격 54 · 리치 188 · 회피 기력 30",Zone.Weapon),
-  new Spec("여명 집행검","Grade2",3,1,1480,"대검","공격 62 · 리치 188 · 회피 기력 30",Zone.Weapon),
+  new Spec("자광 절단검","Grade1",3,1,810,"대검","공격 76 · 리치 222 · 회피 기력 30",Zone.Weapon),
+  new Spec("여명 집행검","Grade2",3,1,1480,"대검","공격 94 · 리치 237 · 회피 기력 30",Zone.Weapon),
   new Spec("경비용 조끼","Grade3",2,2,235,"몸통","검격 피해를 5 줄인다.",Zone.Armor),
   new Spec("자광 복합갑","Grade4",2,2,865,"몸통","검격 피해를 14 줄인다.",Zone.Armor),
   new Spec("여명 외골갑","Grade5",2,2,1560,"몸통","검격 피해를 18 줄인다.",Zone.Armor),
-  new Spec("철도 장검","Blade1",3,1,250,"장검","공격 43 · 리치 176 · 회피 기력 24",Zone.Weapon),
-  new Spec("철갑 대검","Blade2",3,1,510,"대검","공격 51 · 리치 198 · 회피 기력 30",Zone.Weapon),
-  new Spec("징수대 톱날도","Local1",2,1,285,"군도","공격 44 · 리치 170 · 회피 기력 24",Zone.Weapon),
-  new Spec("청광 신호검","Local2",3,1,440,"장검","공격 48 · 리치 182 · 회피 기력 24",Zone.Weapon),
-  new Spec("제련 절단도","Local3",3,1,665,"대검","공격 56 · 리치 193 · 회피 기력 30",Zone.Weapon),
-  new Spec("일광 의장검","Local4",3,1,885,"장검","공격 55 · 리치 190 · 회피 기력 24",Zone.Weapon),
-  new Spec("영점 집행검","Local5",3,1,1450,"대검","공격 64 · 리치 201 · 회피 기력 30",Zone.Weapon),
+  new Spec("철도 장검","Blade1",3,1,250,"장검","공격 46 · 리치 181 · 회피 기력 24",Zone.Weapon),
+  new Spec("철갑 대검","Blade2",3,1,510,"대검","공격 65 · 리치 215 · 회피 기력 30",Zone.Weapon),
+  new Spec("징수대 톱날도","Local1",2,1,285,"군도","공격 49 · 리치 174 · 회피 기력 24",Zone.Weapon),
+  new Spec("청광 신호검","Local2",3,1,440,"장검","공격 58 · 리치 191 · 회피 기력 24",Zone.Weapon),
+  new Spec("제련 절단도","Local3",3,1,665,"대검","공격 82 · 리치 228 · 회피 기력 30",Zone.Weapon),
+  new Spec("일광 의장검","Local4",3,1,885,"장검","공격 75 · 리치 202 · 회피 기력 24",Zone.Weapon),
+  new Spec("영점 집행검","Local5",3,1,1450,"대검","공격 102 · 리치 245 · 회피 기력 30",Zone.Weapon),
   new Spec("황동 통행계","Trade1",1,1,110,"환금품","구도심 징수대가 통행료를 기록한 계수기."),
   new Spec("신호 계전기","Trade2",1,1,185,"환금품","폐선의 신호를 수신하는 청색 회로."),
   new Spec("고열 모터","Trade3",2,1,365,"환금품","용광로 옆에서도 멈추지 않는 구동 모터."),
@@ -86,8 +86,8 @@ public sealed class Loadout {
  public sealed class Thing {
   public int id {get;internal set;}
   public readonly bool issued;
-  public int qty=1;
-  public int Limit=>id switch{0 or 5=>10,15=>5,Arsenal.Serum=>3,13=>2,_=>1};
+  public int qty=1,loaded=-1;
+  public int Limit=>id switch{0 or 5=>10,15=>5,Arsenal.Serum or Arsenal.Smoke=>3,13=>2,_=>1};
   public bool Accept(Thing other)=>this!=other&&id==other.id&&issued==other.issued&&qty+other.qty<=Limit;
   public Zone zone;public int x,y;public bool turned,reversed;
   public Loadout inner;

@@ -99,8 +99,8 @@ public sealed partial class Raid {
  public Vector2 SnapSite(int id,Vector2 cursor){
   Vector2 best=new(Mathf.Round(cursor.x),Mathf.Round(cursor.y));
   if(Available(id,best))return best;
-  var xs=new System.Collections.Generic.List<float>{best.x,109,288,458,822,1171};
-  var ys=new System.Collections.Generic.List<float>{best.y,405,448,569};
+  var xs=new System.Collections.Generic.List<float>{best.x,109,288,510,770,1171};
+  var ys=new System.Collections.Generic.List<float>{best.y,405,448,597};
   for(int g=0;g<6;g++)if(g!=Wing(id)&&WingCount(g)>0){
    xs.Add(yard[g].x-183);xs.Add(yard[g].x+183);
    ys.Add(yard[g].y-99);ys.Add(yard[g].y+99);
@@ -115,7 +115,7 @@ public sealed partial class Raid {
   return best;
  }
  public bool Available(int id,Vector2 foot){
-  if(foot.y<405||foot.y>569||foot.x<109||foot.x>1171||foot.x>458&&foot.x<822||foot.x<288&&foot.y>448)return false;
+  if(foot.y<405||foot.y>597||foot.x<109||foot.x>1171||foot.x>510&&foot.x<770||foot.x<288&&foot.y>448)return false;
   for(int g=0;g<6;g++){
    if(g==wing[id]||WingCount(g)==0)continue;
    Vector2 d=foot-yard[g];

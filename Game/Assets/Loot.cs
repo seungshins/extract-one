@@ -59,9 +59,9 @@ public sealed partial class Raid {
  public int weapon=>Arsenal.Original(gear.Worn(Zone.Weapon));
  public int protection=>Max(0,gear.Worn(Zone.Head)-53)+(gear.Worn(Zone.Armor) switch{23=>5,9=>10,24=>14,25=>18,_=>0})+(Built(19)?3:0)+(Built(29)?4:0);
  public static bool Great(int id)=>id==11||id==21||id==22||id==27||id==30||id==32;
- public int Reach=>weapon switch{28=>170,29=>182,30=>193,31=>190,32=>201,12=>148,20=>166,26=>176,27=>198,-1=>111,_=>188};
+ public int Reach=>weapon switch{11=>205,12=>148,20=>166,21=>222,22=>237,26=>181,27=>215,28=>174,29=>191,30=>228,31=>202,32=>245,-1=>111,_=>188};
  public int DodgeCost=>(weapon==12?16:Great(weapon)?30:24)+(BladePart==1?3:BladePart==2?-5:0);
- public int damage=>(weapon switch{28=>44,29=>48,30=>56,31=>55,32=>64,12=>34,26=>43,27=>51,20=>40,11=>46,21=>54,22=>62,_=>23})+ExtraDamage+(BladePart==1?7:BladePart==2?-2:0);
+ public int damage=>(weapon switch{11=>54,12=>34,20=>40,21=>76,22=>94,26=>46,27=>65,28=>49,29=>58,30=>82,31=>75,32=>102,_=>23})+ExtraDamage+(BladePart==1?7:BladePart==2?-2:0);
  public int counter=>(weapon switch{28=>123,29=>133,30=>148,31=>145,32=>162,12=>104,26=>116,27=>130,20=>112,11=>120,21=>136,22=>152,_=>20})+(Built(14)?15:0)+(Built(33)?20:0);
  public bool AtCamp=>state==State.Waiting&&index==0&&x<218&&!deployed;
  public bool Busy=>inspection>0||usingItem!=null||left>0||swing>0||hit>0||step>0||heal>0;
@@ -196,6 +196,7 @@ public sealed partial class Raid {
  public bool Use(Loadout.Thing a,Loadout source=null){
   source??=gear;
   if(!CanEdit||!source.items.Contains(a)||(source!=gear&&!gear.items.Exists(t=>t.inner==source)))return false;
+  if(a.id==Arsenal.Smoke)return DeploySmoke(a,source);
   if(a.id==13&&energy<100){energy=Min(100,energy+45);source.TakeOne(a);return true;}
   if((a.id==Arsenal.Serum&&hp<100&&recovery<=0)||(a.id==14&&hp<100)||(a.id==15&&bleed)){
    Cancel();medicineBag=source;usingItem=a;useTime=a.id==Arsenal.Serum?1:a.id==14?Healing:Treatment;return true;

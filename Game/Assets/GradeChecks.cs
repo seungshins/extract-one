@@ -46,10 +46,24 @@ public partial class Floodline{
     var trial=new Raid(0);
     if(id>=0)trial.gear.Receive(id,false,Z.Weapon);
     trial.foe=trial.x+trial.Reach+gap;trial.state=Raid.State.Rest;trial.t=trial.span=1;
-    for(int f=0;f<12;f++)trial.Tick(.016f,new Raid.Keys{attack=f==0});
+    for(int f=0;f<Mathf.CeilToInt(trial.SwingDuration*.39f/.016f);f++)trial.Tick(.016f,new Raid.Keys{attack=f==0});
     Assert("reach-"+id+"-"+gap,trial.normalHits==(gap<0?1:0));
    }
   }
+  var building=new Raid(1);
+  Assert("plaza-space",building.Available(1,new Vector2(490,590))&&building.Available(1,new Vector2(780,590))&&!building.Available(1,new Vector2(640,590)));
+  var duel64=new Raid(0){district=3};
+  duel64.gear.Receive(30,false,Loadout.Zone.Weapon);
+  for(int beat=0;beat<4;beat++){
+   duel64.Tick(.016f,new Raid.Keys{attack=true});
+   Assert("combo-"+beat,duel64.combo==beat&&duel64.Cleave==(beat==2)&&duel64.StrikeRange==228+(beat==2?57:0));
+   for(int j=0;j<39;j++)duel64.Tick(.016f,default);
+  }
+  var stab=new Raid(1);stab.gear.Receive(12,false,Loadout.Zone.Weapon);
+  stab.Tick(.016f,new Raid.Keys{evade=true});
+  for(int j=0;j<17;j++)stab.Tick(.016f,default);
+  stab.Tick(.016f,new Raid.Keys{attack=true});
+  Assert("dodge-thrust",stab.thrust&&stab.StrikeRange==181);
   var meds=new Raid(0);
   for(int i=0;i<6;i++)meds.gear.Add(15);
   Assert("bandage-cap",meds.gear.Find(15).qty==5&&meds.gear.Count(15)==6);

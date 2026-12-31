@@ -11,7 +11,7 @@ public sealed partial class Raid {
  public bool WestOpen=>plant?index>0:cash>0;
  public bool Captain=>(plant||district>0)&&index==2&&!hunter;
  public bool CoreBoss=>Captain&&Deep&&district==5;
- public float MaxLife=>CoreBoss?510:Captain?(Deep?200+district*25:Hall?285:155+district*14):98+district*5;
+ public float MaxLife=>CoreBoss?660:Captain?(Deep?200+district*43:Hall?350:155+district*26):98+district*16;
  public string Sector=>outdoor?YardNames[district]:Deep?DeepNames[district]:Hall?index switch{0=>"옛 국세청 입구",1=>"통행 금고",2=>"징수관 집무실",_=>"비상 통로"}:district>0?Rooms[district,index]:!plant?"침수림":index==0?"취수구":index==1?"터빈 홀":index==2?"송전실":"방류 수문";
  public bool returning;
  public bool ChooseRoad(int choice){

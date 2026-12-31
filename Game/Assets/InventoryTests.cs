@@ -70,7 +70,7 @@ public partial class Floodline{
   Assert("loot-wear",r.active.items[0]==-1&&g.Capacity==28&&g.Count(8)==1);
   Drag(WorldRect(1).center,EquipRect(Z.Armor).center);Step(80);
   Assert("armor-stats",r.protection==10&&r.active==src&&src.Empty&&g.Valid());
-  Assert("blade-stats",g.Receive(11,false,Z.Weapon)&&r.damage==46&&r.counter==120);
+  Assert("blade-stats",g.Receive(11,false,Z.Weapon)&&r.damage==54&&r.counter==120);
   Assert("no-farming-starter",g.Value==560+420+375);
   g.Add(0);g.Add(2);g.Add(1);g.Add(5);
   for(int id=0;id<r.stash.Length;id++){r.stash[id]=id%3+1;r.total+=r.stash[id]*B.Book[id].price;}

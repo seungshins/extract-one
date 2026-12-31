@@ -5,28 +5,28 @@ using Z=Loadout.Zone;
 using static UnityEngine.Mathf;
 
 public static class Arsenal {
- public const int Base=67,BladeStart=391,Serum=415;
+ public const int Base=67,BladeStart=391,Serum=415,Smoke=422,Revolver=423;
  public static readonly int[] blades={11,12,20,21,22,26,27,28,29,30,31,32};
  public static int Original(int id)=>id<BladeStart||id>=Serum?id:blades[(id-BladeStart)/2];
  public static int Attachment(int id)=>id<BladeStart||id>=Serum?0:1+(id-BladeStart)%2;
- public static bool IsGun(int id)=>id>=Base&&id<BladeStart;
- public static readonly string[] names={"연장 총열","경량 총열","반사 조준기","망원 조준기","경량 견착대","완충 견착대","경비 카빈","돌격소총","순찰 권총","사냥 소총","레이저 소총","상아 석궁"};
- public static readonly int[] parts={6,16,3,18,6,17,6,4,6,6,18,6}, secondary={16,0,0,3,0,16,0,2,0,3,1,0};
- public static readonly int[] facilities={9,3,3,13,3,9,1,9,1,3,25,3};
- public static readonly int[] costs={2,1,1,3,1,2,1,3,1,2,8,2};
+ public static bool IsGun(int id)=>id>=Base&&id<BladeStart||id>=Revolver&&id<Revolver+54;
+ public static readonly string[] names={"연장 총열","경량 총열","반사 조준기","망원 조준기","경량 견착대","완충 견착대","경비 카빈","돌격소총","순찰 권총","사냥 소총","레이저 소총","상아 석궁","황동 리볼버","연막탄"};
+ public static readonly int[] parts={6,16,3,18,6,17,6,4,6,6,18,6,16,6}, secondary={16,0,0,3,0,16,0,2,0,3,1,0,6,0};
+ public static readonly int[] facilities={9,3,3,13,3,9,1,9,1,3,25,3,3,1};
+ public static readonly int[] costs={2,1,1,3,1,2,1,3,1,2,8,2,3,1};
  public static readonly string[] effects={"위력 +24% · 발사 간격 +32%","위력 −21% · 발사 간격 −24%","탄 퍼짐 −35%","정밀 조준 시 탄 퍼짐 −77%","이동 속도 +16%","반동 −48% · 이동 속도 −7%"};
  public static readonly int[] prices={205,120,265,485,105,270};
- public static int Gun(int model,int barrel=0,int optic=0,int stock=0)=> (model==5?337:Base+model*27)+barrel+optic*3+stock*9;
+ public static int Gun(int model,int barrel=0,int optic=0,int stock=0)=> (model==6?Revolver:model==5?337:Base+model*27)+barrel+optic*3+stock*9;
  public const int FieldBase=Base+27*5;
- public static bool Elite(int id)=>id>=FieldBase&&id<337||id>=364&&id<BladeStart;
- public static int Model(int id)=>id<Base?-1:id>=337?5:((id-Base)/27)%5;
- public static int Salvaged(int model)=>model==5?364:FieldBase+model*27;
- public static int Mod(int id,int slot)=>id<Base?0:((id-Base)/(slot==0?1:slot==1?3:9))%3;
+ public static bool Elite(int id)=>id>=FieldBase&&id<337||id>=364&&id<BladeStart||id>=Revolver+27&&id<Revolver+54;
+ public static int Model(int id)=>id<Base?-1:id>=Revolver?6:id>=337?5:((id-Base)/27)%5;
+ public static int Salvaged(int model)=>model==6?Revolver+27:model==5?364:FieldBase+model*27;
+ public static int Mod(int id,int slot)=>id<Base?0:((id-(id>=Revolver?Revolver:Base))/(slot==0?1:slot==1?3:9))%3;
  public static int Part(int slot,int n)=>60+slot*2+n;
- public static int Output(int i)=>i<6?61+i:Gun(i-6);
- public const int Models=6;
- static readonly int[] damage={36,22,20,76,12,54},values={170,240,95,215,285,180},range={820,660,328,980,540,590};
- static readonly float[] cycle={.43f,.19f,.265f,1.09f,.108f,.97f},kick={1.5f,1,.76f,2.8f,.22f,.43f},speed={1,.95f,1.21f,.85f,.92f,1.04f};
+ public static int Output(int i)=>i==13?Smoke:i<6?61+i:Gun(i-6);
+ public const int Models=7;
+ static readonly int[] damage={36,25,22,108,16,54,53},values={170,240,95,215,285,180,245},range={820,660,328,980,540,590,615};
+ static readonly float[] cycle={.43f,.19f,.265f, .72f,.108f,.28f,.48f},kick={1.5f,1,.76f,2.8f,.22f,.43f,1.95f},speed={1,.95f,1.21f,.85f,.92f,1.04f,1.1f};
  public static int Range(int id)=>range[Model(id)];
  public static int Damage(int id)=>RoundToInt(damage[Model(id)]*(Elite(id)?1.32f:1)*(Mod(id,0)==1?1.24f:Mod(id,0)==2?.79f:1));
  public static float Cycle(int id)=>cycle[Model(id)]*(Mod(id,0)==1?1.32f:Mod(id,0)==2?.76f:1);
@@ -35,15 +35,16 @@ public static class Arsenal {
  public static float Spread(int id,bool moving,bool scope)=>(Model(id)==3?(moving?1.65f:.32f):Model(id)==4?.55f:1)*((moving?4.6f:1.35f)*(scope?.43f:1))*(Mod(id,1)==1?.65f:Mod(id,1)==2&&scope?.23f:1);
  public static B.Spec[] Extend(B.Spec[] legacy){
   if(legacy.Length!=61)throw new Exception("Check saved inventory IDs");
-  Array.Resize(ref legacy,Gun(5)+54);
+  Array.Resize(ref legacy,Revolver+54);
   for(int i=0;i<6;i++)legacy[61+i]=new B.Spec(names[i],"Mod"+i,i<2?2:1,1,prices[i],"총기 파츠",effects[i]);
   for(int id=Base;id<legacy.Length;id++){
+   if(!IsGun(id))continue;
    int m=Model(id),price=values[m]+(Elite(id)?395+m*120:0);
    string suffix="";
    for(int j=0;j<3;j++){int n=Mod(id,j);if(n>0){price+=prices[Part(j,n)-61];suffix+=" "+names[Part(j,n)-61];}}
-   legacy[id]=new B.Spec((Elite(id)?"정예 ":"")+names[m+6]+(suffix==""?"":" · 개조"),"Gun"+id,m==2?2:3,1,price,Elite(id)?"정예 총기":"보급 총기","위력 "+Damage(id)+" · "+Cycle(id).ToString("0.00")+"초"+suffix,Z.Rifle,Elite(id)?(m==4?4:3):(m==2?0:1));
+   legacy[id]=new B.Spec((Elite(id)?"정예 ":"")+names[m+6]+(suffix==""?"":" · 개조"),"Gun"+id,m==2||m==6?2:3,1,price,Elite(id)?"정예 총기":"보급 총기","위력 "+Damage(id)+" · "+Cycle(id).ToString("0.00")+"초"+suffix,Z.Rifle,Elite(id)?(m==4?4:3):(m==2?0:1));
   }
-  Array.Resize(ref legacy,Serum+7);
+  legacy[Smoke]=new B.Spec("연막탄","MistCan",1,1,65,"소모품","야외에서 6초 동안 시야를 차단한다. 탄환은 통과한다.");
   for(int k=0;k<6;k++)legacy[Serum+1+k]=new B.Spec(Raid.AnnexNames[k]+" 열쇠","Access"+k,1,1,95+25*k,"소모품",Raid.Areas[k]+" 첫 복도 끝의 "+Raid.AnnexNames[k]+"에서 금고 개방 시 1회 소모.");
   legacy[Serum]=new B.Spec("재생 앰플","Serum",1,1,60,"의약품","1초 투여 후 6초 동안 체력 24 회복");
   for(int i=0;i<blades.Length;i++)for(int j=0;j<2;j++){
