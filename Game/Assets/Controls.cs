@@ -7,7 +7,7 @@ public partial class Floodline {
  readonly K[] allowed=(K[])System.Enum.GetValues(typeof(K));
  K[] keys;int edit=-1;Vector2 mouse;
  static void WeaponDefense(ref Raid.Keys input,int weapon,bool held,bool pressed){
-  if(weapon<0||weapon==12){input.evade|=pressed;return;}
+  if(weapon==12){input.evade|=pressed;return;}
   input.block|=held;input.press|=pressed;
  }
  bool Down(int i)=>Input.GetKeyDown(keys[i]);
@@ -70,7 +70,8 @@ public partial class Floodline {
   if(inventory&&!paused&&modGun>=0){
    if(Input.GetKeyDown(K.Escape)||Down(13)||Down(17)||click&&(ModClose.Contains(mouse)||CloseRect.Contains(mouse)))modGun=-1;
    else ModInput(click,Input.GetMouseButtonUp(0));
-   return true;
+   // Consume modal clicks but let the normal field inventory tick advance combat and recovery.
+   return home;
   }
   if(pendingGun>=0){
    if(!inventory||paused||dragging||Input.GetKeyDown(K.Escape))pendingGun=-1;

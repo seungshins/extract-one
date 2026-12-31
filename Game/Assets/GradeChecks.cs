@@ -39,9 +39,9 @@ public partial class Floodline{
    var duel=new Raid(0);
    if(id>=0)duel.gear.Receive(id,false,Z.Weapon);
    duel.Tick(.016f,new Raid.Keys{press=true,block=true});
-   Assert("guard-"+id,duel.blocking==(id>=0)&&(duel.guard>0)==(id>=0));
+   Assert("guard-"+id,duel.blocking==(id>=0)&&duel.guard>0&&duel.parryAttempts==1);
    duel.Tick(.016f,new Raid.Keys{evade=true});
-   Assert("dodge-"+id,duel.step>0&&duel.energy==100-(id>=0?10:0)-duel.DodgeCost);
+   Assert("dodge-"+id,duel.step>0&&duel.energy==100-10-duel.DodgeCost);
    foreach(int gap in new[]{-1,1}){
     var trial=new Raid(0);
     if(id>=0)trial.gear.Receive(id,false,Z.Weapon);

@@ -106,7 +106,7 @@ public sealed partial class Raid {
    energy-=18;blocks++;Sound("guardWood",.58f);FX("block",x,.04f);
   }else{
    Cancel();hp-=Max(8,26-protection);hit=.28f;swing=guard=buffer=0;
-   Sound("mace_hit",.7f);damaged?.Invoke();FX("hurt",x,.05f);if(hp<=0)Lose();
+   Sound("mace_hit",.7f);damaged?.Invoke();FX("hurt",x,.05f);if(hp<=0)Lose("장풍");
   }
  }
  int route;
@@ -215,7 +215,7 @@ public sealed partial class Raid {
    if(Captain&&!plant&&district==1)bell=true;
    if(!follow)To(State.Rest,2.15f);Cancel();hp-=(slam?46:38)-protection;bleed=true;bleedLeft=BleedDuration;aidBuffer=heal=0;hit=.36f;buffer=swing=guard=0;
    x=Max(55,x+enemyFace*23);Sound("mace_hit",.83f);Sound("cutBody",.48f);
-   damaged?.Invoke();FX("hurt",x,.063f);if(hp<=0)Lose();
+   damaged?.Invoke();FX("hurt",x,.063f);if(hp<=0)Lose(slam?"내려찍기":"근접 공격");
   }
  }
  void Land(){
@@ -251,7 +251,7 @@ public sealed partial class Raid {
   if(recovery>0){hp=Min(100,hp+Min(d,recovery)*4);recovery=Max(0,recovery-d);}
   if(bleed){
    hp-=Min(d,bleedLeft)*.6f;bleedLeft-=d;
-   if(hp<=0){Lose();return;}
+   if(hp<=0){Lose("출혈");return;}
    if(bleedLeft<=0){bleed=false;heal=aidBuffer=0;if(usingItem?.id==15)Cancel();}
   }
   if(outdoor){YardTick(d,k);return;}
@@ -272,7 +272,7 @@ public sealed partial class Raid {
     bool burst=k.run&&k.dir!=0&&!k.low&&free&&energy>2&&(!k.block||sprinting);
   exposed=burst?.115f:Max(0,exposed-d);
   if(burst)guard=0;
-  if(k.press&&weapon>=0&&free&&exposed<=0&&lockout<=0&&energy>=10){energy-=10;delay=.65f;guard=Timing;lockout=.43f;Sound("cloth",.33f);}
+  if(k.press&&free&&exposed<=0&&lockout<=0&&energy>=10){parryAttempts++;energy-=10;delay=.65f;guard=Timing;lockout=.43f;Sound("cloth",.33f);}
   blocking=k.block&&weapon>=0&&free&&exposed<=0;
   int cost=weapon<0?6:Great(weapon)?16:weapon==12?8:12;
   if(buffer>0&&free&&guard<=0&&energy>=cost){

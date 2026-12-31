@@ -46,6 +46,18 @@ public sealed partial class Raid{
    return false;
   }
  }
+ public bool tutorialRun;
+ public bool IssueTutorialKit(){
+  if(!save||hasDeparted||injured||district!=0||!AtCamp)return false;
+  tutorialRun=true;
+  if(PlayerPrefs.HasKey(bankKey+"kit")||gear.items.Count!=0||total>0||report||jobs>0)return false;
+  if(!gear.Receive(12,true,B.Zone.Weapon)||!gear.Add(15,true)||!gear.Add(15,true)||!gear.Add(Arsenal.Serum,true)){
+   gear.items.Clear();return false;
+  }
+  SaveHome();return true;
+ }
+ public int TutorialAid=>!tutorialRun||hp<=0||won||usingItem!=null?-1:
+  bleed&&gear.Find(15)!=null?15:hp<=50&&recovery<=0&&gear.Find(Arsenal.Serum)!=null?Arsenal.Serum:-1;
  public void BeginRaid(){
   lastDistrict=district;
   if(save)PlayerPrefs.SetInt(bankKey+"lastDistrict",district);

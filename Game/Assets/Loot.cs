@@ -164,8 +164,12 @@ public sealed partial class Raid {
   if(paid){dollars-=Fee;if(FreeCare>0)freeCareUsed++;}
   hp=paid?100:30;injured=false;rescued=lost=0;SaveHome();return true;
  }
- void Lose(){
+ public string defeatCause="";
+ public int parryAttempts;
+ public string DefeatReport=>defeatCause+(parryAttempts>0?"   ·   패링 성공 "+parries+"/"+parryAttempts:"");
+ void Lose(string cause){
   if(settled)return;
+  defeatCause=cause;
   ResolveOperation(false);settled=true;inField=deployed=true;lost=cash;rescued=0;
   foreach(var a in gear.items)if(a.zone==Zone.Pouch){
    stash[a.id]+=a.qty;rescued+=a.qty;

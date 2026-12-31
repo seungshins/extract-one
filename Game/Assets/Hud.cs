@@ -61,11 +61,26 @@ public partial class Floodline{
    Text(startX+186,startY+117,76,(r.Treatment-r.heal).ToString("0.0")+"초",14,paper);
   }
  }
+ bool AidPrompt(){
+  int id=r.TutorialAid;
+  if(id<0||paused||inventory)return false;
+  bool bandage=id==15;
+  Signal(4,new Rect(407,171,466,68));
+  DrawArt(Loadout.Book[id].picture,new Rect(429,184,41,41));
+  Signal(8,new Rect(479,187,65,36));
+  Label(479,189,65,Key(bandage?9:13),15,night);
+  Text(546,187,304,bandage?"출혈 중   ·   멈춰서 붕대 사용":"체력 부족   ·   가방에서 재생 앰플 두 번 클릭",bandage?17:14,paper);
+  return true;
+ }
  void Hud(){
   if(inventory){DrawBag();if(paused)Controls();return;}
   Vitals(16,0);
   if(r.hidden)Hint("은폐 중",(r.x-r.cam)/WorldSpan,Ground-206/WorldSpan,115);
-  if(r.weapon<0&&unarmedTip>Time.unscaledTime&&!results)Hint("맨손   ·   "+Key(8)+" 회피   /   패링은 무기 필요",640,238,362);
+  if(!AidPrompt()&&r.tutorialRun&&r.district==0&&r.index==0&&r.parries==0&&r.Approaching&&!r.hidden&&!results&&!paused){
+   string parryKey=r.weapon==12?Key(6):Key(20);
+   bool now=r.state==Raid.State.Wind&&r.lit;
+   Hint(now?parryKey+"   지금 패링":(r.weapon<0?"맨손 패링":"패링")+"   ·   검끝이 빛날 때 "+parryKey+" 한 번   /   "+Key(8)+" 회피",640,111,now?210:455);
+  }
   if(r.blocking)Icon(3,25,151,38);
   Signal(4,new Rect(1085,29,115,42));Icon(1,1055,16,67);Text(1113,33,73,r.slots+" / "+r.gear.Capacity,16,paper);
   Icon(5,1208,23,48);
@@ -118,6 +133,7 @@ public partial class Floodline{
   if(r.hp<=0){
    Frame(430,248,420,196);
    Text(430,267,420,"출격 실패",33,gold);
+   Text(430,301,420,r.DefeatReport,16,ivory);
    Text(430,327,420,"전리품 손실   $ "+r.lost,20,paper);
    Text(430,354,420,"파우치   "+r.rescued+"개 창고 회수",15,mint);
    Text(430,385,420,"폐역으로 귀환 중     ·     Enter  건너뛰기",16,mint);

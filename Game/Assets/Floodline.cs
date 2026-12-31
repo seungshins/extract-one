@@ -74,10 +74,10 @@ public partial class Floodline:MonoBehaviour {
   LoadBindings();ResetRun();if(qa)StartCoroutine(Test());
  }
  void ResetRun(){
-  r=new Raid(qa?0:Random.Range(0,600),qa);r.Load(!qa);broadcast.Stop();r.taunt=Speak;r.cue=Sound;r.effect=Impact;r.damaged=DismissInventory;
+  r=new Raid(qa?0:Random.Range(0,600),qa);r.Load(!qa);if(!qa)r.IssueTutorialKit();broadcast.Stop();r.taunt=Speak;r.cue=Sound;r.effect=Impact;r.damaged=DismissInventory;
   if(movie)movie.Stop();if(narration)narration.Stop();
   waitingForFilm=ending=prologue=false;actTime=-1;forkOpen=false;contract=0;journey=0;passage=0;
-  unarmedTip=arrivalTag=0;suggestLayout=false;placing=placed=0;room=-1;home=!qa;arrival=0;walkTo=-1;position=new V(640,459);
+  arrivalTag=0;suggestLayout=false;placing=placed=0;room=-1;home=!qa;arrival=0;walkTo=-1;position=new V(640,459);
   paused=false;OpenBag(false);fx=shake=flash=duck=0;
  }
  static float Direction(float delta)=>Sign(delta)*Lerp(.45f,.78f,Clamp01(Abs(delta)/430));
@@ -107,7 +107,7 @@ public partial class Floodline:MonoBehaviour {
   fx=.43f;effect=id;fxX=pos;shake=stop*106;duck=.4f;if(id=="hurt")flash=.37f;
  }
  void Fade(float d){if(r.freeze<=0){fx-=d;shake=Max(0,shake-d*48);flash-=d;}}
- float unarmedTip;
+
 
  int travelMode;
  Rect TravelButton=>new Rect(526,551,228,45);
@@ -303,7 +303,7 @@ public partial class Floodline:MonoBehaviour {
    arrival+=Time.deltaTime;
    if(arrival>(r.won?3.25f:1.65f)||Input.GetKeyDown(KeyCode.Return)||Down(16)){
     returnTokens=r.tokenGain;returnDollars=r.dollarGain;returnValue=r.cash;
-    arrivalLabel=r.won?null:"출격 실패    $ "+r.lost+" 상당 물품 손실";
+    arrivalLabel=r.won?null:r.DefeatReport+"   ·   $ "+r.lost+" 손실";
     ResetRun();arrivalTag=Time.unscaledTime+4;return;
    }
   }
@@ -336,7 +336,7 @@ public partial class Floodline:MonoBehaviour {
    if(r.active!=null)OpenBag(true);
    return;
   }
-  if(r.weapon<0&&(Down(6)||Down(7)))unarmedTip=Time.unscaledTime+2;
+
   var clicked=Input.GetMouseButtonDown(0)?PointedCache():null;
   var combat=new Raid.Keys{
    enter=Held(10),target=clicked,dir=(Held(1)?1:0)-(Held(0)?1:0),low=Held(3),run=Held(2),

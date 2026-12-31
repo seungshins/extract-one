@@ -139,7 +139,7 @@ public partial class Floodline{
   ResetRun();r.x=450;k=new Raid.Keys();
   for(int i=0;i<300&&!r.lit;i++)Step();
   Check("glint",r.lit&&r.t<=Raid.Window&&r.t>Raid.Window-.02f);
-  k.press=true;Step();k.press=false;Step(20);Check("glint-parry",r.parries==1&&r.hp==100);
+  k.press=true;Step();k.press=false;Step(20);Check("glint-parry",r.parryAttempts==1&&r.parries==1&&r.hp==100);
   foreach(int rate in new[]{30,60,120}){
    ResetRun();r.x=450;k=new Raid.Keys();
    for(int i=0;i<rate*5&&!r.lit;i++)r.Tick(1f/rate,k);
@@ -155,7 +155,7 @@ public partial class Floodline{
    r.x=450;k=new Raid.Keys();
    for(int i=0;i<300&&!r.lit;i++)Step();
    WeaponDefense(ref k,r.weapon,true,true);Step();
-   bool dodge=blade<0||blade==12;
+   bool dodge=blade==12;
    bool routed=dodge?r.step>0&&!k.press:!k.evade&&r.step<=0&&k.press;
    k=default;WeaponDefense(ref k,r.weapon,true,false);Step(20);
    Check("weapon-defense-"+blade,routed&&!k.press&&!k.evade&&(dodge||k.block&&r.parries==1&&r.hp==100));

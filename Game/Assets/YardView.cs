@@ -206,7 +206,7 @@ public partial class Floodline {
   }
   GUI.matrix=basis;
   if(r.hit>0)Box(0,0,1280,720,new Color(.77f,.06f,.02f,r.hit));
-  Vitals(16,0);
+  Vitals(16,0);AidPrompt();
   Banner(new Rect(913,626,340,71));
   Badge(3,new Rect(1213,635,53,53));
   if(r.GunId>=0){
@@ -254,7 +254,7 @@ public partial class Floodline {
   if(r.entry>0)Box(0,0,1280,720,new Color(0,0,0,r.entry*1.8f));
   GUI.matrix=basis*Matrix4x4.TRS(new V(640,360)*(1-uiScale),Quaternion.identity,Vector3.one*uiScale);
   if(inventory)DrawBag();
-  if(r.hp<=0)Hint("부상  ·  폐역으로 귀환 중",640,300,310);
+  if(r.hp<=0)Hint(r.DefeatReport+"  ·  폐역으로 귀환 중",640,300,430);
   if(r.salvo>0)Hint("포격 경보   "+r.salvo.ToString("0.0"),640,91,207);
   if(paused)Controls();if(askLeave)ExitPrompt();
  }

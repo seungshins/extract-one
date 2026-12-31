@@ -20,7 +20,7 @@ public partial class Floodline{
  void Banner(Rect b,bool wings=false)=>Slice("FieldMetal",wings?new Rect(0,.233f,.98f,.17f):new Rect(0,.056f,.98f,.135f),b,Color.white);
  static Rect Fitting(int i)=>new Rect(i%2*.5f+.004f,i/2/3f+.006f,.492f,1f/3-.012f);
  Rect RefitButton=>new Rect(EquipRect(B.Zone.Rifle).xMax-83,EquipRect(B.Zone.Rifle).y-31,83,29);
- bool RefitAccess=>BaseMenu&&home&&!trading&&!depot&&!planning&&!benchOpen&&Inside==null;
+ bool RefitAccess=>!results&&!trading&&!depot&&!planning&&!benchOpen&&Inside==null;
  void GunArt(string key,Rect box,bool turn,float opacity,bool reverse){
   bool gun=key.StartsWith("Gun");int id=int.Parse(key.Substring(3));
   int model=gun?Arsenal.Model(id):-1;

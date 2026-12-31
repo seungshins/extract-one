@@ -377,7 +377,7 @@ public sealed partial class Raid {
    if(player){
     hp-=Max(6,s.damage-protection*.6f);hit=.18f;Cancel();damaged?.Invoke();Sound("cutBody",.6f);
     foot=Slide(foot,s.dir*8);
-    if(hp<=0){Lose();return;}
+    if(hp<=0){Lose("적탄");return;}
    }else if(target!=null){
     if(s.model==5&&s.pierced==null&&s.left>0){
      s.pierced=target;shots.Add(s);
@@ -448,7 +448,7 @@ public sealed partial class Raid {
    var offset=foot-strike;
    if(step<=0&&offset.magnitude<Danger&&RayStop(strike,offset.normalized,offset.magnitude)>=offset.magnitude){
     hp-=Max(9,28-protection*.6f);hit=.23f;Cancel();damaged?.Invoke();Sound("cutBody",.6f);
-    if(hp<=0)Lose();
+    if(hp<=0)Lose("포격");
    }
    return;
   }

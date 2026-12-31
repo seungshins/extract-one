@@ -406,7 +406,7 @@ public partial class Floodline {
   if(splitMax>0){DrawSplit();return;}
   if(dragging&&grab!=null)DrawDrag();
   if(!depot&&!results&&r.Live&&alertUntil<=Time.unscaledTime){
-   Caption(48,667,420,"Esc  닫기      "+(r.weapon<0||r.weapon==12?Key(20)+"  회피      ":Key(20)+"  패링      ")+Key(8)+"  회피",16,ivory);
+   Caption(48,667,420,"Esc  닫기      "+(r.weapon==12?Key(20)+"  회피      ":Key(20)+"  패링      ")+Key(8)+"  회피",16,ivory);
   }
   if(alertUntil>Time.unscaledTime)Caption(48,667,1180,alert,16,gold,TextAnchor.MiddleCenter);
   else if(r.left>0||r.usingItem!=null)Caption(48,667,1180,"진행 중   "+Max(r.useTime,r.left).ToString("0.0")+"초",17,gold,TextAnchor.MiddleCenter);
@@ -415,8 +415,8 @@ public partial class Floodline {
   else{
    if(depot||!r.Live||results)Caption(48,667,388,r.bleed?"출혈 중":r.Live?"교전 중":r.AtCamp?"폐역 입구":r.Sector,16,r.Live||r.bleed?red:jade);
    if(Selling)Caption(340,666,600,"물품을 판매대로 끌거나 클릭해 선택   ·   우클릭으로 취소",15,silver,TextAnchor.MiddleCenter);
-   if(!floating&&!dragging&&!depot&&!trading&&Inside==null)
-    Caption(454,667,424,RefitAccess?"총기 한 번 클릭  ·  창고 파츠 장착":"총기 개조는 반출 후 폐역 기지에서 가능",15,gold,TextAnchor.MiddleCenter);
+   if(!floating&&!dragging&&RefitAccess)
+    Caption(454,667,424,r.AtCamp?"총기 클릭  ·  창고 및 소지 파츠 장착":"총기 클릭 또는 파츠를 총 위로 드래그",15,gold,TextAnchor.MiddleCenter);
    if(floating||dragging)Caption(473,667,360,Key(18)+" / "+Key(19)+"  회전   ·   우클릭 취소",15,silver,TextAnchor.MiddleCenter);
    Caption(883,667,340,Key(13)+"  가방 닫기",15,silver,TextAnchor.MiddleRight);
   }

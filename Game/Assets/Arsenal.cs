@@ -83,15 +83,26 @@ public sealed partial class Raid {
   a.id=part==0?weapon:Arsenal.BladeStart+basis*2+part-1;
   SaveBank();return true;
  }
+ public int PartCount(int id)=>gear.Count(id)+(AtCamp?stash[id]:0);
  public bool FitPart(int slot,int n)=>Refit(GunId,gear.At(Z.Rifle),slot,n);
- public bool Refit(int source,B.Thing item,int slot,int n){
-  if(!AtCamp||!CanEdit||slot<0||slot>2||n<0||n>2||!Arsenal.IsGun(source))return false;
-  if(item==null?!Stocked(source):item.id!=source||!gear.items.Contains(item))return false;
+ public bool Refit(int source,B.Thing item,int slot,int n,B.Thing carried=null){
+  if(!CanEdit||slot<0||slot>2||n<0||n>2||!Arsenal.IsGun(source))return false;
+  if(item==null?!AtCamp||!Stocked(source):item.id!=source||!gear.items.Contains(item))return false;
   int old=Arsenal.Mod(source,slot),next=Arsenal.Part(slot,n);
-  if(old==n||n!=0&&!Stocked(next))return false;
+  if(old==n||n!=0&&PartCount(next)==0)return false;
   int id=source+(n-old)*(slot==0?1:slot==1?3:9);
-  if(n!=0){stash[next]--;total-=B.Book[next].price;}
-  if(old>0){int previous=Arsenal.Part(slot,old);stash[previous]++;total+=B.Book[previous].price;}
+  if(carried!=null||!AtCamp||n!=0&&!Stocked(next)){
+   // Both variants of a slot have identical footprints. Reuse the exact cell, even in a full bag.
+   if(n!=0){
+    var part=carried??gear.Find(next);
+    if(part==null||part.id!=next||!gear.items.Contains(part)||part.issued)return false;
+    if(old>0)part.id=Arsenal.Part(slot,old);
+    else if(!gear.TakeOne(part))return false;
+   }else if(!gear.Add(Arsenal.Part(slot,old)))return false;
+  }else{
+   if(n!=0){stash[next]--;total-=B.Book[next].price;}
+   if(old>0){int previous=Arsenal.Part(slot,old);stash[previous]++;total+=B.Book[previous].price;}
+  }
   if(item!=null)item.id=id;
   else{stash[source]--;stash[id]++;total+=B.Book[id].price-B.Book[source].price;}SaveHome();Sound("forgeClick",.61f);return true;
  }

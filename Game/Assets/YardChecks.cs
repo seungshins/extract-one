@@ -8,6 +8,43 @@ public partial class Floodline {
   void Assert(string name,bool ok)=>Debug.Log("CHECK yard-"+name+(ok?" PASS":" FAIL"));
   void Steps(int n,Raid.Keys k=default){for(int i=0;i<n;i++)r.Tick(1f/60,k);}
   void Reload(){r=new Raid(2);r.Load(true,prefix);}
+  {
+   var victim=new Raid(2){x=450,hp=.001f,bleed=true,bleedLeft=2};
+   victim.Tick(.016f,default);
+   Assert("loss-cause",victim.hp<=0&&victim.DefeatReport=="출혈");
+   bool safeSwap=true;
+   for(int model=0;model<6;model++)for(int slot=0;slot<3;slot++){
+    var test=new Raid(2){deployed=true};
+    var kit=test.gear;
+    int gun=Arsenal.Salvaged(model),part=Arsenal.Part(slot,1);
+    test.stash[part]=1;
+    safeSwap&=kit.Receive(gun,false,Z.Rifle)&&!test.FitPart(slot,1)&&kit.Add(part)&&test.FitPart(slot,1)&&kit.Add(part+1);
+    for(int i=0;i<64&&kit.Add(6);i++){}
+    int before=test.cash;
+    safeSwap&=!test.FitPart(slot,0)&&test.FitPart(slot,2)&&kit.Valid()&&kit.Count(part)==1&&kit.Count(part+1)==0&&test.cash==before&&test.stash[part]==1&&Arsenal.Elite(test.GunId);
+   }
+   Assert("field-full-swap",safeSwap);
+  }
+  {
+   string trainingKey=prefix+"intro.";
+   var first=new Raid(2);first.Load(true,trainingKey);
+   Assert("kit-start",first.IssueTutorialKit()&&first.weapon==12&&first.gear.Count(15)==2&&first.gear.Count(Arsenal.Serum)==1&&first.cash==0);
+   var again=new Raid(2);again.Load(true,trainingKey);
+   Assert("kit-once",!again.IssueTutorialKit()&&again.weapon==12&&again.gear.Count(15)==2);
+   again.BeginRaid();again.hp=44;again.bleed=true;again.bleedLeft=8;
+   bool guide=again.TutorialAid==15;
+   again.Tick(.016f,new Raid.Keys{aid=true});
+   for(int i=0;i<145;i++)again.Tick(.016f,default);
+   Assert("kit-bandage",guide&&!again.bleed&&again.gear.Count(15)==1&&again.TutorialAid==Arsenal.Serum);
+   bool started=again.Use(again.gear.Find(Arsenal.Serum));
+   for(int i=0;i<180;i++)again.Tick(.016f,default);
+   Assert("kit-heal",started&&again.hp>44&&again.TutorialAid<0&&again.gear.Count(Arsenal.Serum)==0);
+   var next=new Raid(2);next.Load(true,trainingKey);
+   Assert("kit-spent",!next.IssueTutorialKit()&&next.gear.items.Count==0);
+   next.ResetProgress();var fresh=new Raid(2);fresh.Load(true,trainingKey);
+   Assert("kit-reset",fresh.IssueTutorialKit()&&fresh.weapon==12&&fresh.gear.Count(15)==2);
+   Raid.EraseTest(trainingKey);
+  }
   void ReviewPatrol(){
    ResetRun();r.EnterYard();r.watchers=System.Array.Empty<Raid.Watch>();r.energy=100;
    Steps(1,new Raid.Keys{evade=true,dir=1});Steps(36);
@@ -254,6 +291,22 @@ public partial class Floodline {
   OpenBag(true);
   Interact(StationTab.center,true,false,false,false);Interact(PlanTab.center,true,false,false,false);
   Assert("field-bag",!BaseMenu&&!Wide&&!depot&&!planning&&chosenBank<0);
+  Interact(RefitButton.center,true,false,false,false);
+  int fieldCash=r.cash;
+  r.hit=.04f;
+  bool pausedByMod=MenuInput();
+  if(!pausedByMod)Steps(4,new Raid.Keys{bag=true});
+  Assert("field-refit-clock",!pausedByMod&&r.hit<=0&&modGun==67);
+  Assert("field-refit-open",modGun==67&&modItem==r.gear.At(Z.Rifle)&&!r.AtCamp);
+  mouse=Supply(2).center;ModInput(true,false);mouse=Socket(1).center;ModInput(false,true);
+  Assert("field-refit-fit",r.GunId==70&&r.gear.Count(63)==0&&r.cash==fieldCash);
+  ModInput(true,false);
+  Assert("field-refit-return",r.GunId==67&&r.gear.Count(63)==1&&r.cash==fieldCash);
+  modGun=-1;
+  var opticPoint=ItemRect(r.gear.Find(63)).center;
+  Interact(opticPoint,true,false,false,false);
+  Interact(EquipRect(Z.Rifle).center,false,false,true,false);
+  Assert("field-direct",r.GunId==70&&r.gear.Count(63)==0&&r.cash==fieldCash);
   if(show)yield return Shot(1701);
   OpenBag(false);
   if(show){
@@ -276,9 +329,9 @@ public partial class Floodline {
   }
   Steps(136,new Raid.Keys{enter=true});
   Debug.Log($"boat hp={r.hp} loc={r.foot} confirm={r.confirm} won={r.won} hit={r.hit}");
-  Assert("extract",r.won&&r.stash[67]==1&&r.stash[63]==1&&r.tokens==3);
+  Assert("extract",r.won&&r.stash[70]==1&&r.stash[63]==0&&r.tokens==3);
   Reload();home=true;
-  Assert("withdraw",r.Withdraw(67,Z.Rifle)&&r.FitPart(1,1)&&r.GunId==70&&r.stash[63]==0);
+  Assert("withdraw",r.Withdraw(70,Z.Rifle)&&r.FitPart(1,0)&&r.stash[63]==1&&r.FitPart(1,1)&&r.GunId==70&&r.stash[63]==0);
   int t=r.tokens;
   Assert("reject",!r.Make(4)&&r.tokens==t&&!r.FitPart(0,1));
   r.powered=true;r.tokens=16;r.stash[0]=4;r.stash[6]=3;r.stash[16]=2;

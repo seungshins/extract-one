@@ -115,8 +115,19 @@ public partial class Floodline{
  void FromSource(int id,bool issued){
   grab=new Thing(id,issued);inverted=rot=false;offset=Vector2.zero;downAt=mouse;
  }
+ Thing PartTarget(){
+  if(!RefitAccess||grab==null||grab.id<61||grab.id>66||chosenLoot>=0||grab.issued)return null;
+  var gun=Under(mouse);
+  return gun!=null&&Arsenal.IsGun(gun.id)?gun:null;
+ }
  void DrawDrag(){
-  if(Selling&&Counter.Contains(mouse))Rim(Counter,gold,3);
+  if(PartTarget() is Thing target){
+   int i=grab.id-61;
+   bool same=Arsenal.Mod(target.id,i/2)==i%2+1;
+   Rim(ItemRect(target),same?gold:jade,2);
+   Hint(same?"이미 장착 중":"파츠 장착",mouse.x,Clamp(mouse.y-104,100,610),161);
+  }
+  else if(Selling&&Counter.Contains(mouse))Rim(Counter,gold,3);
   else if(DropTarget(out Z area,out int x,out int y,out Rect b)){
    bool ok=Transfer(area,x,y,true);
    Fill(b,ok?new Color(.26f,.78f,.51f,.25f):new Color(.86f,.21f,.15f,.31f));
@@ -318,7 +329,9 @@ public partial class Floodline{
   if(RefitAccess&&leftDown&&!dragging&&!floating&&grab==null&&RefitButton.Contains(p)){
    pendingGun=-1;
    if(r.GunId>=0)OpenMod(r.GunId,r.gear.At(Z.Rifle));
-   else{Unselect();benchOpen=true;recipe=6;}
+   else if(r.gear.items.Find(a=>Arsenal.IsGun(a.id)) is Thing carried)OpenMod(carried.id,carried);
+   else if(BaseMenu&&home){Unselect();benchOpen=true;recipe=6;}
+   else Notice("먼저 총기를 획득하세요.");
    return;
   }
   if(BaseMenu&&home&&!trading&&Inside==null&&leftDown&&ArsenalTab.Contains(p)){Unselect();benchOpen=true;recipe=6;return;}
@@ -414,12 +427,18 @@ public partial class Floodline{
   if(grab==null||floating)return;
   if((mouse-downAt).sqrMagnitude>(grab.Info.slot==Z.Back?144:25))dragging=true;
   if(release){
-   if(!dragging&&home&&!trading&&Arsenal.IsGun(grab.id)&&chosenLoot<0&&
+   if(!dragging&&RefitAccess&&Arsenal.IsGun(grab.id)&&chosenLoot<0&&
       (chosenBank>=0?bankRects[chosenBank].Contains(mouse):Under(mouse)==grab)&&pendingGun<0){
     pendingGun=grab.id;pendingItem=chosenBank>=0?null:grab;pendingUntil=Time.unscaledTime+.38f;
    }else pendingGun=-1;
    if(dragging){
     lastTap=null;
+    if(PartTarget() is Thing target){
+     int i=grab.id-61;
+     bool same=Arsenal.Mod(target.id,i/2)==i%2+1;
+     bool fitted=r.Refit(target.id,target,i/2,i%2+1,chosenBank<0?grab:null);
+     Unselect();Notice(fitted?Loadout.Book[61+i].name+" 장착 완료":same?"이미 장착한 부품입니다.":"지금은 장착할 수 없습니다.");return;
+    }
     if(chosenBank<0&&chosenLoot<0&&grab.qty>1&&!ToVault&&DropTarget(out var dz,out int dx,out int dy,out _)&&SplitCarried(dz,dx,dy))return;
     if(Wide&&(grab.Limit>1||chosenBank>=0&&Under(mouse)==null)&&
        (chosenBank>=0?!ToVault&&r.stash[chosenBank]>1&&(Under(mouse)==null||Under(mouse).id==grab.id):ToVault&&grab.qty>1&&(StockUnder()<0||StockUnder()==grab.id))){

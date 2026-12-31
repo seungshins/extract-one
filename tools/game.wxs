@@ -1,5 +1,5 @@
 <Wix xmlns="http://schemas.microsoft.com/wix/2006/wi">
- <Product Id="*" Name="Extract One - Floodline" Version="0.17.3" Language="1033" Manufacturer="Extract One" UpgradeCode="EC88B122-C404-4AA3-BC65-A1A9701EBB4C">
+ <Product Id="*" Name="Extract One - Floodline" Version="0.17.4" Language="1033" Manufacturer="Extract One" UpgradeCode="EC88B122-C404-4AA3-BC65-A1A9701EBB4C">
   <Package InstallerVersion="500" Compressed="yes" InstallScope="perUser" Platform="x64"/>
   <MajorUpgrade DowngradeErrorMessage="Newer version already installed."/>
   <MediaTemplate EmbedCab="yes"/>

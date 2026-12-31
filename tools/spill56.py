@@ -12,6 +12,13 @@ def release():
         u=(x*.5-a-(c-a)*v)/(b-a+(d-c-b+a)*v)
         part=(u>=0)&(u<=1)&(v>=0)&(v<=1)
         gates.append((j,a,b,c,d,top,height,u[part],v[part],part))
+    # Flow only inside the channels. Tower, concrete piers and rooftops stay fixed.
+    basin=np.clip((y-416)/115,0,1)
+    land=np.interp(np.arange(1280),[0,125,260,383,527,714,932,1062,1170,1279],
+                   [410,444,498,538,591,655,639,548,460,391]).astype('float32')
+    edge=np.clip((land-y)/19,0,1)
+    rng=np.random.default_rng(62)
+    noise=cv2.resize(rng.normal(size=(55,330)).astype('float32'),(1280,720),interpolation=cv2.INTER_CUBIC)
     for i in range(120):
         img=base.copy()
         foam=np.zeros_like(x)
@@ -24,17 +31,30 @@ def release():
             panel=base[(2*(top+height*np.minimum(1,q))).astype(int),src_x.astype(int)]
             panel[q>1]=[36,27,23]
             img[part]=panel
-            # Gravity accelerates the leading edge down to the spill basin.
+            # The first jet reaches the apron before spray spreads across the pool.
             h=y-468+lift*height*2
-            fall=np.maximum(h,0)/max(1,68+lift*height*2)
-            width=d-c
-            w=(x*.5-c+15*fall**2-(a-c)*lift)/(width+9*fall**2)
-            stream=np.clip(np.minimum(w,1-w)*12,0,1)*np.clip(h*.24,0,1)*np.clip((1-fall)*7,0,1)
-            impact=np.exp(-((x-(c+d-27))/(width*1.6))**2-((y-524)/24)**2)*ease((t-10)/16)
-            foam=np.maximum(foam,np.maximum(stream,impact)*ease(t/10))
-        # Keep rooftop silhouettes in front.
-        foam*=np.clip((y*.0+432+.47*x-y)/12,0,1)*np.clip((1020-.45*x-y)/14,0,1)
-        water=cv2.remap(flood,x+2*np.sin(.09*y-.4*i),y+5*np.sin(.04*x+.12*y-.94*i),cv2.INTER_LINEAR)
+            fall=np.clip(h/(69+lift*height*2),0,1)
+            front=468+1.35*max(0,t)**2
+            center=c+d+(a+b-c-d)*lift*(1-fall)-25*fall**2
+            spread=ease((t-6)/38)
+            radius=(d-c)+(9+23*spread)*fall**2
+            stream=np.clip((radius-np.abs(x-center)+noise*fall*3)/6,0,1)
+            stream*=np.clip(h/3,0,1)*np.clip((front-y+noise*4)/12,0,1)*np.clip((550-y)/36,0,1)
+            dist=np.sqrt(((x-c-d+25)*.74)**2+((y-517)*1.08)**2)
+            reach=4.8*max(0,t-6)
+            spray=np.clip((reach-dist+noise*6)/34,0,1)*np.clip((y-394+noise*7)/100,0,1)
+            foam=np.maximum(foam,np.maximum(stream*ease(t/6),spray))
+        foam*=edge
+        # Advect foam highlights downward with two staggered parcels, softening each reset.
+        water=np.zeros_like(flood,dtype='float32')
+        for shift in [0,.5]:
+            phase=(i/12+shift)%1
+            delta=phase-.5
+            dx=(20-6*noise)*delta
+            dy=(42+noise*3)*(1-basin)*delta+basin*delta*10
+            sample=cv2.remap(flood,x+dx,y-dy,cv2.INTER_LINEAR,borderMode=cv2.BORDER_REPLICATE)
+            water+=sample*(1-abs(delta)*2)
+        water=np.clip(water,0,255).astype('uint8')
         foam=foam.astype('float32')
         yield cv2.blendLinear(img,water,1-foam,foam)
 

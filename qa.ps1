@@ -3,7 +3,7 @@ if($CaptureQHD -and $Background){throw "Choose one QA mode"}
 $quiet=if($Background){"-batchmode -noaudio"}else{""}
 $ErrorActionPreference="Stop"
 Set-Location $PSScriptRoot
-$player=if(!$Release -and ($CaptureQHD -or $Background)){".deps\RaidQA\ExtractOne.exe"}else{"Build-v17p3\ExtractOne.exe"}
+$player=if(!$Release -and ($CaptureQHD -or $Background)){".deps\RaidQA\ExtractOne.exe"}else{"Build-v17p4\ExtractOne.exe"}
 function Invoke-RaidCheck([string]$logName,[string]$options){
  $p=Start-Process "$pwd\$player" -ArgumentList "$quiet -raidQA $options -logFile `"$pwd\$logName.log`"" -WindowStyle Hidden -PassThru
  if(!$p.WaitForExit(180000)){throw "QA timeout"}
@@ -20,7 +20,7 @@ foreach($scene in "forest","TollHall","EastStrip","DeepStrip","HighStrip","Sluic
 foreach($mode in 0..2){$required+="yard-threshold-$mode"}
 foreach($wing in 0..5){$required+="yard-room-$wing";$required+="yard-traverse-$wing"}
 foreach($zone in 1..5){$required+="yard-route-$zone";$required+="yard-next-$zone";$required+="yard-extract-$zone"}
-$required+=@("yard-projectile-wall","yard-bow","yard-fall","yard-field-grade","yard-in-flight","video-default","video-restore","yard-field-bag","yard-upgrades","yard-upgrade-hit","yard-center","yard-zoom-pick","yard-building","yard-wrong-slot","yard-drop","yard-detach")
+$required+=@("yard-projectile-wall","yard-bow","yard-fall","yard-field-grade","yard-in-flight","video-default","video-restore","yard-field-bag","yard-field-refit-open","yard-field-refit-fit","yard-field-direct","yard-kit-start","yard-kit-once","yard-kit-bandage","yard-kit-heal","yard-kit-spent","yard-kit-reset","yard-field-refit-clock","yard-loss-cause","yard-field-full-swap","yard-field-refit-return","yard-upgrades","yard-upgrade-hit","yard-center","yard-zoom-pick","yard-building","yard-wrong-slot","yard-drop","yard-detach")
 foreach($model in 0..5){$required+="yard-fire-$model"}
 foreach($district in 2..5){$required+="deep-route-$district"}
 if($CaptureQHD){

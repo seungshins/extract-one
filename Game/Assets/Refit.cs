@@ -14,15 +14,17 @@ public partial class Floodline {
  }
  void ChangeMod(int s,int n){
   int old=Arsenal.Mod(modGun,s);
-  if(!r.Refit(modGun,modItem,s,n)){modNote="보유 수량과 장착 상태를 확인하세요.";return;}
+  if(old==n){modNote="이미 장착한 부품입니다.";return;}
+  if(!r.CanEdit){modNote="현재 행동이 끝난 뒤 다시 시도하세요.";return;}
+  if(!r.Refit(modGun,modItem,s,n)){modNote=n==0?"가방에 분리할 부품을 놓을 공간이 없습니다.":"보유 수량과 장착 상태를 확인하세요.";return;}
   modGun+=(n-old)*(s==0?1:s==1?3:9);
-  modNote=n==0?"분리한 부품을 창고에 넣었습니다.":B.Book[Arsenal.Part(s,n)].name+" 장착 완료";
+  modNote=n==0?(r.AtCamp?"분리한 부품을 창고에 넣었습니다.":"분리한 부품을 가방에 넣었습니다."):B.Book[Arsenal.Part(s,n)].name+" 장착 완료";
  }
  void ModInput(bool down,bool up){
   if(down){
    for(int s=0;s<3;s++)if(Socket(s).Contains(mouse)){if(Arsenal.Mod(modGun,s)>0)ChangeMod(s,0);return;}
    for(int i=0;i<6;i++)if(Supply(i).Contains(mouse)){
-    if(r.Stocked(61+i))partDrag=i;else modNote="창고에 해당 부품이 없습니다.";
+    if(r.PartCount(61+i)>0){partDrag=i;modNote="";}else modNote=r.AtCamp?"보유하지 않은 부품입니다.":"전장에서는 소지한 부품만 장착할 수 있습니다.";
     return;
    }
   }
@@ -66,12 +68,12 @@ public partial class Floodline {
   string tip=modNote;
   for(int i=0;i<6;i++){
    Rect b=Supply(i);int id=61+i;
-   Badge(r.Stocked(id)?4:6,new Rect(b.x+29,b.y,81,81));
+   Badge(r.PartCount(id)>0?4:6,new Rect(b.x+29,b.y,81,81));
    DrawArt(B.Book[id].picture,new Rect(b.x+37,b.y+10,65,61));
-   Text(b.x,b.y+78,b.width,B.Book[id].name+" ×"+r.stash[id],15,r.Stocked(id)?ivory:silver);
-   if(candidate==i)tip=Arsenal.effects[i];
+   Text(b.x,b.y+78,b.width,B.Book[id].name+" ×"+r.PartCount(id),15,r.PartCount(id)>0?ivory:silver);
+   if(candidate==i&&modNote=="")tip=Arsenal.effects[i];
   }
-  Text(161,612,958,tip==""?"아래 창고 파츠 클릭 또는 위 슬롯에 끌어 장착    ·    장착한 파츠 클릭 시 분리":tip,16,gold);
+  Text(161,612,958,tip==""?"아래 파츠 클릭 또는 위 슬롯에 끌어 장착    ·    장착한 파츠 클릭 시 분리":tip,16,gold);
   if(partDrag>=0)DrawArt(B.Book[61+partDrag].picture,new Rect(mouse.x-55,mouse.y-35,110,70));
  }
 }
