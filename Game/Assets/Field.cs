@@ -128,7 +128,7 @@ public partial class Floodline{
   if(r.district>0){
    float gx=Raid.Exit-r.cam;
    Pic("EvacGate",gx-92,Ground-205,184,211);
-   if(!r.plant){Pic("Shelters",2250-r.cam,Ground-109,120,120,3,2,5);Box(2284-r.cam,Ground-79,26,12,r.CanCheck?gold:jade);}
+   if(!r.plant&&r.district>0&&!r.inspected&&!r.Completed(r.district)){Pic("Shelters",2250-r.cam,Ground-109,120,120,3,2,5);Box(2284-r.cam,Ground-79,26,12,r.CanCheck?gold:jade);}
   }else Pic("Ruins3",Raid.Exit-r.cam-111,Ground-209,245,214);
   if(!r.plant&&r.district==0)Pic("Grove1",2145-r.cam,Ground-77,170,84,1,1,0,true);
   if(!r.plant&&r.district==0)Pic("Ruins1",2248-r.cam,Ground-126,141,130,1,1,0,false,new Color(.68f,.76f,.65f));

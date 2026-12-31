@@ -3,8 +3,8 @@ public sealed partial class Raid {
  public int dollars,tokens,copper,coil;
  public bool inspected,report,powered;
  public float inspection;
- public bool CanCheck=>!plant&&state==State.Clear&&Mathf.Abs(x-2310)<81&&!inspected&&(district==0?!report:!Completed(district));
- public bool CanPower=>AtCamp&&CanEdit&&!powered&&report&&tokens>=3&&copper==2&&coil==1;
+ public bool CanCheck=>!plant&&state==State.Clear&&Mathf.Abs(x-2310)<81&&!inspected&&district>0&&!Completed(district);
+ public bool CanPower=>AtCamp&&CanEdit&&!powered&&tokens>=3&&copper==2&&coil==1;
  public bool Need(int id)=>id==0?copper<2:id==2&&coil<1;
  public bool Stocked(int id)=>id>=0&&id<stash.Length&&stash[id]>0;
  static readonly string[] events={"dollars","tokens","copper","coil","report","generator","pouch","injured","rescued","loss","departed","coins","implant","training","xp","minerOff","jobs","freeCareUsed","retryGuide"};
@@ -71,7 +71,7 @@ public sealed partial class Raid {
   if(id==0)copper++;else coil++;
   SaveBank();return true;
  }
- public int Cost(int id)=>(id<13||id>15)&&id!=Arsenal.Serum?0:Mathf.CeilToInt(Loadout.Book[id].price*(powered?1.10f:1.35f));
+ public int Cost(int id)=>Arsenal.Basic(id)?5:(id<13||id>15)&&id!=Arsenal.Serum?0:Mathf.CeilToInt(Loadout.Book[id].price*(powered?1.10f:1.35f));
  public bool Buy(int id,int count=1){
   int cost=Cost(id);if(!AtCamp||!CanEdit||cost==0||count<1||count>dollars/cost)return false;
   dollars-=cost*count;stash[id]+=count;total+=Loadout.Book[id].price*count;SaveBank();return true;

@@ -112,6 +112,7 @@ public partial class Floodline{
   float z=enemy?r.y:0;
   float scale=enemy?(r.CoreBoss?1.44f:r.Captain?1.13f:1.06f):1;
   root=old*Matrix4x4.TRS(new Vector3(px,Ground-z),Quaternion.Euler(0,0,-sign*drop*84),new Vector3(sign*scale,scale,1));
+  if(!enemy&&inspectGrip)root=old*Matrix4x4.TRS(new Vector3(565,740),Quaternion.identity,new Vector3(sign*4,4,1));
   float stride=enemy?r.enemyStride:r.stride;
   float pace=enemy?r.enemyPace:r.pace;
   float run=enemy?(r.state==State.Chase?1:0):r.run;
@@ -191,7 +192,7 @@ public partial class Floodline{
    Pic("Kit1",-23,-31,46,62);
   }
   // Left shoulder follows the opposite heel. Wrist lags the shoulder during weight transfer.
-  bool farLeft=!enemy&&sign>0;
+  bool farLeft=!enemy&&sign>0&&r.weapon<0;
   float gait=enemy?0:pace*(1-guard)*(1-hurt)*(1-dodge)*(1-extend);
   float cycle=phase+(farLeft?PI:0);
   float twist=Cos(cycle-.12f)*gait;
@@ -207,7 +208,7 @@ public partial class Floodline{
    if(enemy?r.district==0:HelmStyle<3&&SuitStyle<4)Scarf(shoulder,pace,cut);
    Piece(0,shoulder-new V(0,gait*bob*1.5f)+up*21+new V(4,0),enemy?39:34,41,lean*.42f-5);
   }
-  V support=V.zero;
+  V support=V.zero,supportJoint=V.zero;
   void FreeArm(){
    float drive=-Cos(cycle-.28f);
    V wrist=right+new V(16,41);
@@ -224,6 +225,7 @@ public partial class Floodline{
    if(great)wrist=support;
    if(dagger)wrist=V.Lerp(wrist,right+new V(23,11),guard);
    V joint=Joint(right,wrist,29,1);
+   supportJoint=joint;
    float shade=farLeft?1:.68f;
    Bone(4,right,joint,21,shade);Bone(5,joint,wrist,17,shade);
    if(!great)Piece(6,wrist,16,14,Atan2(wrist.y-joint.y,wrist.x-joint.x)*Rad2Deg,shade);
@@ -272,11 +274,11 @@ public partial class Floodline{
   if(enemy&&r.bossBrace){hand=shoulder+new V(37,19);angle=15;}
   if(enemy&&r.backstep>0){hand=shoulder+new V(35,9);angle=41;}
   V blade=new V(Sin(angle*Deg2Rad),-Cos(angle*Deg2Rad));
-  support=hand-blade*20;
+  support=hand-blade*16;
   if(!farLeft){FreeArm();Torso();}
   V elbow=Joint(left,hand,30,1);
   Bone(4,left,elbow,22,farLeft?.84f:1);Bone(5,elbow,V.LerpUnclamped(elbow,hand,1.07f),19,1);
-  if(!enemy&&r.weapon>=0)Bone(5,V.Lerp(hand,elbow,.38f),hand,16,1);
+
   if(!enemy)Trim(left,lean,true);else if(r.district==0)Piece(7,left,30,30,lean);
   if(!enemy&&r.weapon>=0&&swing>=0){
    float reach=BladeLength(r.weapon);
@@ -317,9 +319,9 @@ public partial class Floodline{
   }
   float wristAngle=Atan2(hand.y-elbow.y,hand.x-elbow.x)*Rad2Deg;
   if(enemy||r.weapon<0)Piece(6,hand,18,16,enemy?angle:wristAngle);
-  else Grip(hand,angle,false);
+  else Grip(hand,elbow,angle,false);
   if(farLeft){Torso();FreeArm();}
-  if(great)Grip(support,angle,true);
+  if(great)Grip(support,supportJoint,angle,true);
   if(wind&&r.lit){
    V tip=hand+blade*115;
    float pulse=Clamp01(r.t/r.Timing);

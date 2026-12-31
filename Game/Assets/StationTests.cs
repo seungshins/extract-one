@@ -52,10 +52,16 @@ public partial class Floodline{
  IEnumerator StationTests(){
   void Check(string label,bool ok)=>Debug.Log("CHECK "+label+" "+(ok?"PASS":"FAIL"));
   void Step(int count){for(int i=0;i<count;i++)r.Tick(.016f,new Raid.Keys());}
-  ResetRun();r.state=Raid.State.Clear;r.index=3;r.x=2300;
+  ResetRun();r.district=1;r.state=Raid.State.Clear;r.index=3;r.x=2300;
   r.Tick(.016f,new Raid.Keys{search=true});Step(40);r.Tick(.016f,new Raid.Keys{dir=-1});
   Check("switch-cancel",!r.inspected&&r.inspection==0);
-  r.Tick(.016f,new Raid.Keys{search=true});Step(108);
+  ResetRun();r.index=2;r.state=Raid.State.Down;r.t=0;Step(1);
+  Check("record-auto",r.inspected&&!r.CanCheck);
+  var repeat=new Raid(0){report=true,index=2,state=Raid.State.Down};
+  repeat.Tick(.016f,default);
+  Check("record-once",!repeat.inspected&&!repeat.CanCheck);
+  var early=new Raid(0){tokens=3,copper=2,coil=1};
+  Check("generator-no-report",!early.report&&early.RestorePower()&&early.tokens==0);
   Check("switch-no-credit-yet",r.inspected&&!r.report&&r.tokens==0);
   r.x=2500;r.ChooseRoad(3);Step(220);
   Check("switch-paid",r.won&&r.tokens==3&&r.tokenGain==3&&r.dollarGain==0&&r.report);

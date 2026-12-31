@@ -98,7 +98,7 @@ public partial class Floodline {
  string NodeStatus(int id){
   if(r.Built(id))return "가동 중";
   if(r.CanInstall(id))return "설치 가능";
-  if(id==1)return !r.report?"조사 필요":r.copper<2||r.coil<1?"납품 필요":"토큰 부족";
+  if(id==1)return r.copper<2||r.coil<1?"납품 필요":"토큰 부족";
   if(!r.Ready(id))return "선행 필요";
   if(id%6==0&&!r.Completed(id/6-1))return "임무 필요";
   var p=Raid.Plans[id];
@@ -231,7 +231,7 @@ public partial class Floodline {
   else Caption(826,236,245,Raid.Wings[wingId]+"    "+level+" / 6",14,silver);
   Box(826,275,385,1,seam);
   if(id==1){
-   Caption(826,300,390,"침수림 차단기 조사 후 반출",17,ivory);
+   Caption(826,300,390,"발전기 복구에 필요한 물자",17,ivory);
    Caption(826,355,390,"구리선 2개   ·   코일 1개   ·   3 토큰",16,silver);
    Caption(826,398,390,"부족    구리선 "+Mathf.Max(0,2-r.copper-r.stash[0])+"    코일 "+Mathf.Max(0,1-r.coil-r.stash[2]),16,amber);
    Control(BuildButton,built?"위치 변경":"발전기 관리",1);return;

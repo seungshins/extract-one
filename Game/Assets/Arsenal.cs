@@ -5,9 +5,11 @@ using Z=Loadout.Zone;
 using static UnityEngine.Mathf;
 
 public static class Arsenal {
+ public const int BasicKnife=477,BasicSaber=478;
+ public static bool Basic(int id)=>id==BasicKnife||id==BasicSaber;
  public const int Base=67,BladeStart=391,Serum=415,Smoke=422,Revolver=423;
  public static readonly int[] blades={11,12,20,21,22,26,27,28,29,30,31,32};
- public static int Original(int id)=>id<BladeStart||id>=Serum?id:blades[(id-BladeStart)/2];
+ public static int Original(int id)=>id==BasicKnife?12:id==BasicSaber?20:id<BladeStart||id>=Serum?id:blades[(id-BladeStart)/2];
  public static int Attachment(int id)=>id<BladeStart||id>=Serum?0:1+(id-BladeStart)%2;
  public static bool IsGun(int id)=>id>=Base&&id<BladeStart||id>=Revolver&&id<Revolver+54;
  public static readonly string[] names={"연장 총열","경량 총열","반사 조준기","망원 조준기","경량 견착대","완충 견착대","경비 카빈","돌격소총","순찰 권총","사냥 소총","레이저 소총","상아 석궁","황동 리볼버","연막탄"};
@@ -35,7 +37,7 @@ public static class Arsenal {
  public static float Spread(int id,bool moving,bool scope)=>(Model(id)==3?(moving?1.65f:.32f):Model(id)==4?.55f:1)*((moving?4.6f:1.35f)*(scope?.43f:1))*(Mod(id,1)==1?.65f:Mod(id,1)==2&&scope?.23f:1);
  public static B.Spec[] Extend(B.Spec[] legacy){
   if(legacy.Length!=61)throw new Exception("Check saved inventory IDs");
-  Array.Resize(ref legacy,Revolver+54);
+  Array.Resize(ref legacy,BasicSaber+1);
   for(int i=0;i<6;i++)legacy[61+i]=new B.Spec(names[i],"Mod"+i,i<2?2:1,1,prices[i],"총기 파츠",effects[i]);
   for(int id=Base;id<legacy.Length;id++){
    if(!IsGun(id))continue;
@@ -51,6 +53,8 @@ public static class Arsenal {
    var b=legacy[blades[i]];
    legacy[BladeStart+2*i+j]=new B.Spec(b.name+(j==0?" · 강화날":" · 경량 손잡이"),b.picture,b.w,b.h,b.price+legacy[j==0?16:0].price,b.type,j==0?"강화날   공격 +7 · 회피 비용 +3":"경량 손잡이   회피 비용 −5 · 공격 −2",Z.Weapon,b.Rank);
   }
+  legacy[BasicKnife]=new B.Spec("보급 단검","Blade0",2,1,1,"단검","공격 34 · 리치 148 · 개조 불가",Z.Weapon);
+  legacy[BasicSaber]=new B.Spec("보급 군도","Grade0",2,1,1,"군도","공격 40 · 리치 166 · 개조 불가",Z.Weapon);
   return legacy;
  }
 }
@@ -74,7 +78,7 @@ public sealed partial class Raid {
  public int BladePart=>Arsenal.Attachment(gear.Worn(Z.Weapon));
  public bool FitBlade(int part){
   var a=gear.At(Z.Weapon);
-  if(!AtCamp||!CanEdit||!Built(3)||a==null||a.issued||part<0||part>2||part==BladePart)return false;
+  if(!AtCamp||!CanEdit||!Built(3)||a==null||a.issued||Arsenal.Basic(a.id)||part<0||part>2||part==BladePart)return false;
   int basis=System.Array.IndexOf(Arsenal.blades,weapon);
   int material=part==1?16:0;
   if(basis<0||part>0&&!Stocked(material))return false;

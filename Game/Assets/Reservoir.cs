@@ -184,7 +184,7 @@ public sealed partial class Raid {
   }
  }
  public void EnterYard(){
-  headFlash=reload=mist=dragShot=0;loading=null;passDelay=0;YardLayout();shots.Clear();contacts.Clear();lockTime=salvo=blast=heat=0;signalOff=venting=false;
+  headFlash=reload=mist=dragShot=focusAmount=0;loading=null;passDelay=0;YardLayout();shots.Clear();contacts.Clear();lockTime=salvo=blast=heat=0;signalOff=venting=false;
   outdoor=true;deployed=true;entry=.55f;foot=new V(145,460);aim=V.right;velocity=evac=crossing=buffer=swing=guard=step=0;
   caches.Clear();sites.Clear();Cancel();watchers=new[]{new Watch(683,339),new Watch(1150,548),new Watch(1620,416),new Watch(2410,423),new Watch(3180,482),new Watch(4050,385),new Watch(4650,535),new Watch(5330,478)};
   if(district>0){
@@ -373,7 +373,16 @@ public sealed partial class Raid {
   if(GunId>=0&&(Ammo==0||k.reload&&!k.bag&&CanEdit))ReloadGun();
   if(k.smoke&&!k.bag)DeploySmoke(gear.Find(Arsenal.Smoke),gear);
  }
- void Shoot(bool focus,float overrun){
+ public float focusAmount;
+ public float AimCone{
+  get{
+   bool moving=move.sqrMagnitude>0;
+   float hip=ShotSpread(GunId,moving,false)*(moving?1.12f:1.7f)+bloom;
+   float steady=ShotSpread(GunId,moving,true)+bloom*.38f;
+   return Lerp(hip,steady,focusAmount);
+  }
+ }
+ void Shoot(float overrun){
   int id=GunId;if(cd>0||aim.sqrMagnitude<.1f)return;
   if(reload>0)return;
   if(id>=0){
@@ -384,7 +393,7 @@ public sealed partial class Raid {
    if(a.loaded==0)ReloadGun();
   }
   rounds++;cd=ShotCycle(id)-overrun;shine=.105f;
-  float spread=ShotSpread(id,move.sqrMagnitude>0,focus)+bloom*(focus?.52f:1);
+  float spread=AimCone;
   float rad=Sin(rounds*74.21f+time*17)*spread*Deg2Rad;
   V dir=new V(aim.x*Cos(rad)-aim.y*Sin(rad),aim.x*Sin(rad)+aim.y*Cos(rad));
   bloom=Min(7,bloom+ShotKick(id)*1.7f);origin=trace=foot;
@@ -549,7 +558,10 @@ public sealed partial class Raid {
   // Carry only the fraction of this frame left after the shot timer expired.
   float overrun=cd>0&&reload<=0?Max(0,dt-cd):0;
   CycleGun(dt,k);
+  bool steady=k.block&&!k.bag&&active==null&&reload<=0&&step<=0&&!k.evade&&hit<=0&&!Creek;
+  focusAmount=MoveTowards(focusAmount,steady?1:0,dt/(steady?.18f:.09f));
   entry-=dt;cd-=dt;shine-=dt;bloom=Max(0,bloom-dt*4);headFlash-=dt;markHit-=dt;buffer=0;
+  V screenTarget=YardScreen(k.cursor);
   if(k.cursor.sqrMagnitude>0)aim=(k.cursor-foot+V.up*(SightHeight+17)).normalized;
   V input=V.ClampMagnitude(new V(k.dir,k.vertical),1);
   if(input.sqrMagnitude>0){k.dir=1;Cancel();}
@@ -562,6 +574,7 @@ public sealed partial class Raid {
   move=hit>0?V.zero:step>0?dash*495:input*(sprint?269:k.block?110:181)*Arsenal.Mobility(GunId);
   if(step<=0)move*=Creek?.72f:(1-.52f*dragShot)*(reload>0?.79f:1);
   V old=foot;foot=WalkRoute(move*dt);travel+=V.Distance(old,foot);
+  if(k.cursor.sqrMagnitude>0)aim=(YardWorld(screenTarget)-foot+V.up*(SightHeight+17)).normalized;
   if(GunId<0){
    float walked=V.Distance(old,foot);
    if(Abs(move.x)>1)face=move.x>0?1:-1;
@@ -582,7 +595,7 @@ public sealed partial class Raid {
    }
    else if((k.search||input.x>0&&!k.attack&&V.Distance(foot,plantDoor)<56)&&k.target==null&&V.Distance(foot,plantDoor)<82&&active==null&&CanEdit){FromOutside();return;}
    else if(k.search){active=k.target??YardCache(foot);if(active!=null){left=wait=SearchSeconds(active);Sound(active.opened?"itemTurn":"pocketOpen",active.opened?.16f:.34f);}}
-   else if(k.attack&&!Creek&&active==null)Shoot(k.block,overrun);
+   else if(k.attack&&!Creek&&active==null)Shoot(overrun);
   }
   if(active!=null&&left>0){left=Max(0,left-dt);if(left==0){active.opened=true;Sound("itemClink",.19f);}}
   Fly(dt);if(hp<=0)return;

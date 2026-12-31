@@ -3,13 +3,13 @@ using static UnityEngine.Mathf;
 using B=Loadout;
 using T=Loadout.Thing;
 public partial class Floodline{
- static readonly int[] supplies={14,13,15,Arsenal.Serum};
+ static readonly int[] supplies={14,13,15,Arsenal.Serum,Arsenal.BasicKnife,Arsenal.BasicSaber};
  int side,lot,amount=1,receipt=-1;
  bool salePending;
  float tradeLock;
  bool Selling=>trading&&side==1;
  Rect TradeTab(int i)=>i==0?StationTab:PlanTab;
- Rect TradeSlot(int n)=>new Rect(445+n*100,211,96,137);
+ Rect TradeSlot(int n)=>new Rect(445+n%4*100,177+n/4*149,96,108);
  Rect Pay=>Selling?new Rect(1036,580,177,53):new Rect(894,557,305,60);
  Rect Quantity(int sign)=>Selling?new Rect(sign<0?866:967,590,42,37):new Rect(sign<0?895:1142,453,55,44);
  Rect Collect=>new Rect(449,556,374,55);
@@ -22,7 +22,9 @@ public partial class Floodline{
   if(Selling){CounterClick();return;}
   for(int j=0;j<supplies.Length;j++)if(TradeSlot(j).Contains(mouse)){lot=j;amount=1;alertUntil=0;return;}
   if(receipt>=0&&Collect.Contains(mouse)){
-   if(r.Withdraw(receipt)){Notice("가방에 넣었습니다.   ·   휴대 "+r.gear.Count(receipt)+"개");if(!r.Stocked(receipt))receipt=-1;}
+   if(Arsenal.Basic(receipt)&&r.weapon<0&&r.Withdraw(receipt,B.Zone.Weapon)){
+    Notice("장착 완료   ·   "+B.Book[receipt].name);if(!r.Stocked(receipt))receipt=-1;
+   }else if(r.Withdraw(receipt)){Notice("가방에 넣었습니다.   ·   휴대 "+r.gear.Count(receipt)+"개");if(!r.Stocked(receipt))receipt=-1;}
    else Notice("가방에 자리가 없어 창고에 보관했습니다.");return;
   }
   if(Adjust(99)||!Pay.Contains(mouse)||Time.unscaledTime<tradeLock)return;
@@ -103,7 +105,7 @@ public partial class Floodline{
    Text(b.x-3,b.yMax+4,b.width+6,B.Book[key].name,14,paper);
    if(j==lot||b.Contains(mouse))Rim(Inset(b,2),j==lot?gold:ivory,2);
   }
-  if(receipt>=0){Emblem(11,448,415,50);Caption(510,427,320,B.Book[receipt].name+"   창고 "+r.stash[receipt]+"개",16,paper);Control(Collect,"가방에 넣기   ·   1개",2);}
+  if(receipt>=0){Emblem(11,448,481,50);Caption(510,493,320,B.Book[receipt].name+"   창고 "+r.stash[receipt]+"개",16,paper);Control(Collect,Arsenal.Basic(receipt)&&r.weapon<0?"바로 장착":"가방에 넣기   ·   1개",2);}
   int id=supplies[lot];var info=B.Book[id];int price=amount*r.Cost(id);
   DrawArt(info.picture,new Rect(918,144,251,128));
   Text(875,286,340,info.name,23,paper);Text(870,332,350,info.detail,15,silver);

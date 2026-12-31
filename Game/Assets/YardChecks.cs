@@ -43,6 +43,7 @@ public partial class Floodline {
   Raid.EraseTest(key);r=prior;home=priorHome;
  }
  IEnumerator YardChecks(){
+  Study70();
   yield return Retry69(false);
   foreach(int hz in new[]{30,60,120}){
    for(int m=0;m<7;m++){

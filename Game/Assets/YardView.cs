@@ -59,9 +59,15 @@ public partial class Floodline {
 
   void Head()=>Piece(0,shoulder+new V(5,-21),44,47,angle*.32f,pain>0?.45f:1);
   if(dir.y>=0)Head();
+  V rear=V.zero,front=V.zero,rearElbow=V.zero,frontElbow=V.zero;
+  V under=new V(-face*dir.y,face*dir.x);
+  bool pistol=model==2||model==6;
   for(int i=0;i<2;i++){
    V a=shoulder+new V(i==0?8:-11,0);
-   V hand=ToRig(joint-p+dir*(i==0?22:6)+new V(0,3));
+   // Weapon-local contact points turn with the stock, including left-facing shots.
+   float along=i==0?(pistol?11:model==5?20:model<0?19:25):(pistol?7:model<0?-7:5);
+   float below=i==0?(pistol?9:5):(model<0?0:model==5?5:7);
+   V hand=ToRig(joint-p+dir*along+under*below);
    if(i==0&&hold>0){
     V socket=ToRig(joint-p+dir*(model==2||model==6?11:17));
     V belt=hip+new V(9,4);
@@ -79,14 +85,18 @@ public partial class Floodline {
     int frame=model switch{3=>1,6=>1,4=>2,_=>0};
     Pic("ReloadKit",-6,-18,12,23,3,1,frame,false,new Color(1,1,1,hold));
    }
-   Piece(6,hand,18,16);
+   if(i==0){front=hand;frontElbow=elbow;}
+   else{rear=hand;rearElbow=elbow;}
   }
   if(player)Trim(shoulder+new V(-8,2),angle*.18f,true);
   GUI.matrix=old*Matrix4x4.TRS(joint,Quaternion.Euler(0,0,angle*face),new Vector3(face,1,1));
   if(gunId<0){
    Pic("FieldBow",-14,-40,75,80,1,1,0,false,new Color(1.3f,1.1f,.88f));
-  }else if(Arsenal.Model(gunId)==5)GunArt("Gun"+gunId,new Rect(-9,-23,46,46),false,1,false);
-  else GunArt("Gun"+gunId,new Rect(-14,-8,61,20),false,1,false);
+  }else if(Arsenal.Model(gunId)==5)GunArt("Gun"+gunId,new Rect(-9,-26,46,46),false,1,false);
+  else GunArt("Gun"+gunId,new Rect(-14,-10,61,20),false,1,false);
+  // The receiver sits behind the knuckles. The support hand follows the reload IK.
+  Grip(front,frontElbow,angle+Lerp(model<0?0:pistol?20:72,0,hold),true,.82f);
+  Grip(rear,rearElbow,angle+(model<0?0:12),false,.86f);
   if(dir.y<0)Head();
   GUI.matrix=old;
   if(flash>0&&gunId>=0&&Arsenal.Model(gunId)!=5){
@@ -310,10 +320,12 @@ public partial class Floodline {
   if(r.confirm>0)Bar(552,645,176,6,r.confirm/(r.rescueCall?1.5f:2),gold);
   if(r.usingItem!=null)Hint(r.usingItem.Info.name+" "+r.useTime.ToString("0.0"),640,142,216);
   V m=reelAim??CursorInField(Input.mousePosition,Screen.width,Screen.height);
-  float gap=6+r.bloom*2+(Held(20)?0:4);
+  V muzzle=r.YardScreen(r.foot-V.up*(Raid.SightHeight+17));
+  float gap=Max(4,V.Distance(muzzle,m)*Tan(r.AimCone*Deg2Rad));
+  Color sight=Color.Lerp(ivory,jade,r.focusAmount);
   for(int i=0;i<4;i++){
    float a=i*PI/2+(r.markHit>0?.785f:0);V d=new V(Cos(a),Sin(a));
-   Streak(m+d*gap,m+d*(gap+10),4,night);Streak(m+d*gap,m+d*(gap+10),2,r.headFlash>0?new Color(1,.27f,.14f):r.markHit>0?amber:ivory);
+   Streak(m+d*gap,m+d*(gap+10),4,night);Streak(m+d*gap,m+d*(gap+10),2,r.headFlash>0?new Color(1,.27f,.14f):r.markHit>0?amber:sight);
   }
   if(r.entry>0)Box(0,0,1280,720,new Color(0,0,0,r.entry*1.8f));
   GUI.matrix=basis*Matrix4x4.TRS(new V(640,360)*(1-uiScale),Quaternion.identity,Vector3.one*uiScale);

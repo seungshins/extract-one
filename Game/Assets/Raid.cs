@@ -157,6 +157,7 @@ public sealed partial class Raid {
   called=false;
   if(quiet)passes++;else {kills++; Drop(foe);}
   if(hunter)hunter=false;else index++;life=MaxLife;flinch=turn=0;follow=false;enemyPace=0;y=0;hidden=false;
+  if(index==3&&!plant&&district==0&&!report&&!powered)inspected=true;
   To(index==3?State.Clear:State.Waiting,0);
  }
  int Encounter=> (roll*17+route*23+index*31+district*7+(plant?41:0))%100;

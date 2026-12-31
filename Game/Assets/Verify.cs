@@ -2,7 +2,53 @@ using UnityEngine;
 using System.Collections;
 using State=Raid.State;
 public partial class Floodline{
+ bool inspectGrip;
  IEnumerator Test(){
+  if(show&&System.Array.IndexOf(System.Environment.GetCommandLineArgs(),"-resize70")>=0){
+   home=true;r=new Raid(0);r.Load(false);Visit(0);lot=4;
+   yield return new WaitForSecondsRealtime(1.5f);
+   int index=7100;
+   foreach(var sz in new[]{new Vector2Int(1280,720),new Vector2Int(1600,900),new Vector2Int(1280,720)}){
+    if(sz.x!=Screen.width||sz.y!=Screen.height)ApplyScreen(sz,false);
+    yield return new WaitForSecondsRealtime(1.2f);
+    Debug.Log($"RESIZE70 {Screen.width}x{Screen.height}");
+    if(Screen.width!=sz.x||Screen.height!=sz.y)Debug.LogError("CHECK window-size FAIL");
+    yield return Shot(index++);
+   }
+   Application.Quit(0);yield break;
+  }
+  if(show&&System.Array.IndexOf(System.Environment.GetCommandLineArgs(),"-arm70")>=0){
+   home=false;inspectGrip=true;int frame=7000;
+   foreach(int weapon in new[]{12,11,30,26}){
+    r=new Raid(0);r.gear.Receive(weapon,false,Loadout.Zone.Weapon);
+    foreach(float swing in new[]{0f,.32f,.26f,.13f}){
+     r.swing=swing;r.link=swing>0?.5f:0;yield return Shot(frame++);
+    }
+   }
+   inspectGrip=false;
+   foreach(int model in new[]{5,1,2,6,3,4,0,-1}){
+    r=new Raid(0);r.EnterYard();r.entry=0;r.foot=new Vector2(900,505);
+    if(model>=0)r.gear.Receive(Arsenal.Gun(model),false,Loadout.Zone.Rifle);
+    reelAim=new Vector2(1090,520);
+    for(int i=0;i<14;i++)r.Tick(1f/60,new Raid.Keys{cursor=r.YardWorld(reelAim.Value)});
+    yield return Shot(frame++);
+    for(int i=0;i<14;i++)r.Tick(1f/60,new Raid.Keys{block=true,cursor=r.YardWorld(reelAim.Value)});
+    yield return Shot(frame++);
+    if(model>=0){
+     r.Tick(1f/60,new Raid.Keys{attack=true,cursor=r.YardWorld(reelAim.Value)});
+     r.Tick(1f/60,new Raid.Keys{reload=true});
+     for(int i=0;i<r.ReloadTime*22;i++)r.Tick(1f/60,default);
+     yield return Shot(frame++);
+    }
+   }
+   reelAim=null;home=true;r=new Raid(0);r.Load(false);
+   yield return Shot(7039);
+   r.dollars=5;Visit(0);lot=4;yield return Shot(7040);
+   Application.Quit(0);yield break;
+  }
+  if(System.Array.IndexOf(System.Environment.GetCommandLineArgs(),"-review70")>=0){
+   Study70();Application.Quit(0);yield break;
+  }
   if(show)yield return new WaitForSecondsRealtime(.46f);
   if(show&&System.Array.IndexOf(System.Environment.GetCommandLineArgs(),"-retry69")>=0){
    yield return Retry69(true);Application.Quit(0);yield break;

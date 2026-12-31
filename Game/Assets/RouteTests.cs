@@ -41,9 +41,7 @@ public partial class Floodline {
     if(walk.active!=null)Tick(new Raid.Keys{search=true});
    }
    Must(walk.gear.Capacity==28&&walk.gear.Valid(),"larger pack");
-   Walk(2310);Tick(new Raid.Keys{search=true});
-   for(int i=0;i<2*hz;i++)Tick();
-   Must(walk.inspected,"inspect");
+   Walk(2310);Must(walk.inspected&&!walk.CanCheck,"automatic record");
    Walk(2500);if(seed<6)walk.ChooseRoad(3);
    if(seed>=6){
     int value=walk.cash;float hp=walk.hp;

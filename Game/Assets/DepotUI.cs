@@ -11,7 +11,7 @@ public partial class Floodline {
   if(!r.AtCamp||results)return;
   if(!trading&&StartPower.Contains(mouse)){
    if(r.CanInstall(1))StartPlacement(1);
-   else Notice("차단기 조사 후 반출하고 부품과 토큰을 준비하세요.");
+   else Notice("구리선 2개와 코일 1개를 납품하고 3토큰을 준비하세요.");
   }
   for(int i=0;i<2&&!trading;i++)if(Delivery(i).Contains(mouse)){
    int id=i==0?0:2;
@@ -27,8 +27,8 @@ public partial class Floodline {
   Surface(new Rect(69,140,203,45),2);Label(69,147,203,r.powered?"전력 공급":"비상 전원",17,night);
   Caption(882,125,330,"폐역 발전기",25,ivory);
   Signal(5,new Rect(876,166,331,18));
-  Caption(882,196,303,"수문 차단기 조사",16,silver);
-  Caption(1030,196,160,r.report?"보고 완료":r.inspected&&r.district==0?"귀환 필요":"미조사",16,r.report?jade:gold,TextAnchor.MiddleRight);
+  Caption(882,196,303,"가동 준비",16,silver);
+  Caption(1030,196,160,r.powered?"가동 중":r.copper<2||r.coil<1?"납품 필요":r.tokens<3?"토큰 부족":"설치 가능",16,r.powered||r.CanPower?jade:gold,TextAnchor.MiddleRight);
   for(int i=0;i<2;i++){
    int id=i==0?0:2;Rect b=Delivery(i);
    Item(id,878,b.y-13,65);
@@ -39,8 +39,8 @@ public partial class Floodline {
   Emblem(8,884,429,34);
   Caption(928,429,273,r.powered?"가동 중   ·   보급품 할인 적용":"복구 비용    3 토큰",17,amber);
   Plate(StartPower,r.powered?"위치 변경":"발전기 설치",r.CanInstall(1));
-  Caption(883,565,350,!r.AtCamp?"입구에서 시설을 관리할 수 있습니다.":r.powered?"작업대에서 시설을 확장하세요.":r.report?"부품을 납품해 전력을 복구하세요.":"침수림 수문 옆 차단기를 조사하세요.",15,ivory);
-  Caption(883,599,350,r.report?"납품한 재료는 사망해도 유지됩니다.":"기록을 반출하면 3토큰을 받습니다.",15,silver);
+  Caption(883,565,350,!r.AtCamp?"입구에서 시설을 관리할 수 있습니다.":r.powered?"작업대에서 시설을 확장하세요.":"부품을 납품해 전력을 복구하세요.",15,ivory);
+  Caption(883,599,350,r.report||r.powered?"납품한 재료는 사망해도 유지됩니다.":"침수림 첫 복도 통과 후 반출하면 3토큰",15,silver);
   Control(Bench,"시설 관리    "+r.BuildCount+" / 36",1);
  }
  Rect Bench=>new Rect(277,558,315,57);

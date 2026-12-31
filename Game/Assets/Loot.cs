@@ -161,6 +161,7 @@ public sealed partial class Raid {
  }
  public bool Recover(bool paid){
   if(!AtCamp||!injured||hp<=0||paid&&dollars<Fee)return false;
+  if(paid&&retryGuide&&FreeCare>0&&!WarnUnarmed)dollars=Max(dollars,5);
   if(paid){dollars-=Fee;if(FreeCare>0)freeCareUsed++;}
   hp=paid?100:30;injured=false;rescued=lost=0;SaveHome();return true;
  }

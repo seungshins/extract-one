@@ -341,6 +341,8 @@ public partial class Floodline{
   Surface(new Rect(385,466,510,184),0,16);
   Text(385,481,510,"보유  $ "+r.dollars.ToString("N0")+(r.FreeCare>0?"    ·    무료 완전 치료 "+r.FreeCare+"회 남음":r.Built(4)?"    ·    의무실 25% 할인":""),18,gold);
   Text(385,526,510,r.retryGuide&&r.FreeCare>0?"맨손으로도 검끝이 빛날 때 "+Key(20)+" 패링 후 "+Key(4)+" 반격":r.dollars<r.Fee?"치료비가 부족합니다. 무료 응급 처치를 받으세요.":"완전 치료  100 HP      /      응급 처치  30 HP",16,paper);
+  if(r.retryGuide&&r.FreeCare>0&&!r.WarnUnarmed)
+   Hint(r.dollars<5?"무료 완전 치료 시 잔액 $5까지 지원 · 보급관에서 무기 구매":"보급관 랜달 · 보급 단검과 군도 각 $5",640,435,494);
   ButtonSkin(FullCare,r.FreeCare>0?"무료 완전 치료   100 HP":"완전 치료   $ "+r.Fee,r.dollars>=r.Fee);
   ButtonSkin(FieldCare,"무료 응급 처치   30 HP");
  }

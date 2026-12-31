@@ -11,9 +11,13 @@ public partial class Floodline {
   GUI.DrawTextureWithTexCoords(dest,art["BladeRig"],new Rect(src.x/1254,1-src.yMax/1254,src.width/1254,src.height/1254));
   GUI.color=Color.white;
  }
- void Grip(V at,float angle,bool lower){
+ // Cuff belongs to the forearm. Only the knuckles rotate with the hilt.
+ void Grip(V at,V elbow,float angle,bool lower,float size=1){
+  float axis=Atan2(at.y-elbow.y,at.x-elbow.x)*Rad2Deg;
+  GUI.matrix=root*Matrix4x4.TRS(at,Quaternion.Euler(0,0,axis),Vector3.one);
+  BladeSprite(new Rect(lower?738:138,984,148,179),new Rect(-17,-6.6f,15,13.2f));
   GUI.matrix=root*Matrix4x4.TRS(at,Quaternion.Euler(0,0,angle),Vector3.one);
-  BladeSprite(new Rect(lower?832:234,945,224,224),new Rect(-9,-8,16,16));
+  BladeSprite(new Rect(lower?831:231,949,228,215),new Rect(-10*size,-8*size,17*size,16*size));
  }
  static float BladeLength(int id)=>id switch{11=>124,21=>141,22=>156,26=>100,27=>134,28=>93,29=>110,30=>147,31=>121,32=>164,12=>58,_=>85};
  static (V grip,float angle) StrikePose(int id,V shoulder,float elapsed,bool rising){
